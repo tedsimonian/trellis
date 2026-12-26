@@ -1,0 +1,197 @@
+# Phoenix climate cell. Maricopa County and Arizona desert vegetable sources.
+# Match is the climate cell so these facts are not applied to Flagstaff or the rest of Arizona.
+
+id: 33.45_-112.07
+label: Phoenix, Arizona
+cell_key: 33.45,-112.07
+latitude: 33.45
+longitude: -112.07
+country: US
+admin1: Arizona
+match:
+  climate_cell: true
+facts:
+  - kind: insect
+    name: Whitefly
+    standing: present
+    fact: University of Arizona Cooperative Extension tells Maricopa County gardeners to delay fall planting until whitefly populations decline with cooler temperatures.
+    crops: [cherry-tomato, cucumber, courgette, squash]
+    sources:
+      - tier: 1
+        publisher: University of Arizona Cooperative Extension
+        title: Vegetable Planting Calendar for Maricopa County
+        url: https://extension.arizona.edu/publication/vegetable-planting-calendar-maricopa-county
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Pests, delay fall planting until whitefly populations decline
+  - kind: insect
+    name: Whitefly
+    scientific_name: Bemisia tabaci
+    standing: present
+    fact: Bemisia tabaci has a broad host range and can cause significant damage to several crops in Arizona, including brassicas and melons. Whiteflies feed on plant sap, reduce vigour, and excrete honeydew that grows black sooty mould. In many crops the damage is indirect, because the insect vectors plant viruses.
+    crops: [broccoli, cabbage, cauliflower, kale, cantaloupe, watermelon]
+    sources:
+      - tier: 1
+        publisher: University of Arizona Cooperative Extension
+        title: Organic-Allowed Insecticide Options for the Management of Six Major Insect Pests in Arizona's Vegetable Crops
+        url: https://www.extension.arizona.edu/publication/organic-allowed-insecticide-options-management-six-major-insect-pests-arizonas
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Whitefly, Bemisia tabaci on Arizona vegetable crops
+  - kind: insect
+    name: Pale striped flea beetle
+    scientific_name: Systena blanda
+    standing: present
+    fact: The pale striped flea beetle is the most damaging flea beetle on Arizona vegetable crops. It is an important pest of leafy vegetables, brassica crops, carrots, beets and cucurbits. Adults attack emerging cotyledons of direct-seeded plants and tender new growth of transplants.
+    crops:
+      [
+        lettuce,
+        spinach,
+        broccoli,
+        cabbage,
+        cauliflower,
+        kale,
+        carrot,
+        beetroot,
+        cucumber,
+        courgette,
+        squash,
+      ]
+    sources:
+      - tier: 1
+        publisher: University of Arizona Cooperative Extension
+        title: Organic-Allowed Insecticide Options for the Management of Six Major Insect Pests in Arizona's Vegetable Crops
+        url: https://www.extension.arizona.edu/publication/organic-allowed-insecticide-options-management-six-major-insect-pests-arizonas
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Pale striped flea beetle, Systena blanda
+  - kind: insect
+    name: Green peach aphid
+    scientific_name: Myzus persicae
+    standing: present
+    fact: In Arizona, the green peach aphid is a common pest of lettuce, leafy greens and brassica crops. It causes direct injury, transmits viruses, and contaminates harvestable portions. Honeydew allows black sooty mould to develop.
+    crops: [lettuce, spinach, broccoli, cabbage, cauliflower, kale]
+    sources:
+      - tier: 1
+        publisher: University of Arizona Cooperative Extension
+        title: Organic-Allowed Insecticide Options for the Management of Six Major Insect Pests in Arizona's Vegetable Crops
+        url: https://www.extension.arizona.edu/publication/organic-allowed-insecticide-options-management-six-major-insect-pests-arizonas
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Green peach aphid, Myzus persicae, Arizona lettuce and brassicas
+  - kind: insect
+    name: Western flower thrips
+    scientific_name: Frankliniella occidentalis
+    standing: present
+    fact: Western flower thrips are among the most economically important pests of vegetable crops in Arizona's vegetable-growing regions. They scar leaves of head, leaf, romaine and baby-mix lettuces, cabbage and spinach. They are present season-long and are usually most abundant in spring as temperature increases.
+    crops: [lettuce, cabbage, spinach]
+    sources:
+      - tier: 1
+        publisher: University of Arizona Cooperative Extension
+        title: Organic-Allowed Insecticide Options for the Management of Six Major Insect Pests in Arizona's Vegetable Crops
+        url: https://www.extension.arizona.edu/publication/organic-allowed-insecticide-options-management-six-major-insect-pests-arizonas
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Western flower thrips, Frankliniella occidentalis
+  - kind: insect
+    name: Diamondback moth
+    scientific_name: Plutella xylostella
+    standing: present
+    fact: Diamondback moth is a key pest of brassica crops in Arizona. Larvae feed on leaves and marketable portions of all brassica crops and can cause significant yield losses if not managed.
+    crops: [broccoli, cabbage, cauliflower, kale]
+    sources:
+      - tier: 1
+        publisher: University of Arizona Cooperative Extension
+        title: Organic-Allowed Insecticide Options for the Management of Six Major Insect Pests in Arizona's Vegetable Crops
+        url: https://www.extension.arizona.edu/publication/organic-allowed-insecticide-options-management-six-major-insect-pests-arizonas
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Diamondback moth, Plutella xylostella, Arizona brassica crops
+  - kind: insect
+    name: Beet armyworm
+    scientific_name: Spodoptera exigua
+    standing: present
+    fact: Beet armyworm is a major pest of brassica crops and leafy vegetables in Arizona. Larvae feed on foliage and fruit, skeletonize leaves when small, and can destroy stands of seedlings. The pest can burrow into a lettuce head or into brassica buds.
+    crops:
+      [
+        lettuce,
+        spinach,
+        broccoli,
+        cabbage,
+        cauliflower,
+        kale,
+        beetroot,
+        pea,
+        sweet-pepper,
+        radish,
+        cherry-tomato,
+        turnip,
+      ]
+    sources:
+      - tier: 1
+        publisher: University of Arizona Cooperative Extension
+        title: Organic-Allowed Insecticide Options for the Management of Six Major Insect Pests in Arizona's Vegetable Crops
+        url: https://www.extension.arizona.edu/publication/organic-allowed-insecticide-options-management-six-major-insect-pests-arizonas
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Beet armyworm, Spodoptera exigua, Arizona brassicas and leafy vegetables
+  - kind: disease
+    name: Verticillium wilt
+    standing: present
+    fact: The Maricopa County planting calendar marks tomato varieties with V for resistance to Verticillium wilt disease, and tells gardeners to choose resistant varieties.
+    crops: [cherry-tomato]
+    sources:
+      - tier: 1
+        publisher: University of Arizona Cooperative Extension
+        title: Vegetable Planting Calendar for Maricopa County
+        url: https://extension.arizona.edu/publication/vegetable-planting-calendar-maricopa-county
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Pests, tomato V means resistant to Verticillium wilt
+  - kind: disease
+    name: Fusarium wilt
+    standing: present
+    fact: The Maricopa County planting calendar marks tomato varieties with F for resistance to Fusarium wilt disease.
+    crops: [cherry-tomato]
+    sources:
+      - tier: 1
+        publisher: University of Arizona Cooperative Extension
+        title: Vegetable Planting Calendar for Maricopa County
+        url: https://extension.arizona.edu/publication/vegetable-planting-calendar-maricopa-county
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Pests, tomato F means resistant to Fusarium wilt
+  - kind: disease
+    name: Tobacco mosaic virus
+    standing: present
+    fact: The Maricopa County planting calendar marks tomato varieties with T for resistance to tobacco mosaic virus.
+    crops: [cherry-tomato]
+    sources:
+      - tier: 1
+        publisher: University of Arizona Cooperative Extension
+        title: Vegetable Planting Calendar for Maricopa County
+        url: https://extension.arizona.edu/publication/vegetable-planting-calendar-maricopa-county
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Pests, tomato T means resistant to tobacco mosaic virus
+  - kind: disease
+    name: Root-knot nematode
+    scientific_name: Meloidogyne
+    standing: present
+    fact: Root-knot nematodes are the most widespread and economically important plant-parasitic nematodes on landscape and garden plants in Arizona. Infected plants may be stunted, wilt easily, and show swellings on the roots that look like knots. The Maricopa County calendar marks tomato varieties with N for nematode resistance.
+    crops: [cherry-tomato, courgette, squash, chili]
+    sources:
+      - tier: 1
+        publisher: University of Arizona Cooperative Extension
+        title: Root-knot Nematode
+        url: https://extension.arizona.edu/sites/extension.arizona.edu/files/pubs/az1187.pdf
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Pathogen, host range, and symptoms on Arizona garden plants
+      - tier: 1
+        publisher: University of Arizona Cooperative Extension
+        title: Vegetable Planting Calendar for Maricopa County
+        url: https://extension.arizona.edu/publication/vegetable-planting-calendar-maricopa-county
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Pests, tomato N indicates resistance to nematodes

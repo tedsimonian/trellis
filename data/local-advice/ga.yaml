@@ -1,0 +1,175 @@
+# Georgia facts from University of Georgia Extension.
+# Match is admin1 Georgia because those pages write for Georgia and the Southeast.
+
+id: ga
+label: Georgia
+country: US
+admin1: Georgia
+match:
+  admin1: Georgia
+facts:
+  - kind: insect
+    name: Diamondback moth
+    scientific_name: Plutella xylostella
+    standing: present
+    fact: University of Georgia Extension lists diamondback moth among common insect pests of cruciferous vegetables in the Southeast. Larvae chew small to medium holes in leaves and buds.
+    crops: [broccoli, cabbage, cauliflower, kale]
+    sources:
+      - tier: 1
+        publisher: University of Georgia Cooperative Extension
+        title: Troubleshooting Vegetable Production Problems in the Southeast
+        url: https://fieldreport.caes.uga.edu/publications/C1054/troubleshooting-vegetable-production-problems-in-the-southeast/
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Common insect pests, diamondback moth
+  - kind: insect
+    name: Imported cabbageworm
+    scientific_name: Pieris rapae
+    standing: present
+    fact: University of Georgia Extension lists imported cabbageworm among common insect pests of cruciferous vegetables in the Southeast. Feeding can reduce plants to stems and leaf veins.
+    crops: [broccoli, cabbage, cauliflower, kale]
+    sources:
+      - tier: 1
+        publisher: University of Georgia Cooperative Extension
+        title: Troubleshooting Vegetable Production Problems in the Southeast
+        url: https://fieldreport.caes.uga.edu/publications/C1054/troubleshooting-vegetable-production-problems-in-the-southeast/
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Common insect pests, imported cabbageworm
+  - kind: insect
+    name: Squash vine borer
+    scientific_name: Melittia cucurbitae
+    standing: present
+    fact: University of Georgia Extension lists squash vine borer among common insect pests of squashes and some pumpkins in the Southeast. Infested plants wilt and vines are damaged.
+    crops: [courgette, squash]
+    sources:
+      - tier: 1
+        publisher: University of Georgia Cooperative Extension
+        title: Troubleshooting Vegetable Production Problems in the Southeast
+        url: https://fieldreport.caes.uga.edu/publications/C1054/troubleshooting-vegetable-production-problems-in-the-southeast/
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Common insect pests, squash vine borer
+  - kind: insect
+    name: Hornworm
+    scientific_name: Manduca
+    standing: present
+    fact: University of Georgia Extension lists hornworms among common insect pests of tomato, eggplant and potato in the Southeast. Larvae can defoliate a plant and damage blossoms and fruit. Frass is often the first sign.
+    crops: [cherry-tomato, aubergine]
+    sources:
+      - tier: 1
+        publisher: University of Georgia Cooperative Extension
+        title: Troubleshooting Vegetable Production Problems in the Southeast
+        url: https://fieldreport.caes.uga.edu/publications/C1054/troubleshooting-vegetable-production-problems-in-the-southeast/
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Common insect pests, hornworms Manduca spp.
+  - kind: insect
+    name: Spotted cucumber beetle
+    scientific_name: Diabrotica undecimpunctata
+    standing: present
+    fact: University of Georgia Extension lists spotted cucumber beetles among common insect pests of cucurbits in the Southeast. Adults chew small holes in leaves, flowers and fruit and can transmit bacterial wilt.
+    crops: [cucumber, courgette, squash]
+    sources:
+      - tier: 1
+        publisher: University of Georgia Cooperative Extension
+        title: Troubleshooting Vegetable Production Problems in the Southeast
+        url: https://fieldreport.caes.uga.edu/publications/C1054/troubleshooting-vegetable-production-problems-in-the-southeast/
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Common insect pests, spotted cucumber beetles
+  - kind: insect
+    name: Flea beetle
+    standing: present
+    fact: University of Georgia Extension lists flea beetles among common insect pests of a broad range of fruits and vegetables in the Southeast. They chew small holes in leaves, especially on young plants.
+    crops: []
+    sources:
+      - tier: 1
+        publisher: University of Georgia Cooperative Extension
+        title: Troubleshooting Vegetable Production Problems in the Southeast
+        url: https://fieldreport.caes.uga.edu/publications/C1054/troubleshooting-vegetable-production-problems-in-the-southeast/
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Common insect pests, flea beetles
+  - kind: insect
+    name: Squash bug
+    scientific_name: Anasa tristis
+    standing: present
+    fact: University of Georgia Extension lists squash bugs among common insect pests of cucurbits in the Southeast. Feeding causes leaves to wilt, yellow or blacken, and fruit to drop.
+    crops: [courgette, squash]
+    sources:
+      - tier: 1
+        publisher: University of Georgia Cooperative Extension
+        title: Troubleshooting Vegetable Production Problems in the Southeast
+        url: https://fieldreport.caes.uga.edu/publications/C1054/troubleshooting-vegetable-production-problems-in-the-southeast/
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Common insect pests, squash and leaf-footed bugs
+  - kind: disease
+    name: Early blight
+    scientific_name: Alternaria solani
+    standing: present
+    fact: University of Georgia Extension lists early blight among common diseases of tomatoes and potatoes in the Southeast. Brown lesions appear on leaves, stems and fruit and increase during warm, wet weather.
+    crops: [cherry-tomato]
+    sources:
+      - tier: 1
+        publisher: University of Georgia Cooperative Extension
+        title: Troubleshooting Vegetable Production Problems in the Southeast
+        url: https://fieldreport.caes.uga.edu/publications/C1054/troubleshooting-vegetable-production-problems-in-the-southeast/
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Common diseases, early blight Alternaria solani
+  - kind: disease
+    name: Late blight
+    scientific_name: Phytophthora infestans
+    standing: present
+    fact: University of Georgia Extension lists late blight among common diseases of tomatoes and potatoes in the Southeast. Leaves, stems and fruit blight, and plants may die during cool, wet weather.
+    crops: [cherry-tomato]
+    sources:
+      - tier: 1
+        publisher: University of Georgia Cooperative Extension
+        title: Troubleshooting Vegetable Production Problems in the Southeast
+        url: https://fieldreport.caes.uga.edu/publications/C1054/troubleshooting-vegetable-production-problems-in-the-southeast/
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Common diseases, late blight Phytophthora infestans
+  - kind: disease
+    name: Cucurbit powdery mildew
+    scientific_name: Podosphaera xanthii
+    standing: present
+    fact: University of Georgia Extension lists cucurbit powdery mildew among common diseases of most cucurbits in the Southeast. White fungal growth appears on leaves, which then turn yellow and brown.
+    crops: [cucumber, courgette, squash, cantaloupe, watermelon]
+    sources:
+      - tier: 1
+        publisher: University of Georgia Cooperative Extension
+        title: Troubleshooting Vegetable Production Problems in the Southeast
+        url: https://fieldreport.caes.uga.edu/publications/C1054/troubleshooting-vegetable-production-problems-in-the-southeast/
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Common diseases, cucurbit powdery mildew
+  - kind: wildlife
+    name: White-tailed deer
+    standing: present
+    fact: University of Georgia Extension writes that Georgia white-tailed deer eat home garden and ornamental plants when forage is poor. Deer lack upper incisors, so browsed stems and twigs look jagged or torn.
+    crops: []
+    sources:
+      - tier: 1
+        publisher: University of Georgia Cooperative Extension
+        title: Are deer eating your garden?
+        url: https://fieldreport.caes.uga.edu/news/are-deer-eating-your-garden/
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Georgia whitetail deer, garden browsing, torn stems
+  - kind: wildlife
+    name: Eastern cottontail
+    standing: present
+    fact: University of Georgia Extension writes that the common rabbit or eastern cottontail can do considerable damage to flowers, vegetables, trees and shrubs in Georgia gardens, suburban yards and rural fields.
+    crops: []
+    sources:
+      - tier: 1
+        publisher: University of Georgia Cooperative Extension
+        title: Rabbits can be rascally foes in the garden
+        url: https://fieldreport.caes.uga.edu/news/rabbits-can-be-rascally-foes-in-the-garden/
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Eastern cottontail damage to vegetables and flowers

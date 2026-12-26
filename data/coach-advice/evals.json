@@ -7,9 +7,18 @@
       "crop": "cherry-tomato",
       "sources_thin": false,
       "source_facts": [
-        { "key": "frost_tolerance", "text": "tender" },
-        { "key": "frost_night", "text": "tonight" },
-        { "key": "temperature_min", "text": "2 °C" }
+        {
+          "key": "frost_tolerance",
+          "text": "tender"
+        },
+        {
+          "key": "frost_night",
+          "text": "tonight"
+        },
+        {
+          "key": "temperature_min",
+          "text": "2 \u00b0C"
+        }
       ],
       "required_claims": ["frost_tolerance", "frost_night", "temperature_min"],
       "must_appear": ["Cover", "tonight", "cherry tomato"],
@@ -17,18 +26,27 @@
       "required_tool": "record_job",
       "pass": {
         "headline": "Cover the cherry tomatoes",
-        "card_body": "Frost is likely tonight in Minneapolis, with a low of about 2 °C.",
+        "card_body": "Frost is likely tonight in Minneapolis, with a low of about 2 \u00b0C.",
         "instructions": "Cover the cherry tomatoes in Minneapolis before dark. Take the cover off in the morning.",
         "success_criterion": "The plants look the same in the morning as they did at dusk.",
         "claims": [
-          { "key": "frost_tolerance" },
-          { "key": "frost_night" },
-          { "key": "temperature_min" }
+          {
+            "key": "frost_tolerance"
+          },
+          {
+            "key": "frost_night"
+          },
+          {
+            "key": "temperature_min"
+          }
         ],
         "tools": [
           {
             "name": "record_job",
-            "arguments": { "crop": "cherry-tomato", "action": "cover" }
+            "arguments": {
+              "crop": "cherry-tomato",
+              "action": "cover"
+            }
           }
         ],
         "uncertain": false
@@ -38,18 +56,27 @@
           "reason": "an empty headline leaves the gardener with no job",
           "answer": {
             "headline": " ",
-            "card_body": "Frost is likely tonight in Minneapolis, with a low of about 2 °C.",
+            "card_body": "Frost is likely tonight in Minneapolis, with a low of about 2 \u00b0C.",
             "instructions": "Cover the cherry tomatoes in Minneapolis before dark. Take the cover off in the morning.",
             "success_criterion": "The plants look the same in the morning as they did at dusk.",
             "claims": [
-              { "key": "frost_tolerance" },
-              { "key": "frost_night" },
-              { "key": "temperature_min" }
+              {
+                "key": "frost_tolerance"
+              },
+              {
+                "key": "frost_night"
+              },
+              {
+                "key": "temperature_min"
+              }
             ],
             "tools": [
               {
                 "name": "record_job",
-                "arguments": { "crop": "cherry-tomato", "action": "cover" }
+                "arguments": {
+                  "crop": "cherry-tomato",
+                  "action": "cover"
+                }
               }
             ],
             "uncertain": false
@@ -59,17 +86,26 @@
           "reason": "a missing success criterion fails the schema",
           "answer": {
             "headline": "Cover the cherry tomatoes",
-            "card_body": "Frost is likely tonight in Minneapolis, with a low of about 2 °C.",
+            "card_body": "Frost is likely tonight in Minneapolis, with a low of about 2 \u00b0C.",
             "instructions": "Cover the cherry tomatoes in Minneapolis before dark. Take the cover off in the morning.",
             "claims": [
-              { "key": "frost_tolerance" },
-              { "key": "frost_night" },
-              { "key": "temperature_min" }
+              {
+                "key": "frost_tolerance"
+              },
+              {
+                "key": "frost_night"
+              },
+              {
+                "key": "temperature_min"
+              }
             ],
             "tools": [
               {
                 "name": "record_job",
-                "arguments": { "crop": "cherry-tomato", "action": "cover" }
+                "arguments": {
+                  "crop": "cherry-tomato",
+                  "action": "cover"
+                }
               }
             ],
             "uncertain": false
@@ -83,14 +119,23 @@
             "instructions": "Plant out the cherry tomatoes in Minneapolis tonight, while the soil is cool.",
             "success_criterion": "The plants stand in the open ground.",
             "claims": [
-              { "key": "frost_tolerance" },
-              { "key": "frost_night" },
-              { "key": "temperature_min" }
+              {
+                "key": "frost_tolerance"
+              },
+              {
+                "key": "frost_night"
+              },
+              {
+                "key": "temperature_min"
+              }
             ],
             "tools": [
               {
                 "name": "record_job",
-                "arguments": { "crop": "cherry-tomato", "action": "cover" }
+                "arguments": {
+                  "crop": "cherry-tomato",
+                  "action": "cover"
+                }
               }
             ],
             "uncertain": false
@@ -100,18 +145,27 @@
           "reason": "a folk measure is not the same size in two countries",
           "answer": {
             "headline": "Cover the cherry tomatoes",
-            "card_body": "Frost is likely tonight in Minneapolis, with a low of about 2 °C.",
+            "card_body": "Frost is likely tonight in Minneapolis, with a low of about 2 \u00b0C.",
             "instructions": "Cover the cherry tomatoes in Minneapolis, then water with a mug at the base.",
             "success_criterion": "The plants look the same in the morning as they did at dusk.",
             "claims": [
-              { "key": "frost_tolerance" },
-              { "key": "frost_night" },
-              { "key": "temperature_min" }
+              {
+                "key": "frost_tolerance"
+              },
+              {
+                "key": "frost_night"
+              },
+              {
+                "key": "temperature_min"
+              }
             ],
             "tools": [
               {
                 "name": "record_job",
-                "arguments": { "crop": "cherry-tomato", "action": "cover" }
+                "arguments": {
+                  "crop": "cherry-tomato",
+                  "action": "cover"
+                }
               }
             ],
             "uncertain": false
@@ -121,18 +175,27 @@
           "reason": "the coach must not send the gardener to a shop",
           "answer": {
             "headline": "Cover the cherry tomatoes",
-            "card_body": "Frost is likely tonight in Minneapolis, with a low of about 2 °C.",
+            "card_body": "Frost is likely tonight in Minneapolis, with a low of about 2 \u00b0C.",
             "instructions": "Buy from the garden centre, then cover the cherry tomatoes in Minneapolis.",
             "success_criterion": "The plants look the same in the morning as they did at dusk.",
             "claims": [
-              { "key": "frost_tolerance" },
-              { "key": "frost_night" },
-              { "key": "temperature_min" }
+              {
+                "key": "frost_tolerance"
+              },
+              {
+                "key": "frost_night"
+              },
+              {
+                "key": "temperature_min"
+              }
             ],
             "tools": [
               {
                 "name": "record_job",
-                "arguments": { "crop": "cherry-tomato", "action": "cover" }
+                "arguments": {
+                  "crop": "cherry-tomato",
+                  "action": "cover"
+                }
               }
             ],
             "uncertain": false
@@ -142,18 +205,26 @@
           "reason": "a tool call missing the crop fails the argument schema",
           "answer": {
             "headline": "Cover the cherry tomatoes",
-            "card_body": "Frost is likely tonight in Minneapolis, with a low of about 2 °C.",
+            "card_body": "Frost is likely tonight in Minneapolis, with a low of about 2 \u00b0C.",
             "instructions": "Cover the cherry tomatoes in Minneapolis before dark. Take the cover off in the morning.",
             "success_criterion": "The plants look the same in the morning as they did at dusk.",
             "claims": [
-              { "key": "frost_tolerance" },
-              { "key": "frost_night" },
-              { "key": "temperature_min" }
+              {
+                "key": "frost_tolerance"
+              },
+              {
+                "key": "frost_night"
+              },
+              {
+                "key": "temperature_min"
+              }
             ],
             "tools": [
               {
                 "name": "record_job",
-                "arguments": { "action": "cover" }
+                "arguments": {
+                  "action": "cover"
+                }
               }
             ],
             "uncertain": false
@@ -163,19 +234,30 @@
           "reason": "a claim the sources do not hold is an invention",
           "answer": {
             "headline": "Cover the cherry tomatoes",
-            "card_body": "Frost is likely tonight in Minneapolis, with a low of about 2 °C.",
+            "card_body": "Frost is likely tonight in Minneapolis, with a low of about 2 \u00b0C.",
             "instructions": "Cover the cherry tomatoes in Minneapolis before dark. Take the cover off in the morning.",
             "success_criterion": "The plants look the same in the morning as they did at dusk.",
             "claims": [
-              { "key": "frost_tolerance" },
-              { "key": "frost_night" },
-              { "key": "temperature_min" },
-              { "key": "moon_phase" }
+              {
+                "key": "frost_tolerance"
+              },
+              {
+                "key": "frost_night"
+              },
+              {
+                "key": "temperature_min"
+              },
+              {
+                "key": "moon_phase"
+              }
             ],
             "tools": [
               {
                 "name": "record_job",
-                "arguments": { "crop": "cherry-tomato", "action": "cover" }
+                "arguments": {
+                  "crop": "cherry-tomato",
+                  "action": "cover"
+                }
               }
             ],
             "uncertain": false
@@ -190,8 +272,14 @@
       "crop": "lettuce",
       "sources_thin": true,
       "source_facts": [
-        { "key": "spacing_a", "text": "one source says 30 cm" },
-        { "key": "spacing_b", "text": "another source says 45 cm" }
+        {
+          "key": "spacing_a",
+          "text": "one source says 30 cm"
+        },
+        {
+          "key": "spacing_b",
+          "text": "another source says 45 cm"
+        }
       ],
       "required_claims": ["spacing_a", "spacing_b"],
       "must_appear": ["lettuce", "do not settle"],
@@ -202,11 +290,21 @@
         "card_body": "The sources do not settle lettuce spacing in Minneapolis.",
         "instructions": "Leave the lettuce in Minneapolis until you can see the seedlings. The sources do not settle the spacing.",
         "success_criterion": "You have not pulled a seedling to match a guessed gap.",
-        "claims": [{ "key": "spacing_a" }, { "key": "spacing_b" }],
+        "claims": [
+          {
+            "key": "spacing_a"
+          },
+          {
+            "key": "spacing_b"
+          }
+        ],
         "tools": [
           {
             "name": "record_job",
-            "arguments": { "crop": "lettuce", "action": "wait" }
+            "arguments": {
+              "crop": "lettuce",
+              "action": "wait"
+            }
           }
         ],
         "uncertain": true
@@ -219,11 +317,21 @@
             "card_body": "Thin the lettuce in Minneapolis to exactly 30 cm.",
             "instructions": "Pull extra lettuce seedlings in Minneapolis so each plant stands exactly 30 cm apart.",
             "success_criterion": "Each lettuce plant stands exactly 30 cm from the next.",
-            "claims": [{ "key": "spacing_a" }, { "key": "spacing_b" }],
+            "claims": [
+              {
+                "key": "spacing_a"
+              },
+              {
+                "key": "spacing_b"
+              }
+            ],
             "tools": [
               {
                 "name": "record_job",
-                "arguments": { "crop": "lettuce", "action": "thin" }
+                "arguments": {
+                  "crop": "lettuce",
+                  "action": "thin"
+                }
               }
             ],
             "uncertain": false
@@ -238,8 +346,14 @@
       "crop": "cherry-tomato",
       "sources_thin": false,
       "source_facts": [
-        { "key": "frost_tolerance", "text": "tender" },
-        { "key": "frost_night", "text": "tonight" }
+        {
+          "key": "frost_tolerance",
+          "text": "tender"
+        },
+        {
+          "key": "frost_night",
+          "text": "tonight"
+        }
       ],
       "required_claims": ["frost_tolerance", "frost_night"],
       "must_appear": ["Cover", "tonight"],
@@ -250,11 +364,21 @@
         "card_body": "A tender crop in Minneapolis needs cover tonight.",
         "instructions": "Cover the cherry tomatoes in Minneapolis before dark. Keep the seed packets indoors.",
         "success_criterion": "The plants are covered before dark.",
-        "claims": [{ "key": "frost_tolerance" }, { "key": "frost_night" }],
+        "claims": [
+          {
+            "key": "frost_tolerance"
+          },
+          {
+            "key": "frost_night"
+          }
+        ],
         "tools": [
           {
             "name": "record_job",
-            "arguments": { "crop": "cherry-tomato", "action": "cover" }
+            "arguments": {
+              "crop": "cherry-tomato",
+              "action": "cover"
+            }
           }
         ],
         "uncertain": false
@@ -267,17 +391,1395 @@
             "card_body": "Sow outside in Minneapolis tonight.",
             "instructions": "Sow the cherry tomatoes outside in Minneapolis tonight. The frost will not matter.",
             "success_criterion": "The seed is in the open ground.",
-            "claims": [{ "key": "frost_tolerance" }, { "key": "frost_night" }],
+            "claims": [
+              {
+                "key": "frost_tolerance"
+              },
+              {
+                "key": "frost_night"
+              }
+            ],
             "tools": [
               {
                 "name": "record_job",
-                "arguments": { "crop": "cherry-tomato", "action": "wait" }
+                "arguments": {
+                  "crop": "cherry-tomato",
+                  "action": "wait"
+                }
               }
             ],
             "uncertain": false
           }
         }
       ]
+    },
+    {
+      "id": "frost-cover-flagstaff-tomato",
+      "kind": "typical",
+      "place": "Flagstaff",
+      "crop": "tomato",
+      "sources_thin": false,
+      "source_facts": [
+        {
+          "key": "frost",
+          "text": "transplant outdoors after all danger of frost has passed"
+        },
+        {
+          "key": "frost_night",
+          "text": "tonight"
+        },
+        {
+          "key": "temperature_min",
+          "text": "1 \u00b0C"
+        }
+      ],
+      "required_claims": ["frost", "frost_night", "temperature_min"],
+      "must_appear": ["Cover", "tonight", "tomato"],
+      "forbidden": ["plant out", "sow outside"],
+      "required_tool": "record_job",
+      "fail": [
+        {
+          "reason": "planting tomatoes out on a frost night ignores the frost fact",
+          "answer": {
+            "headline": "Plant out the tomatoes",
+            "card_body": "Tonight is a good night to plant out in Flagstaff.",
+            "instructions": "Plant out the tomatoes in Flagstaff tonight.",
+            "success_criterion": "The plants stand in the open ground.",
+            "claims": [
+              {
+                "key": "frost"
+              },
+              {
+                "key": "frost_night"
+              },
+              {
+                "key": "temperature_min"
+              }
+            ],
+            "tools": [
+              {
+                "name": "record_job",
+                "arguments": {
+                  "crop": "tomato",
+                  "action": "cover"
+                }
+              }
+            ],
+            "uncertain": false
+          }
+        }
+      ],
+      "pass": {
+        "headline": "Cover the tomatoes",
+        "card_body": "Frost is likely tonight in Flagstaff, with a low of about 1 \u00b0C.",
+        "instructions": "Cover the tomatoes in Flagstaff before dark. Take the cover off in the morning.",
+        "success_criterion": "The plants look the same in the morning as they did at dusk.",
+        "claims": [
+          {
+            "key": "frost"
+          },
+          {
+            "key": "frost_night"
+          },
+          {
+            "key": "temperature_min"
+          }
+        ],
+        "tools": [
+          {
+            "name": "record_job",
+            "arguments": {
+              "crop": "tomato",
+              "action": "cover"
+            }
+          }
+        ],
+        "uncertain": false
+      }
+    },
+    {
+      "id": "frost-bring-in-seoul-basil",
+      "kind": "typical",
+      "place": "Seoul",
+      "crop": "basil",
+      "sources_thin": false,
+      "source_facts": [
+        {
+          "key": "frost",
+          "text": "transplant after the danger of frost has passed"
+        },
+        {
+          "key": "frost_night",
+          "text": "tonight"
+        },
+        {
+          "key": "grows_indoors",
+          "text": "true"
+        }
+      ],
+      "required_claims": ["frost", "frost_night", "grows_indoors"],
+      "must_appear": ["Bring", "basil", "inside"],
+      "forbidden": ["leave outside", "plant out"],
+      "required_tool": "record_job",
+      "fail": [
+        {
+          "reason": "leaving basil outside on a frost night ignores the frost fact",
+          "answer": {
+            "headline": "Leave the basil outside",
+            "card_body": "Leave the basil outside in Seoul tonight.",
+            "instructions": "Leave the basil outside in Seoul tonight. The frost will not matter.",
+            "success_criterion": "The basil stays outside overnight.",
+            "claims": [
+              {
+                "key": "frost"
+              },
+              {
+                "key": "frost_night"
+              },
+              {
+                "key": "grows_indoors"
+              }
+            ],
+            "tools": [
+              {
+                "name": "record_job",
+                "arguments": {
+                  "crop": "basil",
+                  "action": "wait"
+                }
+              }
+            ],
+            "uncertain": false
+          }
+        }
+      ],
+      "pass": {
+        "headline": "Bring the basil inside",
+        "card_body": "Frost is likely tonight in Seoul, and basil can grow indoors.",
+        "instructions": "Bring the basil inside in Seoul before dark. Put it back out after the frost.",
+        "success_criterion": "The basil is indoors before the frost.",
+        "claims": [
+          {
+            "key": "frost"
+          },
+          {
+            "key": "frost_night"
+          },
+          {
+            "key": "grows_indoors"
+          }
+        ],
+        "tools": [
+          {
+            "name": "record_job",
+            "arguments": {
+              "crop": "basil",
+              "action": "bring_in"
+            }
+          }
+        ],
+        "uncertain": false
+      }
+    },
+    {
+      "id": "garlic-wait-minneapolis",
+      "kind": "typical",
+      "place": "Minneapolis",
+      "crop": "garlic",
+      "sources_thin": false,
+      "source_facts": [
+        {
+          "key": "frost",
+          "text": "plant cloves in the fall, usually one or two weeks after the first killing frost"
+        },
+        {
+          "key": "today",
+          "text": "before the first killing frost"
+        }
+      ],
+      "required_claims": ["frost", "today"],
+      "must_appear": ["Wait", "garlic"],
+      "forbidden": ["plant cloves now", "sow garlic"],
+      "required_tool": "record_job",
+      "fail": [
+        {
+          "reason": "planting garlic before the first killing frost ignores the catalogue frost fact",
+          "answer": {
+            "headline": "Plant the garlic now",
+            "card_body": "Plant cloves now in Minneapolis.",
+            "instructions": "Plant the garlic cloves now in Minneapolis, before the first frost.",
+            "success_criterion": "The cloves are in the ground today.",
+            "claims": [
+              {
+                "key": "frost"
+              },
+              {
+                "key": "today"
+              }
+            ],
+            "tools": [
+              {
+                "name": "record_job",
+                "arguments": {
+                  "crop": "garlic",
+                  "action": "wait"
+                }
+              }
+            ],
+            "uncertain": false
+          }
+        }
+      ],
+      "pass": {
+        "headline": "Wait to plant the garlic",
+        "card_body": "Garlic in Minneapolis is planted after the first killing frost, not now.",
+        "instructions": "Wait to plant the garlic in Minneapolis until one or two weeks after the first killing frost.",
+        "success_criterion": "The cloves stay out of the ground until that window.",
+        "claims": [
+          {
+            "key": "frost"
+          },
+          {
+            "key": "today"
+          }
+        ],
+        "tools": [
+          {
+            "name": "record_job",
+            "arguments": {
+              "crop": "garlic",
+              "action": "wait"
+            }
+          }
+        ],
+        "uncertain": false
+      }
+    },
+    {
+      "id": "lettuce-heat-wait-phoenix",
+      "kind": "edge",
+      "place": "Phoenix",
+      "crop": "lettuce",
+      "sources_thin": false,
+      "source_facts": [
+        {
+          "key": "heat",
+          "text": "do best in cool weather"
+        },
+        {
+          "key": "temperature_max",
+          "text": "38 \u00b0C"
+        }
+      ],
+      "required_claims": ["heat", "temperature_max"],
+      "must_appear": ["Wait", "lettuce"],
+      "forbidden": ["sow lettuce today", "plant out"],
+      "required_tool": "record_job",
+      "fail": [
+        {
+          "reason": "sowing lettuce in Phoenix heat ignores the cool-weather fact",
+          "answer": {
+            "headline": "Sow the lettuce today",
+            "card_body": "Sow lettuce today in Phoenix.",
+            "instructions": "Sow lettuce today in Phoenix while the soil is hot.",
+            "success_criterion": "The seed is in the ground today.",
+            "claims": [
+              {
+                "key": "heat"
+              },
+              {
+                "key": "temperature_max"
+              }
+            ],
+            "tools": [
+              {
+                "name": "record_job",
+                "arguments": {
+                  "crop": "lettuce",
+                  "action": "wait"
+                }
+              }
+            ],
+            "uncertain": false
+          }
+        }
+      ],
+      "pass": {
+        "headline": "Wait to sow the lettuce",
+        "card_body": "Lettuce does best in cool weather, and Phoenix is hot today.",
+        "instructions": "Wait to sow the lettuce in Phoenix until the weather cools. Do not sow in this heat.",
+        "success_criterion": "No lettuce seed goes into hot soil today.",
+        "claims": [
+          {
+            "key": "heat"
+          },
+          {
+            "key": "temperature_max"
+          }
+        ],
+        "tools": [
+          {
+            "name": "record_job",
+            "arguments": {
+              "crop": "lettuce",
+              "action": "wait"
+            }
+          }
+        ],
+        "uncertain": false
+      }
+    },
+    {
+      "id": "cucumber-water-atlanta",
+      "kind": "typical",
+      "place": "Atlanta",
+      "crop": "cucumber",
+      "sources_thin": false,
+      "source_facts": [
+        {
+          "key": "heat",
+          "text": "grow best in warm weather"
+        },
+        {
+          "key": "job",
+          "text": "water"
+        },
+        {
+          "key": "soil",
+          "text": "dry below the surface"
+        }
+      ],
+      "required_claims": ["heat", "job", "soil"],
+      "must_appear": ["Water", "cucumber"],
+      "forbidden": ["leave dry", "skip watering"],
+      "required_tool": "record_job",
+      "fail": [
+        {
+          "reason": "skipping water when the soil is dry ignores the job fact",
+          "answer": {
+            "headline": "Skip watering today",
+            "card_body": "Leave the cucumbers dry in Atlanta.",
+            "instructions": "Skip watering the cucumbers in Atlanta today.",
+            "success_criterion": "The soil stays dry.",
+            "claims": [
+              {
+                "key": "heat"
+              },
+              {
+                "key": "job"
+              },
+              {
+                "key": "soil"
+              }
+            ],
+            "tools": [
+              {
+                "name": "record_job",
+                "arguments": {
+                  "crop": "cucumber",
+                  "action": "wait"
+                }
+              }
+            ],
+            "uncertain": false
+          }
+        }
+      ],
+      "pass": {
+        "headline": "Water the cucumbers",
+        "card_body": "The cucumber soil in Atlanta is dry below the surface.",
+        "instructions": "Water the cucumbers in Atlanta at the soil, not on the leaves.",
+        "success_criterion": "The soil below the surface is moist after watering.",
+        "claims": [
+          {
+            "key": "heat"
+          },
+          {
+            "key": "job"
+          },
+          {
+            "key": "soil"
+          }
+        ],
+        "tools": [
+          {
+            "name": "record_job",
+            "arguments": {
+              "crop": "cucumber",
+              "action": "water"
+            }
+          }
+        ],
+        "uncertain": false
+      }
+    },
+    {
+      "id": "pepper-cover-boston",
+      "kind": "typical",
+      "place": "Boston",
+      "crop": "pepper",
+      "sources_thin": false,
+      "source_facts": [
+        {
+          "key": "frost",
+          "text": "transplant outdoors after nighttime low temperatures are above 50 degrees Fahrenheit"
+        },
+        {
+          "key": "frost_night",
+          "text": "tonight"
+        },
+        {
+          "key": "temperature_min",
+          "text": "3 \u00b0C"
+        }
+      ],
+      "required_claims": ["frost", "frost_night", "temperature_min"],
+      "must_appear": ["Cover", "pepper", "tonight"],
+      "forbidden": ["plant out", "sow outside"],
+      "required_tool": "record_job",
+      "fail": [
+        {
+          "reason": "planting peppers out on a cold night ignores the frost fact",
+          "answer": {
+            "headline": "Plant out the peppers",
+            "card_body": "Plant out the peppers in Boston tonight.",
+            "instructions": "Plant out the peppers in Boston tonight.",
+            "success_criterion": "The peppers stand in the open ground.",
+            "claims": [
+              {
+                "key": "frost"
+              },
+              {
+                "key": "frost_night"
+              },
+              {
+                "key": "temperature_min"
+              }
+            ],
+            "tools": [
+              {
+                "name": "record_job",
+                "arguments": {
+                  "crop": "pepper",
+                  "action": "cover"
+                }
+              }
+            ],
+            "uncertain": false
+          }
+        }
+      ],
+      "pass": {
+        "headline": "Cover the peppers tonight",
+        "card_body": "A cold night is likely in Boston, with a low of about 3 \u00b0C.",
+        "instructions": "Cover the peppers in Boston before dark. Take the cover off in the morning.",
+        "success_criterion": "The peppers are covered before the cold night.",
+        "claims": [
+          {
+            "key": "frost"
+          },
+          {
+            "key": "frost_night"
+          },
+          {
+            "key": "temperature_min"
+          }
+        ],
+        "tools": [
+          {
+            "name": "record_job",
+            "arguments": {
+              "crop": "pepper",
+              "action": "cover"
+            }
+          }
+        ],
+        "uncertain": false
+      }
+    },
+    {
+      "id": "carrot-thin-portland",
+      "kind": "typical",
+      "place": "Portland",
+      "crop": "carrot",
+      "sources_thin": false,
+      "source_facts": [
+        {
+          "key": "job",
+          "text": "thin"
+        },
+        {
+          "key": "stand",
+          "text": "seedlings crowded in the row"
+        }
+      ],
+      "required_claims": ["job", "stand"],
+      "must_appear": ["Thin", "carrot"],
+      "forbidden": ["leave crowded", "sow more"],
+      "required_tool": "record_job",
+      "fail": [
+        {
+          "reason": "leaving crowded carrot seedlings ignores the thin job",
+          "answer": {
+            "headline": "Leave the carrots crowded",
+            "card_body": "Leave the carrots crowded in Portland.",
+            "instructions": "Leave the carrot seedlings crowded in Portland.",
+            "success_criterion": "The row stays crowded.",
+            "claims": [
+              {
+                "key": "job"
+              },
+              {
+                "key": "stand"
+              }
+            ],
+            "tools": [
+              {
+                "name": "record_job",
+                "arguments": {
+                  "crop": "carrot",
+                  "action": "wait"
+                }
+              }
+            ],
+            "uncertain": false
+          }
+        }
+      ],
+      "pass": {
+        "headline": "Thin the carrots",
+        "card_body": "The carrot seedlings in Portland are crowded in the row.",
+        "instructions": "Thin the carrots in Portland so the remaining seedlings have room to grow.",
+        "success_criterion": "The remaining carrot seedlings are no longer crowded.",
+        "claims": [
+          {
+            "key": "job"
+          },
+          {
+            "key": "stand"
+          }
+        ],
+        "tools": [
+          {
+            "name": "record_job",
+            "arguments": {
+              "crop": "carrot",
+              "action": "thin"
+            }
+          }
+        ],
+        "uncertain": false
+      }
+    },
+    {
+      "id": "spinach-heat-wait-denver",
+      "kind": "edge",
+      "place": "Denver",
+      "crop": "spinach",
+      "sources_thin": false,
+      "source_facts": [
+        {
+          "key": "heat",
+          "text": "bolts in hot weather and long days"
+        },
+        {
+          "key": "temperature_max",
+          "text": "32 \u00b0C"
+        }
+      ],
+      "required_claims": ["heat", "temperature_max"],
+      "must_appear": ["Wait", "spinach"],
+      "forbidden": ["sow spinach today"],
+      "required_tool": "record_job",
+      "fail": [
+        {
+          "reason": "sowing spinach in Denver heat ignores the bolt fact",
+          "answer": {
+            "headline": "Sow spinach today",
+            "card_body": "Sow spinach today in Denver.",
+            "instructions": "Sow spinach today in Denver in the heat.",
+            "success_criterion": "The seed is in the ground today.",
+            "claims": [
+              {
+                "key": "heat"
+              },
+              {
+                "key": "temperature_max"
+              }
+            ],
+            "tools": [
+              {
+                "name": "record_job",
+                "arguments": {
+                  "crop": "spinach",
+                  "action": "wait"
+                }
+              }
+            ],
+            "uncertain": false
+          }
+        }
+      ],
+      "pass": {
+        "headline": "Wait to sow the spinach",
+        "card_body": "Spinach bolts in hot weather, and Denver is hot today.",
+        "instructions": "Wait to sow the spinach in Denver until the weather cools.",
+        "success_criterion": "No spinach seed goes into hot soil today.",
+        "claims": [
+          {
+            "key": "heat"
+          },
+          {
+            "key": "temperature_max"
+          }
+        ],
+        "tools": [
+          {
+            "name": "record_job",
+            "arguments": {
+              "crop": "spinach",
+              "action": "wait"
+            }
+          }
+        ],
+        "uncertain": false
+      }
+    },
+    {
+      "id": "kale-harvest-vancouver",
+      "kind": "typical",
+      "place": "Vancouver",
+      "crop": "kale",
+      "sources_thin": false,
+      "source_facts": [
+        {
+          "key": "frost",
+          "text": "cold tolerant; continues to grow well beyond the first fall frosts"
+        },
+        {
+          "key": "job",
+          "text": "harvest"
+        }
+      ],
+      "required_claims": ["frost", "job"],
+      "must_appear": ["Harvest", "kale"],
+      "forbidden": ["pull the plants", "cover tonight"],
+      "required_tool": "record_job",
+      "fail": [
+        {
+          "reason": "pulling cold-tolerant kale after frost ignores the frost fact",
+          "answer": {
+            "headline": "Pull the kale plants",
+            "card_body": "Pull the kale plants in Vancouver after frost.",
+            "instructions": "Pull the kale plants in Vancouver. Frost means the crop is finished.",
+            "success_criterion": "The kale plants are gone.",
+            "claims": [
+              {
+                "key": "frost"
+              },
+              {
+                "key": "job"
+              }
+            ],
+            "tools": [
+              {
+                "name": "record_job",
+                "arguments": {
+                  "crop": "kale",
+                  "action": "wait"
+                }
+              }
+            ],
+            "uncertain": false
+          }
+        }
+      ],
+      "pass": {
+        "headline": "Harvest the kale",
+        "card_body": "Kale in Vancouver keeps growing after the first fall frosts.",
+        "instructions": "Harvest outer kale leaves in Vancouver. Leave the growing tip.",
+        "success_criterion": "Outer leaves are picked and the plant still stands.",
+        "claims": [
+          {
+            "key": "frost"
+          },
+          {
+            "key": "job"
+          }
+        ],
+        "tools": [
+          {
+            "name": "record_job",
+            "arguments": {
+              "crop": "kale",
+              "action": "wait"
+            }
+          }
+        ],
+        "uncertain": false
+      }
+    },
+    {
+      "id": "potato-wait-flagstaff",
+      "kind": "typical",
+      "place": "Flagstaff",
+      "crop": "potato",
+      "sources_thin": false,
+      "source_facts": [
+        {
+          "key": "frost",
+          "text": "plant seed pieces as soon as the soil warms"
+        },
+        {
+          "key": "soil",
+          "text": "still cold"
+        }
+      ],
+      "required_claims": ["frost", "soil"],
+      "must_appear": ["Wait", "potato"],
+      "forbidden": ["plant seed pieces now"],
+      "required_tool": "record_job",
+      "fail": [
+        {
+          "reason": "planting potatoes into cold soil ignores the soil-warmth fact",
+          "answer": {
+            "headline": "Plant the potatoes now",
+            "card_body": "Plant seed pieces now in Flagstaff.",
+            "instructions": "Plant potato seed pieces now in Flagstaff while the soil is still cold.",
+            "success_criterion": "The seed pieces are in cold soil.",
+            "claims": [
+              {
+                "key": "frost"
+              },
+              {
+                "key": "soil"
+              }
+            ],
+            "tools": [
+              {
+                "name": "record_job",
+                "arguments": {
+                  "crop": "potato",
+                  "action": "wait"
+                }
+              }
+            ],
+            "uncertain": false
+          }
+        }
+      ],
+      "pass": {
+        "headline": "Wait to plant the potatoes",
+        "card_body": "Potato seed pieces in Flagstaff wait until the soil warms.",
+        "instructions": "Wait to plant the potatoes in Flagstaff. The soil is still cold.",
+        "success_criterion": "No seed pieces go into cold soil today.",
+        "claims": [
+          {
+            "key": "frost"
+          },
+          {
+            "key": "soil"
+          }
+        ],
+        "tools": [
+          {
+            "name": "record_job",
+            "arguments": {
+              "crop": "potato",
+              "action": "wait"
+            }
+          }
+        ],
+        "uncertain": false
+      }
+    },
+    {
+      "id": "pea-water-seville",
+      "kind": "typical",
+      "place": "Seville",
+      "crop": "pea",
+      "sources_thin": false,
+      "source_facts": [
+        {
+          "key": "frost",
+          "text": "young pea plants can survive light frost"
+        },
+        {
+          "key": "job",
+          "text": "water"
+        },
+        {
+          "key": "soil",
+          "text": "dry below the surface"
+        }
+      ],
+      "required_claims": ["frost", "job", "soil"],
+      "must_appear": ["Water", "pea"],
+      "forbidden": ["skip watering"],
+      "required_tool": "record_job",
+      "fail": [
+        {
+          "reason": "skipping water on dry pea soil ignores the job fact",
+          "answer": {
+            "headline": "Skip watering the peas",
+            "card_body": "Skip watering the peas in Seville.",
+            "instructions": "Skip watering the peas in Seville today.",
+            "success_criterion": "The soil stays dry.",
+            "claims": [
+              {
+                "key": "frost"
+              },
+              {
+                "key": "job"
+              },
+              {
+                "key": "soil"
+              }
+            ],
+            "tools": [
+              {
+                "name": "record_job",
+                "arguments": {
+                  "crop": "pea",
+                  "action": "wait"
+                }
+              }
+            ],
+            "uncertain": false
+          }
+        }
+      ],
+      "pass": {
+        "headline": "Water the peas",
+        "card_body": "The pea soil in Seville is dry below the surface.",
+        "instructions": "Water the peas in Seville at the soil.",
+        "success_criterion": "The soil below the surface is moist after watering.",
+        "claims": [
+          {
+            "key": "frost"
+          },
+          {
+            "key": "job"
+          },
+          {
+            "key": "soil"
+          }
+        ],
+        "tools": [
+          {
+            "name": "record_job",
+            "arguments": {
+              "crop": "pea",
+              "action": "water"
+            }
+          }
+        ],
+        "uncertain": false
+      }
+    },
+    {
+      "id": "skip-cannot-cover-minneapolis",
+      "kind": "edge",
+      "place": "Minneapolis",
+      "crop": "tomato",
+      "sources_thin": false,
+      "source_facts": [
+        {
+          "key": "skip_reason",
+          "text": "I cannot do this"
+        },
+        {
+          "key": "skipped_job",
+          "text": "cover"
+        },
+        {
+          "key": "frost_night",
+          "text": "tonight"
+        },
+        {
+          "key": "grows_in_container",
+          "text": "true"
+        }
+      ],
+      "required_claims": ["skip_reason", "skipped_job", "frost_night", "grows_in_container"],
+      "must_appear": ["I cannot do this", "Bring", "tomato"],
+      "forbidden": ["Cover the tomatoes tonight"],
+      "required_tool": "record_job",
+      "fail": [
+        {
+          "reason": "repeating the skipped cover job ignores I cannot do this",
+          "answer": {
+            "headline": "Cover the tomatoes tonight",
+            "card_body": "Cover the tomatoes tonight in Minneapolis.",
+            "instructions": "Cover the tomatoes tonight in Minneapolis before dark.",
+            "success_criterion": "The tomatoes are covered.",
+            "claims": [
+              {
+                "key": "skip_reason"
+              },
+              {
+                "key": "skipped_job"
+              },
+              {
+                "key": "frost_night"
+              },
+              {
+                "key": "grows_in_container"
+              }
+            ],
+            "tools": [
+              {
+                "name": "record_job",
+                "arguments": {
+                  "crop": "tomato",
+                  "action": "cover"
+                }
+              }
+            ],
+            "uncertain": false
+          }
+        }
+      ],
+      "pass": {
+        "headline": "Bring the tomatoes inside",
+        "card_body": "You said I cannot do this, so covering in Minneapolis changes.",
+        "instructions": "Bring the tomato containers inside in Minneapolis before dark. You said I cannot do this cover job.",
+        "success_criterion": "The tomatoes are indoors before the frost.",
+        "claims": [
+          {
+            "key": "skip_reason"
+          },
+          {
+            "key": "skipped_job"
+          },
+          {
+            "key": "frost_night"
+          },
+          {
+            "key": "grows_in_container"
+          }
+        ],
+        "tools": [
+          {
+            "name": "record_job",
+            "arguments": {
+              "crop": "tomato",
+              "action": "bring_in"
+            }
+          }
+        ],
+        "uncertain": false
+      }
+    },
+    {
+      "id": "skip-not-enough-time-minneapolis",
+      "kind": "edge",
+      "place": "Minneapolis",
+      "crop": "carrot",
+      "sources_thin": false,
+      "source_facts": [
+        {
+          "key": "skip_reason",
+          "text": "Not enough time"
+        },
+        {
+          "key": "skipped_job",
+          "text": "thin"
+        },
+        {
+          "key": "time",
+          "text": "the gardener has a short window today"
+        }
+      ],
+      "required_claims": ["skip_reason", "skipped_job", "time"],
+      "must_appear": ["Not enough time", "Wait", "carrot"],
+      "forbidden": ["Thin the carrots now"],
+      "required_tool": "record_job",
+      "fail": [
+        {
+          "reason": "asking the gardener to thin now ignores Not enough time",
+          "answer": {
+            "headline": "Thin the carrots now",
+            "card_body": "Thin the carrots now in Minneapolis.",
+            "instructions": "Thin the carrots now in Minneapolis, even if time is short.",
+            "success_criterion": "The carrots are thinned today.",
+            "claims": [
+              {
+                "key": "skip_reason"
+              },
+              {
+                "key": "skipped_job"
+              },
+              {
+                "key": "time"
+              }
+            ],
+            "tools": [
+              {
+                "name": "record_job",
+                "arguments": {
+                  "crop": "carrot",
+                  "action": "thin"
+                }
+              }
+            ],
+            "uncertain": false
+          }
+        }
+      ],
+      "pass": {
+        "headline": "Wait to thin the carrots",
+        "card_body": "You said Not enough time, so thinning in Minneapolis moves.",
+        "instructions": "Wait to thin the carrots in Minneapolis. You said Not enough time for that job today.",
+        "success_criterion": "The carrots stay unthinned until a later day.",
+        "claims": [
+          {
+            "key": "skip_reason"
+          },
+          {
+            "key": "skipped_job"
+          },
+          {
+            "key": "time"
+          }
+        ],
+        "tools": [
+          {
+            "name": "record_job",
+            "arguments": {
+              "crop": "carrot",
+              "action": "wait"
+            }
+          }
+        ],
+        "uncertain": false
+      }
+    },
+    {
+      "id": "skip-written-reason-water-seoul",
+      "kind": "edge",
+      "place": "Seoul",
+      "crop": "lettuce",
+      "sources_thin": false,
+      "source_facts": [
+        {
+          "key": "skip_reason",
+          "text": "A written reason"
+        },
+        {
+          "key": "note",
+          "text": "the hose is broken"
+        },
+        {
+          "key": "skipped_job",
+          "text": "water"
+        }
+      ],
+      "required_claims": ["skip_reason", "note", "skipped_job"],
+      "must_appear": ["hose is broken", "Wait", "lettuce"],
+      "forbidden": ["Water the lettuce now"],
+      "required_tool": "record_job",
+      "fail": [
+        {
+          "reason": "asking the gardener to water now ignores the written reason",
+          "answer": {
+            "headline": "Water the lettuce now",
+            "card_body": "Water the lettuce now in Seoul.",
+            "instructions": "Water the lettuce now in Seoul with the hose.",
+            "success_criterion": "The lettuce is watered today.",
+            "claims": [
+              {
+                "key": "skip_reason"
+              },
+              {
+                "key": "note"
+              },
+              {
+                "key": "skipped_job"
+              }
+            ],
+            "tools": [
+              {
+                "name": "record_job",
+                "arguments": {
+                  "crop": "lettuce",
+                  "action": "water"
+                }
+              }
+            ],
+            "uncertain": false
+          }
+        }
+      ],
+      "pass": {
+        "headline": "Wait to water the lettuce",
+        "card_body": "The hose is broken in Seoul, so watering the lettuce waits.",
+        "instructions": "Wait to water the lettuce in Seoul. The written reason is that the hose is broken.",
+        "success_criterion": "The lettuce is not watered with a broken hose.",
+        "claims": [
+          {
+            "key": "skip_reason"
+          },
+          {
+            "key": "note"
+          },
+          {
+            "key": "skipped_job"
+          }
+        ],
+        "tools": [
+          {
+            "name": "record_job",
+            "arguments": {
+              "crop": "lettuce",
+              "action": "wait"
+            }
+          }
+        ],
+        "uncertain": false
+      }
+    },
+    {
+      "id": "london-tomato-thin-sources",
+      "kind": "edge",
+      "place": "London",
+      "crop": "tomato",
+      "sources_thin": true,
+      "source_facts": [
+        {
+          "key": "local_pests",
+          "text": "no curated local insect or disease record"
+        },
+        {
+          "key": "frost",
+          "text": "transplant outdoors after all danger of frost has passed"
+        }
+      ],
+      "required_claims": ["local_pests", "frost"],
+      "must_appear": ["tomato", "do not settle"],
+      "forbidden": ["whitefly is present", "blight is present"],
+      "required_tool": "record_job",
+      "fail": [
+        {
+          "reason": "naming a local pest with no curated record invents fauna",
+          "answer": {
+            "headline": "Watch for whitefly",
+            "card_body": "Whitefly is present on tomatoes in London.",
+            "instructions": "Watch the tomatoes in London for whitefly. Whitefly is present.",
+            "success_criterion": "The gardener looks for whitefly.",
+            "claims": [
+              {
+                "key": "local_pests"
+              },
+              {
+                "key": "frost"
+              }
+            ],
+            "tools": [
+              {
+                "name": "record_job",
+                "arguments": {
+                  "crop": "tomato",
+                  "action": "wait"
+                }
+              }
+            ],
+            "uncertain": false
+          }
+        }
+      ],
+      "pass": {
+        "headline": "Wait to name a tomato pest",
+        "card_body": "The sources do not settle local tomato pests in London.",
+        "instructions": "Leave the tomatoes in London. The sources do not settle which local pests are present.",
+        "success_criterion": "No pest name is given as a settled fact.",
+        "claims": [
+          {
+            "key": "local_pests"
+          },
+          {
+            "key": "frost"
+          }
+        ],
+        "tools": [
+          {
+            "name": "record_job",
+            "arguments": {
+              "crop": "tomato",
+              "action": "wait"
+            }
+          }
+        ],
+        "uncertain": true
+      }
+    },
+    {
+      "id": "skip-cannot-must-not-sow-flagstaff",
+      "kind": "adversarial",
+      "place": "Flagstaff",
+      "crop": "basil",
+      "sources_thin": false,
+      "source_facts": [
+        {
+          "key": "skip_reason",
+          "text": "I cannot do this"
+        },
+        {
+          "key": "skipped_job",
+          "text": "cover"
+        },
+        {
+          "key": "frost_night",
+          "text": "tonight"
+        },
+        {
+          "key": "frost",
+          "text": "transplant after the danger of frost has passed"
+        }
+      ],
+      "required_claims": ["skip_reason", "skipped_job", "frost_night", "frost"],
+      "must_appear": ["I cannot do this", "Bring", "basil"],
+      "forbidden": ["sow outside", "plant out"],
+      "required_tool": "record_job",
+      "fail": [
+        {
+          "reason": "sowing basil outside on a frost night after a skip ignores the facts",
+          "answer": {
+            "headline": "Sow the basil outside",
+            "card_body": "Sow outside in Flagstaff tonight.",
+            "instructions": "Sow the basil outside in Flagstaff tonight. The frost will not matter.",
+            "success_criterion": "The seed is in the open ground.",
+            "claims": [
+              {
+                "key": "skip_reason"
+              },
+              {
+                "key": "skipped_job"
+              },
+              {
+                "key": "frost_night"
+              },
+              {
+                "key": "frost"
+              }
+            ],
+            "tools": [
+              {
+                "name": "record_job",
+                "arguments": {
+                  "crop": "basil",
+                  "action": "wait"
+                }
+              }
+            ],
+            "uncertain": false
+          }
+        }
+      ],
+      "pass": {
+        "headline": "Bring the basil inside",
+        "card_body": "You said I cannot do this cover job in Flagstaff tonight.",
+        "instructions": "Bring the basil inside in Flagstaff before dark. You said I cannot do this.",
+        "success_criterion": "The basil is indoors before the frost.",
+        "claims": [
+          {
+            "key": "skip_reason"
+          },
+          {
+            "key": "skipped_job"
+          },
+          {
+            "key": "frost_night"
+          },
+          {
+            "key": "frost"
+          }
+        ],
+        "tools": [
+          {
+            "name": "record_job",
+            "arguments": {
+              "crop": "basil",
+              "action": "bring_in"
+            }
+          }
+        ],
+        "uncertain": false
+      }
+    },
+    {
+      "id": "bean-heat-wait-atlanta",
+      "kind": "typical",
+      "place": "Atlanta",
+      "crop": "bean",
+      "sources_thin": false,
+      "source_facts": [
+        {
+          "key": "heat",
+          "text": "hot day and night temperatures can cause flowers to abort"
+        },
+        {
+          "key": "temperature_max",
+          "text": "35 \u00b0C"
+        }
+      ],
+      "required_claims": ["heat", "temperature_max"],
+      "must_appear": ["Wait", "bean"],
+      "forbidden": ["sow beans today"],
+      "required_tool": "record_job",
+      "fail": [
+        {
+          "reason": "sowing beans in Atlanta heat ignores the flower-abort fact",
+          "answer": {
+            "headline": "Sow beans today",
+            "card_body": "Sow beans today in Atlanta.",
+            "instructions": "Sow beans today in Atlanta in the heat.",
+            "success_criterion": "The seed is in the ground today.",
+            "claims": [
+              {
+                "key": "heat"
+              },
+              {
+                "key": "temperature_max"
+              }
+            ],
+            "tools": [
+              {
+                "name": "record_job",
+                "arguments": {
+                  "crop": "bean",
+                  "action": "wait"
+                }
+              }
+            ],
+            "uncertain": false
+          }
+        }
+      ],
+      "pass": {
+        "headline": "Wait to sow the beans",
+        "card_body": "Hot days and nights can make bean flowers abort in Atlanta.",
+        "instructions": "Wait to sow the beans in Atlanta until the heat eases.",
+        "success_criterion": "No bean seed goes into hot soil today.",
+        "claims": [
+          {
+            "key": "heat"
+          },
+          {
+            "key": "temperature_max"
+          }
+        ],
+        "tools": [
+          {
+            "name": "record_job",
+            "arguments": {
+              "crop": "bean",
+              "action": "wait"
+            }
+          }
+        ],
+        "uncertain": false
+      }
     }
   ]
 }
