@@ -41,7 +41,7 @@ function colored(chart: string): string {
 const INTRO = [
   '# Statechart',
   '',
-  'How a gardener moves through Trellis, and how a frost card moves through its life. Each chart comes from a TLA+ model. TLC, a model checker, walks every state the model can reach and checks each rule in every one of them. A rule is a promise the app makes to a gardener.',
+  "How a gardener moves through the Trellis journal, and how a task on today's page moves. Each chart comes from a TLA+ model. TLC, a model checker, walks every state the model can reach and checks each rule in every one of them. A rule is a promise the journal makes to a gardener. Sign-in is the cover, in flight.",
   '',
   `The models are in \`${MODELS_FOLDER}\`. \`pnpm statechart\` writes this file again. \`pnpm statechart:check\` fails when this file is out of date. It also fails when a rule breaks that \`${MODELS_FILE}\` does not list as broken, or when a listed rule starts to hold.`,
 ];
@@ -93,8 +93,11 @@ function modelSection({ model, chart, report }: CheckedModel): readonly string[]
   ];
 }
 
-export function statechartDocument(checked: readonly CheckedModel[]): string {
-  return [...INTRO, ...checked.flatMap(modelSection), ''].join('\n');
+export function statechartDocument(
+  checked: readonly CheckedModel[],
+  routeSection: readonly string[] = [],
+): string {
+  return [...INTRO, ...checked.flatMap(modelSection), ...routeSection, ''].join('\n');
 }
 
 function unnamedRules({ model, report }: CheckedModel): readonly string[] {
