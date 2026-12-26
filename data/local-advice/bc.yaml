@@ -1,0 +1,116 @@
+# British Columbia facts from the provincial Home and Garden Pest Management Guide.
+# Match is admin1 British Columbia because those chapters write for the province.
+
+id: bc
+label: British Columbia
+country: CA
+admin1: British Columbia
+match:
+  admin1: British Columbia
+facts:
+  - kind: insect
+    name: Aphid
+    standing: present
+    fact: Nearly all vegetables in British Columbia are susceptible to aphids. Colonies sit on the underside of leaves and on new growth. Affected plants wilt and stunt, leaves yellow and curl, and some plant viruses are transmitted while aphids feed.
+    crops: []
+    sources:
+      - tier: 1
+        publisher: Province of British Columbia
+        title: Pests of Vegetables, Home and Garden Pest Management Guide for British Columbia
+        url: https://www2.gov.bc.ca/assets/gov/farming-natural-resources-and-industry/agriculture-and-seafood/animal-and-crops/plant-health/gardenguide-15-vegetables.pdf
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Pests affecting many vegetable crops, aphids
+  - kind: insect
+    name: Flea beetle
+    standing: present
+    fact: Small black beetles that jump readily chew numerous tiny round holes in the leaves of cabbage, turnips, cauliflower, radishes, potatoes, beans, tomatoes and peppers in British Columbia vegetable gardens.
+    crops: [cabbage, turnip, cauliflower, radish, bush-bean, cherry-tomato, sweet-pepper]
+    sources:
+      - tier: 1
+        publisher: Province of British Columbia
+        title: Pests of Vegetables, Home and Garden Pest Management Guide for British Columbia
+        url: https://www2.gov.bc.ca/assets/gov/farming-natural-resources-and-industry/agriculture-and-seafood/animal-and-crops/plant-health/gardenguide-15-vegetables.pdf
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Pests affecting many vegetable crops, flea beetles
+  - kind: insect
+    name: Cabbage maggot
+    scientific_name: Delia radicum
+    standing: present
+    fact: Cabbage maggot larvae tunnel into roots of brassica crops in British Columbia and cause wilting and death. The insect attacks cauliflower, broccoli, Brussels sprouts, turnips, radishes and mustard.
+    crops: [cauliflower, broccoli, turnip, radish, mustard]
+    sources:
+      - tier: 1
+        publisher: Province of British Columbia
+        title: Pests of Vegetables, Home and Garden Pest Management Guide for British Columbia
+        url: https://www2.gov.bc.ca/assets/gov/farming-natural-resources-and-industry/agriculture-and-seafood/animal-and-crops/plant-health/gardenguide-15-vegetables.pdf
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Cole crops, cabbage maggot Delia radicum
+  - kind: insect
+    name: Tomato hornworm
+    scientific_name: Manduca quinquemaculata
+    standing: present
+    fact: Tomato hornworm larvae eat foliage and fruit of tomatoes in British Columbia. They are large green or brown caterpillars with a short red horn at the back end.
+    crops: [cherry-tomato]
+    sources:
+      - tier: 1
+        publisher: Province of British Columbia
+        title: Pests of Vegetables, Home and Garden Pest Management Guide for British Columbia
+        url: https://www2.gov.bc.ca/assets/gov/farming-natural-resources-and-industry/agriculture-and-seafood/animal-and-crops/plant-health/gardenguide-15-vegetables.pdf
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Tomatoes, tomato hornworm Manduca quinquemaculata
+  - kind: insect
+    name: Brown marmorated stink bug
+    standing: present
+    fact: Brown marmorated stink bug was first detected in British Columbia in 2015. Adults and nymphs feed on more than 100 plant species including vegetables, leaving dead areas and distortions.
+    crops: []
+    sources:
+      - tier: 1
+        publisher: Province of British Columbia
+        title: Pests of Vegetables, Home and Garden Pest Management Guide for British Columbia
+        url: https://www2.gov.bc.ca/assets/gov/farming-natural-resources-and-industry/agriculture-and-seafood/animal-and-crops/plant-health/gardenguide-15-vegetables.pdf
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Pests affecting many vegetable crops, brown marmorated stink bug
+  - kind: disease
+    name: Powdery mildew of cucurbits
+    standing: present
+    fact: In British Columbia, leaves of cucurbits are covered with a grey to white powdery mould in late summer. Shady gardens with poor air circulation suffer most.
+    crops: [cucumber, courgette, squash]
+    sources:
+      - tier: 1
+        publisher: Province of British Columbia
+        title: Pests of Vegetables, Home and Garden Pest Management Guide for British Columbia
+        url: https://www2.gov.bc.ca/assets/gov/farming-natural-resources-and-industry/agriculture-and-seafood/animal-and-crops/plant-health/gardenguide-15-vegetables.pdf
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Cucurbits, powdery mildew
+  - kind: disease
+    name: Tomato spotted wilt
+    standing: present
+    fact: Tomato spotted wilt virus stunts tomato plants in British Columbia, distorts leaves with a bronze colour, and marks fruit with yellow and black ring spots. It is mainly a problem in greenhouse-grown tomatoes and is transmitted by thrips.
+    crops: [cherry-tomato]
+    sources:
+      - tier: 1
+        publisher: Province of British Columbia
+        title: Pests of Vegetables, Home and Garden Pest Management Guide for British Columbia
+        url: https://www2.gov.bc.ca/assets/gov/farming-natural-resources-and-industry/agriculture-and-seafood/animal-and-crops/plant-health/gardenguide-15-vegetables.pdf
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Tomatoes, tomato spotted wilt virus
+  - kind: wildlife
+    name: Deer
+    standing: present
+    fact: Mule deer, including black-tailed deer, are found throughout most of British Columbia, and white-tailed deer are abundant in the Southern Interior valleys. Both can seriously damage vegetables, flowers, shrubs and fruit trees.
+    crops: []
+    sources:
+      - tier: 1
+        publisher: Province of British Columbia
+        title: Birds and Mammals around the Home, Home and Garden Pest Management Guide for British Columbia
+        url: https://www2.gov.bc.ca/assets/gov/farming-natural-resources-and-industry/agriculture-and-seafood/animal-and-crops/plant-health/gardenguide-20-wildlife.pdf
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Deer, mule deer and white-tailed deer in British Columbia
