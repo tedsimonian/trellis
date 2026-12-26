@@ -20,7 +20,7 @@ class MainActivity : ComponentActivity() {
             } catch (_: IllegalArgumentException) {
                 PartialPublicEnv()
             }
-        val services = LiveServices(env, platformHttpCall())
+        val services = LiveServices(env, platformHttpCall(), BuildConfig.VERSION_NAME)
         setContent {
             TrellisTheme {
                 TrellisApp(services)
