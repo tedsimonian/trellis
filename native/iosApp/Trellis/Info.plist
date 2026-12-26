@@ -17,9 +17,9 @@
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>0.1.0-beta</string>
+    <string>0.1.0-beta.0</string>
     <key>CFBundleVersion</key>
-    <string>1</string>
+    <string>2</string>
     <key>NSLocationWhenInUseUsageDescription</key>
     <string>Trellis uses this place for the local climate and weather.</string>
     <key>NSPhotoLibraryUsageDescription</key>
