@@ -5,10 +5,40 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - stem cutting
+  sources:
+    - publisher: North Carolina State Extension
+      title: Epipremnum aureum
+      url: 'https://plants.ces.ncsu.edu/plants/epipremnum-aureum/'
+      locator: Culture
+      written_for_region: North Carolina
+place_needs:
+  sun: 'bright, indirect light'
+  frost: null
+  heat: null
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: null
+  grows_indoors: true
+  sources:
+    - publisher: North Carolina State Extension
+      title: Epipremnum aureum
+      url: 'https://plants.ces.ncsu.edu/plants/epipremnum-aureum/'
+      locator: Culture
+      written_for_region: North Carolina
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - water
+    - prune
+  sources:
+    - publisher: North Carolina State Extension
+      title: Epipremnum aureum
+      url: 'https://plants.ces.ncsu.edu/plants/epipremnum-aureum/'
+      locator: Culture
+      written_for_region: North Carolina
 risks: null

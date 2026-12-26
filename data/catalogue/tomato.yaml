@@ -39,7 +39,15 @@ place_needs:
       url: 'https://www.rhs.org.uk/vegetables/tomatoes/grow-your-own'
       locator: Planting
       written_for_region: United Kingdom
-spacing: null
+spacing:
+  between_plants_cm: 60.96
+  between_rows_cm: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing tomatoes in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-tomatoes'
+      locator: Allow two to three feet in all directions between vining plants
+      written_for_region: Minnesota
 container: null
 companions: null
 jobs:
@@ -55,4 +63,30 @@ jobs:
       url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-tomatoes'
       locator: A quick guide to tomatoes
       written_for_region: Minnesota
-risks: null
+risks:
+  place_record_ids:
+    - 35.14_-111.67
+    - 37.39_-5.98
+    - 37.57_126.98
+    - 44.98_-93.26
+  sources:
+    - publisher: University of Arizona Cooperative Extension
+      title: Growing Tomatoes Above 6000 Foot Elevations in Arizona
+      url: 'https://extension.arizona.edu/sites/default/files/2025-09/az1282-growing-tomatoes-above-6000-foot-elevations-in-arizona.pdf'
+      locator: High-elevation tomato growing
+      written_for_region: Arizona
+    - publisher: 'Junta de Andalucía, RAIF'
+      title: Gestión integrada de mosca blanca en cultivos protegidos
+      url: 'https://www.juntadeandalucia.es/agriculturapescaaguaydesarrollorural/raif/gestion-integrada-de-mosca-blanca-en-cultivos-protegidos/'
+      locator: 'Species of importance, damage, and virus transmission on tomato'
+      written_for_region: Andalucía
+    - publisher: Seoul Metropolitan Government Agricultural Technology Center
+      title: 토마토갈색주름과실바이러스는 식물바이러스로 인체에 무해합니다
+      url: 'https://agro.seoul.go.kr/archives/57319'
+      locator: 'Seoul occurrence report as of 7 December 2026, and prevention'
+      written_for_region: Seoul
+    - publisher: University of Minnesota Extension
+      title: Disease and insect management for vegetable crops
+      url: 'https://extension.umn.edu/agriculture/specialty-crops/vegetable-farming/disease-and-insect-management'
+      locator: 'Tomato, pepper and eggplant disease and insect management'
+      written_for_region: Minnesota

@@ -5,10 +5,47 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - keiki
+  sources:
+    - publisher: Royal Horticultural Society
+      title: How to grow Phalaenopsis
+      url: 'https://www.rhs.org.uk/plants/phalaenopsis/growing-guide'
+      locator: Propagating
+      written_for_region: United Kingdom
+place_needs:
+  sun: 'bright light, but not direct summer sun'
+  frost: null
+  heat: null
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: null
+  grows_indoors: true
+  sources:
+    - publisher: North Carolina State Extension
+      title: Phalaenopsis
+      url: 'https://plants.ces.ncsu.edu/plants/phalaenopsis/'
+      locator: Culture
+      written_for_region: North Carolina
+    - publisher: Royal Horticultural Society
+      title: How to grow Phalaenopsis
+      url: 'https://www.rhs.org.uk/plants/phalaenopsis/growing-guide'
+      locator: Propagating
+      written_for_region: United Kingdom
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - water
+    - repot
+    - prune
+    - deadhead
+  sources:
+    - publisher: Royal Horticultural Society
+      title: How to grow Phalaenopsis
+      url: 'https://www.rhs.org.uk/plants/phalaenopsis/growing-guide'
+      locator: Propagating
+      written_for_region: United Kingdom
 risks: null

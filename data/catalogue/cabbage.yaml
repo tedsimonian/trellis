@@ -5,10 +5,71 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - seed
+    - young plant
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing cabbage in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-cabbage'
+      locator: A quick guide to cabbage
+      written_for_region: Minnesota
+place_needs:
+  sun: full sun
+  frost: harvest cold-tolerant crops like cabbage by late October
+  heat: null
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing cabbage in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-cabbage'
+      locator: A quick guide to cabbage
+      written_for_region: Minnesota
+    - publisher: North Carolina State Extension
+      title: Brassica oleracea Cabbage Group
+      url: 'https://plants.ces.ncsu.edu/plants/brassica-oleracea-cabbage-group/'
+      locator: Culture
+      written_for_region: North Carolina
+spacing:
+  between_plants_cm: 38.1
+  between_rows_cm: 60.96
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing cabbage in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-cabbage'
+      locator: Place the seedlings 15 to 18 inches apart; leave 24 to 30 inches between rows
+      written_for_region: Minnesota
 container: null
 companions: null
-jobs: null
-risks: null
+jobs:
+  names:
+    - sow
+    - transplant
+    - thin
+    - water
+    - harvest
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing cabbage in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-cabbage'
+      locator: A quick guide to cabbage
+      written_for_region: Minnesota
+risks:
+  place_record_ids:
+    - 44.98_-93.26
+    - kr
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Common insects in vegetable crops
+      url: 'https://extension.umn.edu/agriculture/specialty-crops/vegetable-farming/common-insects-in-vegetable-crops'
+      locator: 'Brassica insects, flea beetles'
+      written_for_region: Minnesota
+    - publisher: 'Rural Development Administration, National Crop Pest Management System'
+      title: 벼룩잎벌레
+      url: 'https://ncpms.rda.go.kr/npms/HlsctIstguInfoDtlR.np?hlsctIstguNo=H00000374&totalSearchYn=Y'
+      locator: 'Ecology and damage, nationwide occurrence on brassica seedlings'
+      written_for_region: South Korea

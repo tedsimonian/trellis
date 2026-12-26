@@ -5,10 +5,40 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - plantlet
+    - division
+  sources:
+    - publisher: North Carolina State Extension
+      title: Chlorophytum comosum
+      url: 'https://plants.ces.ncsu.edu/plants/chlorophytum-comosum/'
+      locator: Culture
+      written_for_region: North Carolina
+place_needs:
+  sun: medium light; intolerant of direct sunlight
+  frost: keep temperatures above 45 degrees F
+  heat: null
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: null
+  grows_indoors: true
+  sources:
+    - publisher: North Carolina State Extension
+      title: Chlorophytum comosum
+      url: 'https://plants.ces.ncsu.edu/plants/chlorophytum-comosum/'
+      locator: Culture
+      written_for_region: North Carolina
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - water
+  sources:
+    - publisher: North Carolina State Extension
+      title: Chlorophytum comosum
+      url: 'https://plants.ces.ncsu.edu/plants/chlorophytum-comosum/'
+      locator: Culture
+      written_for_region: North Carolina
 risks: null

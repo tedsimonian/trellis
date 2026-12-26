@@ -5,10 +5,50 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - division
+    - starter plant
+  sources:
+    - publisher: Utah State University Extension
+      title: Lemongrass in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/lemongrass-in-the-garden'
+      locator: Planting and spacing
+      written_for_region: Utah
+place_needs:
+  sun: full sunlight
+  frost: plant after the last frost
+  heat: 'requires warm, humid conditions'
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: true
+  grows_indoors: true
+  sources:
+    - publisher: Utah State University Extension
+      title: Lemongrass in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/lemongrass-in-the-garden'
+      locator: Planting and spacing
+      written_for_region: Utah
+spacing:
+  between_plants_cm: 91.44
+  between_rows_cm: null
+  sources:
+    - publisher: Utah State University Extension
+      title: Lemongrass in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/lemongrass-in-the-garden'
+      locator: Divisions should be spaced 3 feet apart
+      written_for_region: Utah
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - plant
+    - water
+    - harvest
+  sources:
+    - publisher: Utah State University Extension
+      title: Lemongrass in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/lemongrass-in-the-garden'
+      locator: Planting and spacing
+      written_for_region: Utah
 risks: null

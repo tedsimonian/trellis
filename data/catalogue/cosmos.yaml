@@ -5,10 +5,50 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - seed
+  sources:
+    - publisher: Utah State University Extension
+      title: Cosmos in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/cosmos-in-the-garden'
+      locator: Planting and spacing
+      written_for_region: Utah
+place_needs:
+  sun: 'full sun, needing at least 8 hours of light'
+  frost: sow once all danger of frost has passed
+  heat: null
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: Utah State University Extension
+      title: Cosmos in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/cosmos-in-the-garden'
+      locator: Planting and spacing
+      written_for_region: Utah
+spacing:
+  between_plants_cm: 30.48
+  between_rows_cm: null
+  sources:
+    - publisher: Utah State University Extension
+      title: Cosmos in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/cosmos-in-the-garden'
+      locator: Plant spacing of 1-2 feet apart
+      written_for_region: Utah
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - sow
+    - water
+    - deadhead
+    - harvest
+  sources:
+    - publisher: Utah State University Extension
+      title: Cosmos in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/cosmos-in-the-garden'
+      locator: Planting and spacing
+      written_for_region: Utah
 risks: null

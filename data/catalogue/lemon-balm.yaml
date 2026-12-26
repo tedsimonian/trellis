@@ -5,10 +5,54 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - seed
+    - young plant
+    - cutting
+    - division
+    - layer
+  sources:
+    - publisher: Utah State University Extension
+      title: Lemon Balm in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/lemon-balm-in-the-garden'
+      locator: Planting and propagation
+      written_for_region: Utah
+place_needs:
+  sun: null
+  frost: null
+  heat: null
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: Utah State University Extension
+      title: Lemon Balm in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/lemon-balm-in-the-garden'
+      locator: Planting and propagation
+      written_for_region: Utah
+spacing:
+  between_plants_cm: 45.72
+  between_rows_cm: null
+  sources:
+    - publisher: Utah State University Extension
+      title: Lemon Balm in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/lemon-balm-in-the-garden'
+      locator: Plant 18 inches apart
+      written_for_region: Utah
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - sow
+    - plant
+    - water
+    - harvest
+  sources:
+    - publisher: Utah State University Extension
+      title: Lemon Balm in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/lemon-balm-in-the-garden'
+      locator: Planting and propagation
+      written_for_region: Utah
 risks: null

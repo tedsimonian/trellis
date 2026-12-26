@@ -39,7 +39,15 @@ place_needs:
       url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-herbs'
       locator: 'Light, water and mulch'
       written_for_region: Minnesota
-spacing: null
+spacing:
+  between_plants_cm: 15.24
+  between_rows_cm: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing herbs in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-herbs'
+      locator: Space chives 6 to 12 inches apart
+      written_for_region: Minnesota
 container: null
 companions: null
 jobs:

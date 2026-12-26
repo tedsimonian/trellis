@@ -5,10 +5,52 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - seed
+    - young plant
+  sources:
+    - publisher: Utah State University Extension
+      title: Artichoke in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/artichoke-in-the-garden'
+      locator: Planting and spacing
+      written_for_region: Utah
+place_needs:
+  sun: full sun
+  frost: plants are frost and freeze sensitive
+  heat: 'does not tolerate hot, dry conditions'
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: Utah State University Extension
+      title: Artichoke in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/artichoke-in-the-garden'
+      locator: Planting and spacing
+      written_for_region: Utah
+spacing:
+  between_plants_cm: 45.72
+  between_rows_cm: 60.96
+  sources:
+    - publisher: Utah State University Extension
+      title: Artichoke in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/artichoke-in-the-garden'
+      locator: Space plants 18 inches apart in rows 2-3 feet apart
+      written_for_region: Utah
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - sow
+    - transplant
+    - water
+    - mulch
+    - harvest
+  sources:
+    - publisher: Utah State University Extension
+      title: Artichoke in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/artichoke-in-the-garden'
+      locator: Planting and spacing
+      written_for_region: Utah
 risks: null

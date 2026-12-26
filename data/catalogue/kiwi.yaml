@@ -5,10 +5,63 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - grafted plant
+    - container-grown plant
+    - cutting
+  sources:
+    - publisher: North Carolina State Extension
+      title: Actinidia deliciosa
+      url: 'https://plants.ces.ncsu.edu/plants/actinidia-deliciosa/'
+      locator: Recommended Propagation Strategy, Grafting
+      written_for_region: North Carolina
+    - publisher: Royal Horticultural Society
+      title: How to grow kiwi fruit
+      url: 'https://www.rhs.org.uk/fruit/kiwi/grow-your-own'
+      locator: Planting and care
+      written_for_region: United Kingdom
+place_needs:
+  sun: 'full sun; warm, sunny, sheltered spot'
+  frost: young shoots are extremely vulnerable to late frost
+  heat: null
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: North Carolina State Extension
+      title: Actinidia deliciosa
+      url: 'https://plants.ces.ncsu.edu/plants/actinidia-deliciosa/'
+      locator: Culture
+      written_for_region: North Carolina
+    - publisher: Royal Horticultural Society
+      title: How to grow kiwi fruit
+      url: 'https://www.rhs.org.uk/fruit/kiwi/grow-your-own'
+      locator: Planting and care
+      written_for_region: United Kingdom
+spacing:
+  between_plants_cm: 300
+  between_rows_cm: null
+  sources:
+    - publisher: Royal Horticultural Society
+      title: How to grow kiwi fruit
+      url: 'https://www.rhs.org.uk/fruit/kiwi/grow-your-own'
+      locator: Space them 3–4.5m apart
+      written_for_region: United Kingdom
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - plant
+    - prune
+    - water
+    - mulch
+    - harvest
+  sources:
+    - publisher: Royal Horticultural Society
+      title: How to grow kiwi fruit
+      url: 'https://www.rhs.org.uk/fruit/kiwi/grow-your-own'
+      locator: Planting and care
+      written_for_region: United Kingdom
 risks: null

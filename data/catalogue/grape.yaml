@@ -5,10 +5,52 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - bare-root vine
+    - potted vine
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing grapes in the home garden
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-grapes-in-the-home-garden'
+      locator: A quick guide
+      written_for_region: Minnesota
+place_needs:
+  sun: full sun
+  frost: plant potted grapevines after threat of frost has passed
+  heat: null
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing grapes in the home garden
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-grapes-in-the-home-garden'
+      locator: A quick guide
+      written_for_region: Minnesota
+spacing:
+  between_plants_cm: 182.88
+  between_rows_cm: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing grapes in the home garden
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-grapes-in-the-home-garden'
+      locator: Each vine needs about 6 feet of space
+      written_for_region: Minnesota
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - plant
+    - support
+    - prune
+    - water
+    - harvest
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing grapes in the home garden
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-grapes-in-the-home-garden'
+      locator: A quick guide
+      written_for_region: Minnesota
 risks: null

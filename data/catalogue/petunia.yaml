@@ -5,10 +5,44 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - seed
+    - young plant
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing petunias
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-petunias'
+      locator: A quick guide
+      written_for_region: Minnesota
+place_needs:
+  sun: plenty of light; full sunlight for spreading types
+  frost: wait until frost danger has passed before transplanting
+  heat: tolerate lots of heat
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing petunias
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-petunias'
+      locator: A quick guide
+      written_for_region: Minnesota
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - sow
+    - transplant
+    - water
+    - pinch
+    - deadhead
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing petunias
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-petunias'
+      locator: A quick guide
+      written_for_region: Minnesota
 risks: null

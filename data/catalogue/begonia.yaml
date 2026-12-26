@@ -5,10 +5,50 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - seed
+    - cutting
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Begonia
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/begonia'
+      locator: Planting and care
+      written_for_region: Minnesota
+place_needs:
+  sun: shade
+  frost: null
+  heat: null
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Begonia
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/begonia'
+      locator: Planting and care
+      written_for_region: Minnesota
+spacing:
+  between_plants_cm: 30.48
+  between_rows_cm: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Begonia
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/begonia'
+      locator: Spaced about a foot apart
+      written_for_region: Minnesota
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - sow
+    - transplant
+    - water
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Begonia
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/begonia'
+      locator: Planting and care
+      written_for_region: Minnesota
 risks: null

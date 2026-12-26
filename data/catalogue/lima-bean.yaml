@@ -28,7 +28,15 @@ place_needs:
       url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-beans'
       locator: Lima beans
       written_for_region: Minnesota
-spacing: null
+spacing:
+  between_plants_cm: 10.16
+  between_rows_cm: 60.96
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing beans in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-beans'
+      locator: Grow limas just as you would common beans
+      written_for_region: Minnesota
 container: null
 companions: null
 jobs:

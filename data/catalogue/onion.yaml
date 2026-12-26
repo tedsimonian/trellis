@@ -35,7 +35,15 @@ place_needs:
       url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-onions'
       locator: Transplanting
       written_for_region: Minnesota
-spacing: null
+spacing:
+  between_plants_cm: 7.62
+  between_rows_cm: 30.48
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing onions in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-onions'
+      locator: Thin to 3 to 4 inches; rows 12 to 18 inches apart
+      written_for_region: Minnesota
 container: null
 companions: null
 jobs:

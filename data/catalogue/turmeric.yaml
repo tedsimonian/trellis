@@ -5,10 +5,43 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - rhizome
+    - division
+  sources:
+    - publisher: North Carolina State Extension
+      title: Curcuma longa
+      url: 'https://plants.ces.ncsu.edu/plants/curcuma-longa/'
+      locator: Culture
+      written_for_region: North Carolina
+place_needs:
+  sun: full sun in the morning and afternoon shade
+  frost: null
+  heat: null
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: North Carolina State Extension
+      title: Curcuma longa
+      url: 'https://plants.ces.ncsu.edu/plants/curcuma-longa/'
+      locator: Culture
+      written_for_region: North Carolina
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - plant
+    - water
+    - repot
+    - harvest
+  sources:
+    - publisher: North Carolina State Extension
+      title: Curcuma longa
+      url: 'https://plants.ces.ncsu.edu/plants/curcuma-longa/'
+      locator: Culture
+      written_for_region: North Carolina
 risks: null

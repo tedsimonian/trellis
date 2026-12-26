@@ -5,10 +5,42 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - crown
+    - sucker
+    - plantlet
+  sources:
+    - publisher: North Carolina State Extension
+      title: Ananas comosus
+      url: 'https://plants.ces.ncsu.edu/plants/ananas-comosus/'
+      locator: Culture
+      written_for_region: North Carolina
+place_needs:
+  sun: 'bright, indirect sunlight'
+  frost: must be brought indoors before temperatures drop below 50 degrees Fahrenheit
+  heat: null
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: true
+  grows_indoors: true
+  sources:
+    - publisher: North Carolina State Extension
+      title: Ananas comosus
+      url: 'https://plants.ces.ncsu.edu/plants/ananas-comosus/'
+      locator: Culture
+      written_for_region: North Carolina
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - plant
+    - water
+  sources:
+    - publisher: North Carolina State Extension
+      title: Ananas comosus
+      url: 'https://plants.ces.ncsu.edu/plants/ananas-comosus/'
+      locator: Culture
+      written_for_region: North Carolina
 risks: null

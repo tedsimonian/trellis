@@ -5,10 +5,41 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - seed
+    - cutting
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Celosia
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/celosia'
+      locator: Planting and care
+      written_for_region: Minnesota
+place_needs:
+  sun: full sun
+  frost: null
+  heat: perform best in a very warm location
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Celosia
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/celosia'
+      locator: Planting and care
+      written_for_region: Minnesota
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - sow
+    - water
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Celosia
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/celosia'
+      locator: Planting and care
+      written_for_region: Minnesota
 risks: null
