@@ -4,6 +4,7 @@ import { faultsIn, statechartDocument, STATECHART_PATH, type CheckedModel } from
 import { checkedModel } from './engine.js';
 import { MODELS } from './models.js';
 import { parsedReport } from './report.js';
+import { journalRouteIds, journalRouteSection, missingRouteFaults } from './routes.js';
 import { toolchain } from './toolchain.js';
 
 const COMMAND: ArtefactCommand = {
@@ -34,11 +35,20 @@ function reportFaults(faults: readonly string[]): void {
 
 export async function run(argv: readonly string[]): Promise<number> {
   let checked: readonly CheckedModel[] = [];
+  const routeIds = await journalRouteIds();
   const verdict = await runArtefactCommand(argv, COMMAND, async () => {
     checked = await checkedModels();
-    return { artefacts: [{ path: STATECHART_PATH, contents: statechartDocument(checked) }] };
+    return {
+      artefacts: [
+        {
+          path: STATECHART_PATH,
+          contents: statechartDocument(checked, journalRouteSection(routeIds)),
+        },
+      ],
+    };
   });
-  const faults = checked.flatMap(faultsIn);
+  const document = statechartDocument(checked, journalRouteSection(routeIds));
+  const faults = [...checked.flatMap(faultsIn), ...missingRouteFaults(document, routeIds)];
   if (faults.length === 0) return verdict;
   reportFaults(faults);
   return 1;

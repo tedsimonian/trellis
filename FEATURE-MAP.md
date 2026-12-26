@@ -1,15 +1,17 @@
 # Feature map
 
-Every feature a gardener can use in Trellis, how they get to it, and what proves it works. Start at "You open Trellis" and follow the arrows. An arrow's words are what the gardener taps or what happens.
+Every feature a gardener can use in the Trellis journal, every product API route the phone talks to, and every admin dashboard page, how they are reached, and what proves they work. Start at "You open Trellis" and follow the arrows. An arrow's words are what the gardener taps or what happens.
 
 Each box ends with its proof:
 
 - ✓ names one proof per line: a test file, a check you run with `pnpm`, or a step in a verification skill under `.claude/skills`, written skill › feature › step.
 - ✗ unproven means nothing checks it yet. That is a gap, not a promise. These boxes have a dashed orange border.
 
-`pnpm feature-map:check` fails when a screen or a navigation route in `apps/app` is missing from this map, or when a proof it names does not exist. A box whose id is a route, such as `GardenStack_Plant`, stands for that route. A `click` line names the screen file behind a box.
+`pnpm feature-map:check` fails when a journal route in `native/shared/src/commonMain/kotlin/app/trellis/Route.kt`, a product API route in `apps/api`, or an admin dashboard view in `admin/public/app.js` is missing from this map, or when a proof it names does not exist. A box whose id is a journal route with dots turned to underscores, such as `setup_location` for `setup.location`, stands for that route. A `click` line names the screen file behind a journal box.
 
-The rebuild keeps each account's plants, garden spaces, credits, and any other offering limit in `rebuild.add_ons`. A signed-up account starts on the free tier: one garden space and up to 10 plants. Friends and family, a Trellis Clerk role, hold unlimited garden spaces and plants. An admin can raise a free account's limits from the admin dashboard with no payment and no plan upgrade. An upgrade keeps the higher of the new plan and the limit the account already holds.
+Sign-in is the cover, in flight. Clerk is being replaced, so this map does not describe cover sign-in behaviour.
+
+The rebuild keeps each account's plants, garden spaces, credits, and any other offering limit in `rebuild.add_ons`. A signed-up account starts on the free tier: one garden space and up to 10 plants. An admin can raise a free account's limits from the admin dashboard with no payment and no plan upgrade. An upgrade keeps the higher of the new plan and the limit the account already holds.
 
 ```mermaid
 flowchart LR
@@ -17,254 +19,177 @@ flowchart LR
   open([You open Trellis])
 
   subgraph start [Getting started]
-    setup_place["Where is your garden?<br/>✓ verify-trellis › first-setup › Place<br/>✓ verify-trellis › first-setup › Choose the place<br/>✓ derive.test.ts<br/>✓ frost-date-guard.test.ts<br/>✓ southern-season.test.ts"]
-    setup_space["What kind of space<br/>✓ verify-trellis › first-setup › Space"]
-    setup_sun["How much sun it gets<br/>✓ verify-trellis › first-setup › Sun<br/>✓ light.test.ts"]
-    setup_plants["Choose plants<br/>✓ verify-trellis › first-setup › Plants<br/>✓ shortlist.test.ts<br/>✓ cant-plan-yet.test.ts"]
-    setup_start["Seeds or young plants<br/>✓ verify-trellis › first-setup › Start method<br/>✓ starting-route.test.ts"]
-    setup_planters["Planters and their size<br/>✓ verify-trellis › first-setup › Planters<br/>✓ containers/planter-size.test.ts"]
-    setup_time["Your time each week<br/>✓ verify-trellis › first-setup › Time"]
-    setup_save["Save your garden<br/>✓ verify-trellis › first-setup › Save prompt<br/>✓ verify-trellis › first-setup › Back out<br/>✓ publish-garden.test.ts<br/>✓ built-space.test.ts"]
-    sign_in["Welcome back: email and password on the journal cover<br/>✓ ClerkSessionTest.kt"]
-    google_sign_in["Sign in with Google on the journal cover<br/>✗ unproven"]:::unproven
-    garden_token["Phone garden reads still need a rebuild snapshot parser. Sign-in stores a Clerk token and asks GET /garden with that token. It does not send the Clerk token to Supabase.<br/>✓ ClerkSessionTest.kt<br/>✓ LiveServicesTest.kt"]
-    out_of_reach["Can't load your garden: Try again<br/>✗ unproven"]:::unproven
-    account_setup["No garden on this account: set one up<br/>✗ unproven"]:::unproven
-    restore["Your garden comes back on a new phone<br/>✗ unproven"]:::unproven
-    kept_note["Your account already had a garden: a note says your new answers were set aside<br/>✗ unproven"]:::unproven
+    cover["Cover, in flight<br/>✓ RouteTest.kt<br/>✓ CoverLayoutTest.kt"]
+    setup_location["Where is your garden? Use phone location<br/>✓ PlaceLookupTest.kt"]
+    setup_location_typed["Location: type a real place<br/>✓ PlaceLookupTest.kt"]
+    setup_space["Outdoors, indoors, or greenhouse<br/>✓ RouteTest.kt"]
+    setup_space_outdoors["What kind of outdoor place<br/>✗ unproven"]:::unproven
+    setup_space_greenhouse["Glass house, lean-to, or polytunnel<br/>✗ unproven"]:::unproven
+    setup_plants["Plants, written like a grocery list<br/>✗ unproven"]:::unproven
+    setup_plants_add["Add a plant: recommended, then the catalogue<br/>✗ unproven"]:::unproven
+    setup_plants_catalogue["The rest of the catalogue by name<br/>✓ pnpm catalogue:validate"]
+    setup_container["One container: name, shape, material, place<br/>✓ writes.test.ts"]
+    setup_spaces["Spaces, each with its containers and plants<br/>✗ unproven"]:::unproven
+    setup_time["How much time, a number and a period<br/>✓ writes.test.ts"]
+    setup_review["Is this correct?<br/>✗ unproven"]:::unproven
+    setup_loading["Loading, while the first jobs are prepared<br/>✗ unproven"]:::unproven
+    existing_garden["An existing garden, described by voice or text<br/>✗ unproven"]:::unproven
+    restore["The garden comes back on a new phone<br/>✗ unproven"]:::unproven
   end
 
-  open -->|first time on this phone| setup_place
-  open -->|you signed out on this phone| sign_in
-  open -->|you signed out on this phone| google_sign_in
-  open -->|signed in with a garden| RootStack_Tabs
-  setup_place -->|choose the place| setup_space
-  setup_space -->|Next| setup_sun
-  setup_sun -->|Next| setup_plants
-  setup_plants -->|Next| setup_start
-  setup_start -->|Next| setup_planters
-  setup_planters -->|Next| setup_time
-  setup_time -->|Next| setup_save
-  setup_place -->|Already have an account? Sign in| sign_in
-  setup_place -->|Already have an account? Sign in| google_sign_in
-  sign_in -->|Start a new garden| setup_place
-  google_sign_in -->|Start a new garden| setup_place
-  setup_save -->|sign in| RootStack_Tabs
-  setup_save -->|sign in to an account with a garden| kept_note
-  kept_note --> RootStack_Tabs
-  sign_in -->|sign in with email and password| garden_token
-  google_sign_in -->|sign in with Google| garden_token
-  garden_token --> RootStack_Tabs
-  sign_in -->|the account has no garden| account_setup
-  google_sign_in -->|the account has no garden| account_setup
-  sign_in -->|the garden cannot be read| out_of_reach
-  google_sign_in -->|the garden cannot be read| out_of_reach
-  out_of_reach -->|Try again| RootStack_Tabs
-  account_setup -->|answer the setup questions| RootStack_Tabs
-  sign_in -->|sign in on a new phone| restore
-  google_sign_in -->|sign in on a new phone| restore
-  restore --> RootStack_Tabs
+  open -->|signed out| cover
+  open -->|signed in, no saved garden| setup_location
+  open -->|signed in, garden saved| today
+  cover -->|in flight, then setup or today| setup_location
+  setup_location -->|Use phone location, or Next with no place| setup_location_typed
+  setup_location -->|a place is chosen| setup_space
+  setup_location_typed -->|choose a matching place, Next| setup_space
+  setup_space -->|Outdoors, Next| setup_space_outdoors
+  setup_space -->|Greenhouse, Next| setup_space_greenhouse
+  setup_space -->|Indoors, Next| setup_plants
+  setup_space_outdoors -->|Next| setup_plants
+  setup_space_greenhouse -->|Next| setup_plants
+  setup_plants -->|Add a plant| setup_plants_add
+  setup_plants_add -->|the rest of the catalogue| setup_plants_catalogue
+  setup_plants_catalogue -->|Next| setup_plants
+  setup_plants_add -->|Next| setup_plants
+  setup_plants -->|Next| setup_container
+  setup_container -->|Next| setup_spaces
+  setup_spaces -->|Add a space| setup_space
+  setup_spaces -->|Next| setup_time
+  setup_time -->|Next| setup_review
+  setup_review -->|Yes| setup_loading
+  setup_loading -->|the garden is saved| today
+  setup_location -->|describe a garden already underway| existing_garden
+  cover -->|in flight, garden already on the account| restore
+  restore --> today
 
-  RootStack_Tabs["The four tabs<br/>✗ unproven"]:::unproven
-  RootStack_Tabs -->|Tasks| Tab_Tasks
-  RootStack_Tabs -->|Garden| Tab_Garden
-  RootStack_Tabs -->|Diary| Tab_Diary
-  RootStack_Tabs -->|You| Tab_You
-
-  subgraph tasks [Tasks]
-    Tab_Tasks["Tasks tab<br/>✗ unproven"]:::unproven
-    TasksStack_Tasks["Today's tasks, a few at a time, against your time<br/>✓ listing.test.ts<br/>✓ day-rank.test.ts<br/>✓ batch.test.ts<br/>✓ gardener-journey.test.ts"]
-    TasksStack_Task["A task's details: how, why now, and its last day<br/>✓ window-labels.test.ts<br/>✓ card-copy.test.ts<br/>✓ stage-line.test.ts<br/>✓ frost-night.test.ts"]
-    task_done["Done<br/>✓ worked.test.ts<br/>✓ gardener-journey.test.ts<br/>✓ pnpm verify:frost-cards"]
-    task_when["When did you do it? Just now, Yesterday, Pick a day<br/>✗ unproven"]:::unproven
-    task_not_today["Not today: asked again tomorrow<br/>✓ gardener-journey.test.ts"]
-    task_undo["Undo an answer<br/>✗ unproven"]:::unproven
-    task_covered["Covered or Brought in, on a frost night<br/>✓ confirmation.test.ts<br/>✓ protected-frost.test.ts"]
-    task_every_day["I did this every day, while hardening off<br/>✓ worked.test.ts<br/>✓ hardening-gap.test.ts"]
-    task_last_pick["That was the last pick<br/>✗ unproven"]:::unproven
-    task_flowers["Watch for flowers, on a pollinating card<br/>✗ unproven"]:::unproven
-    task_confirm["Did you do this? For a task from an earlier day<br/>✓ confirmation.test.ts<br/>✓ corrected.test.ts"]
-    TasksStack_Move["I moved it: say where the plant went<br/>✗ unproven"]:::unproven
-    season_sheet["Season: what comes when<br/>✓ sheet.test.ts<br/>✓ food-coming.test.ts"]
-    too_late["Too late to plant this season<br/>✓ too-late-notice.test.ts"]
-    away_check_in["Back after time away: check in<br/>✓ away-return.test.ts"]
-    TasksStack_Resume["Resume tasks for a paused space<br/>✗ unproven"]:::unproven
-    TasksStack_Setup["Set up a planter you were missing<br/>✓ container-spec.test.ts<br/>✓ setup-card.test.ts"]
+  subgraph journal [Today's journal]
+    today["Today: one pending task, date, weather<br/>✓ JournalTaskTest.kt"]
+    see_more["See more<br/>✗ unproven"]:::unproven
+    how_to["How to, named for the task<br/>✗ unproven"]:::unproven
+    footnote["An unfamiliar word opens a footnote<br/>✗ unproven"]:::unproven
+    did_it["Did it, by a swipe or a button<br/>✓ JournalTaskTest.kt"]
+    not_done["Not done: a sticky-note dialog asks why<br/>✗ unproven"]:::unproven
+    next_task["The next task replaces the one just answered<br/>✓ JournalTaskTest.kt"]
+    photos["A photo taped to the task<br/>✗ unproven"]:::unproven
+    offline["Offline: mark tasks already generated<br/>✓ OfflineQueueTest.kt<br/>✓ JournalTaskTest.kt"]
+    diary["Diary: every past day<br/>✗ unproven"]:::unproven
+    past["A past page, which can be changed<br/>✗ unproven"]:::unproven
+    past_change["Changing a past page warns that later tasks may be redone<br/>✗ unproven"]:::unproven
   end
 
-  Tab_Tasks --> TasksStack_Tasks
-  TasksStack_Tasks -->|tap a card| TasksStack_Task
-  TasksStack_Tasks -->|Done| task_done
-  task_done -->|past its last day| task_when
-  task_done -->|Undo| task_undo
-  TasksStack_Tasks -->|Not today| task_not_today
-  TasksStack_Tasks -->|a frost night card| task_covered
-  TasksStack_Tasks -->|a hardening card| task_every_day
-  TasksStack_Tasks -->|a harvest card| task_last_pick
-  TasksStack_Tasks -->|a pollinating card| task_flowers
-  TasksStack_Tasks -->|a task from an earlier day| task_confirm
-  TasksStack_Tasks -->|I moved it| TasksStack_Move
-  TasksStack_Tasks -->|Season| season_sheet
-  TasksStack_Tasks -->|a plant it is too late for| too_late
-  TasksStack_Tasks -->|you were away| away_check_in
-  TasksStack_Tasks -->|Resume| TasksStack_Resume
-  TasksStack_Tasks -->|a planter card| TasksStack_Setup
+  today -->|See more| see_more
+  today -->|How to| how_to
+  today -->|a dotted underline| footnote
+  today -->|Did it| did_it
+  today -->|Not done| not_done
+  did_it --> next_task
+  not_done --> next_task
+  today -->|add a photo| photos
+  today -->|no signal| offline
+  today -->|Diary| diary
+  diary -->|tap a day| past
+  past -->|Change| past_change
 
-  subgraph garden [Garden]
-    Tab_Garden["Garden tab<br/>✗ unproven"]:::unproven
-    GardenStack_Garden["Your garden: every space and plant<br/>✓ stage-bar.test.ts<br/>✓ strip.test.ts"]
-    GardenStack_Space["One space and its plants<br/>✗ unproven"]:::unproven
-    GardenStack_Plant["A plant and its season<br/>✓ plant-timeline.test.ts"]
-    GardenStack_ChangeCount["Change how many<br/>✓ change-count.test.ts"]
-    GardenStack_Stage["Change how far along it is<br/>✓ corrected.test.ts"]
-    GardenStack_MovePlant["Move it to another space<br/>✓ move.test.ts"]
-    plant_end["End a plant, or bring it back<br/>✓ ended.test.ts"]
-    GardenStack_AddPlanting["Add a plant<br/>✓ add-planting.test.ts<br/>✓ already-growing.test.ts"]
-    GardenStack_AddContainer["Add a container<br/>✗ unproven"]:::unproven
-    GardenStack_AddSpace["Add a space<br/>✓ unused-space-id.test.ts"]
-    cap_reached["More than the free plan holds: adding waits<br/>✗ unproven"]:::unproven
-    GardenStack_Settings["Settings for this space<br/>✓ goal.test.ts"]
-    GardenStack_Sun["Sun<br/>✓ light-warnings.test.ts"]
-    GardenStack_Goal["Growing for<br/>✓ goal.test.ts<br/>✓ edits.test.ts"]
-    GardenStack_City["Location<br/>✗ unproven"]:::unproven
-    GardenStack_Name["Name a space or container<br/>✗ unproven"]:::unproven
-    GardenStack_Containers["Containers in this space<br/>✗ unproven"]:::unproven
-    GardenStack_Container["One container<br/>✓ container-shallow.test.ts"]
-    GardenStack_ContainerAnswer["Answer a question about a container<br/>✓ containers/planter-size.test.ts"]
-    GardenStack_Setup["What you need to get<br/>✓ container-spec.test.ts"]
-    GardenStack_Resting["Pause tasks for this space<br/>✗ unproven"]:::unproven
-    GardenStack_ContainerResting["Pause tasks for a container<br/>✗ unproven"]:::unproven
-    GardenStack_Resume["Resume tasks for this space<br/>✗ unproven"]:::unproven
-    gone_note["What you opened is gone: a short note<br/>✗ unproven"]:::unproven
+  subgraph settings_pages [Settings]
+    settings["Settings: themes, units, notifications, this garden, delete account<br/>✗ unproven"]:::unproven
+    settings_themes["Journal themes<br/>✗ unproven"]:::unproven
+    settings_units["Units for temperature and length<br/>✗ unproven"]:::unproven
+    settings_notifications["Notifications on or off<br/>✗ unproven"]:::unproven
+    garden_book["This garden: spaces, containers, and plants<br/>✗ unproven"]:::unproven
+    add_after_setup["Add a plant, container, or space after setup<br/>✗ unproven"]:::unproven
+    free_ceiling["Free plan: one space and up to 10 plants<br/>✗ unproven"]:::unproven
+    delete_account["Delete account: Are you sure, I agree, hold<br/>✗ unproven"]:::unproven
+    about_pages["Privacy, help, and licences, open in the browser<br/>✗ unproven"]:::unproven
+    sign_out["Sign out, back to the cover<br/>✗ unproven"]:::unproven
   end
 
-  Tab_Garden --> GardenStack_Garden
-  GardenStack_Garden -->|tap a space| GardenStack_Space
-  GardenStack_Garden -->|tap a plant| GardenStack_Plant
-  GardenStack_Space -->|tap a plant| GardenStack_Plant
-  GardenStack_Plant -->|Change how many| GardenStack_ChangeCount
-  GardenStack_Plant -->|Change how far along it is| GardenStack_Stage
-  GardenStack_Plant -->|Move it| GardenStack_MovePlant
-  GardenStack_Plant -->|More options| plant_end
-  GardenStack_Space -->|Add a plant| GardenStack_AddPlanting
-  GardenStack_Space -->|Add a container| GardenStack_AddContainer
-  GardenStack_Garden -->|Add a space| GardenStack_AddSpace
-  GardenStack_AddSpace -->|past the free plan| cap_reached
-  GardenStack_Space -->|Settings for this space| GardenStack_Settings
-  GardenStack_Settings -->|Sun| GardenStack_Sun
-  GardenStack_Settings -->|Growing for| GardenStack_Goal
-  GardenStack_Settings -->|Location| GardenStack_City
-  GardenStack_Settings -->|Containers| GardenStack_Containers
-  GardenStack_Settings -->|the name| GardenStack_Name
-  GardenStack_Container -->|the label| GardenStack_Name
-  GardenStack_Containers -->|add one| GardenStack_AddContainer
-  GardenStack_Container -->|Add a plant| GardenStack_AddPlanting
-  GardenStack_Containers -->|tap a container| GardenStack_Container
-  GardenStack_Container -->|its size| GardenStack_ContainerAnswer
-  GardenStack_Container -->|Pause tasks| GardenStack_ContainerResting
-  GardenStack_Space -->|What you need to get| GardenStack_Setup
-  GardenStack_Settings -->|Pause tasks| GardenStack_Resting
-  GardenStack_Space -->|Resume tasks for this space| GardenStack_Resume
-  GardenStack_Plant -->|it is no longer there| gone_note
+  today -->|Settings| settings
+  settings -->|Journal themes| settings_themes
+  settings -->|Units| settings_units
+  settings -->|Notifications| settings_notifications
+  settings -->|This garden| garden_book
+  garden_book -->|Add a plant, container, or space| add_after_setup
+  add_after_setup -->|past the free plan| free_ceiling
+  settings -->|Delete account| delete_account
+  settings -->|Privacy, help, licences| about_pages
+  settings -->|Sign out| sign_out
+  sign_out --> cover
+  delete_account --> cover
 
-  subgraph diary [Diary]
-    Tab_Diary["Diary: what you did, and your firsts<br/>✓ firsts.test.ts"]
-    diary_change["Change answer, for today's Done<br/>✓ taken-back.test.ts"]
+  subgraph api [Product API]
+    api_get_health["GET /health<br/>✗ unproven"]:::unproven
+    api_get_catalogue["GET /catalogue<br/>✓ pnpm catalogue:validate<br/>✓ advice.test.ts"]
+    api_get_catalogue_id["GET /catalogue/:id<br/>✓ advice.test.ts"]
+    api_get_places["GET /places<br/>✗ unproven"]:::unproven
+    api_post_session["POST /session<br/>✗ unproven"]:::unproven
+    api_get_garden["GET /garden<br/>✗ unproven"]:::unproven
+    api_get_flags["GET /flags<br/>✓ FlagReadingTest.kt<br/>✓ reading.test.ts"]
+    api_get_flags_key["GET /flags/:key<br/>✓ reading.test.ts"]
+    api_get_account_limits["GET /account/limits<br/>✗ unproven"]:::unproven
+    api_post_garden_place["POST /garden/place<br/>✗ unproven"]:::unproven
+    api_post_garden_time["POST /garden/time<br/>✓ writes.test.ts"]
+    api_post_garden_spaces["POST /garden/spaces<br/>✓ writes.test.ts"]
+    api_post_garden_containers["POST /garden/containers<br/>✓ writes.test.ts"]
+    api_post_garden_plantings["POST /garden/plantings<br/>✗ unproven"]:::unproven
+    api_get_journal_today["GET /journal/today<br/>✗ unproven"]:::unproven
+    api_delete_account["DELETE /account<br/>✗ unproven"]:::unproven
   end
 
-  Tab_Diary -->|Change answer| diary_change
+  setup_plants_catalogue -->|names from the public catalogue| api_get_catalogue
+  setup_location_typed -->|place lookup| api_get_places
+  today -->|today's page, once a session is accepted| api_get_journal_today
 
-  subgraph you [You]
-    Tab_You["You tab<br/>✗ unproven"]:::unproven
-    YouStack_You["Your settings<br/>✗ unproven"]:::unproven
-    YouStack_City["Location<br/>✗ unproven"]:::unproven
-    YouStack_Time["Your time<br/>✗ unproven"]:::unproven
-    YouStack_Notifications["Notifications<br/>✗ unproven"]:::unproven
-    YouStack_Sensors["Sensors<br/>✓ sensor-days.test.ts"]
-    YouStack_ConnectEcowitt["Connect an Ecowitt station<br/>✓ connect.test.ts<br/>✓ engine-routes.test.ts<br/>✓ verify-trellis › engine-routes › Sensors"]
-    YouStack_Sensor["One sensor and its rain this week<br/>✓ rain-week.test.ts"]
-    YouStack_AddSensor["Add a sensor: no tap opens this screen<br/>✗ unproven"]:::unproven
-    YouStack_Account["Account: Sign out, Delete account<br/>✗ unproven"]:::unproven
-    units["Measurements and Temperature<br/>✓ units.test.ts"]
-    theme["Theme<br/>✗ unproven"]:::unproven
-    usage_sharing["Share usage data<br/>✗ unproven"]:::unproven
+  subgraph admin [Admin dashboard]
+    admin_sign_in["Staff sign-in, in flight<br/>✗ unproven"]:::unproven
+    admin_overview["Overview<br/>✗ unproven"]:::unproven
+    admin_usage["Usage<br/>✗ unproven"]:::unproven
+    admin_cost["Cost and tokens<br/>✗ unproven"]:::unproven
+    admin_failures["Failures<br/>✗ unproven"]:::unproven
+    admin_latency["Latency<br/>✗ unproven"]:::unproven
+    admin_flags["Flags, read-only, linked to PostHog<br/>✗ unproven"]:::unproven
+    admin_users["Users<br/>✗ unproven"]:::unproven
+    admin_user["One user, notes, and add-on limits<br/>✗ unproven"]:::unproven
+    admin_offerings["Offerings<br/>✗ unproven"]:::unproven
+    admin_payments["Payments, read-only<br/>✗ unproven"]:::unproven
+    admin_roles["Staff roles<br/>✗ unproven"]:::unproven
+    admin_audit["Audit trail<br/>✗ unproven"]:::unproven
   end
 
-  Journal_Settings["Settings: Journal themes, Units, Notifications, Delete account<br/>✗ unproven"]:::unproven
-  about_pages["Privacy policy, Help and feedback, Open-source licences: open in the browser<br/>✗ unproven"]:::unproven
+  admin_sign_in -->|in flight| admin_overview
+  admin_overview -->|Usage| admin_usage
+  admin_overview -->|Cost and tokens| admin_cost
+  admin_overview -->|Failures| admin_failures
+  admin_overview -->|Latency| admin_latency
+  admin_overview -->|Flags| admin_flags
+  admin_overview -->|Users| admin_users
+  admin_users -->|tap a user| admin_user
+  admin_user -->|raise a limit| admin_offerings
+  admin_overview -->|Offerings| admin_offerings
+  admin_overview -->|Payments| admin_payments
+  admin_overview -->|Staff roles| admin_roles
+  admin_overview -->|Audit trail| admin_audit
 
-  Tab_You --> YouStack_You
-  YouStack_You -->|Location| YouStack_City
-  YouStack_You -->|Your time| YouStack_Time
-  YouStack_You -->|Notifications| YouStack_Notifications
-  YouStack_You -->|Sensors| YouStack_Sensors
-  YouStack_Sensors -->|Add a sensor| YouStack_ConnectEcowitt
-  YouStack_Sensors -->|tap a sensor| YouStack_Sensor
-  YouStack_You -->|Account| YouStack_Account
-  YouStack_You -->|Measurements, Temperature| units
-  YouStack_You -->|Theme| theme
-  TasksStack_Tasks -->|Settings| Journal_Settings
-  Journal_Settings -->|Privacy policy, Help and feedback, Open-source licences| about_pages
-  Journal_Settings -->|Delete account| RootStack_Remove
-  YouStack_You -->|Share usage data| usage_sharing
-
-  subgraph removing [Removing]
-    RootStack_Remove["Remove a plant, container, space or your account<br/>✗ unproven"]:::unproven
-    delete_account["Your account is deleted<br/>✓ remove.test.ts<br/>✓ engine-routes.test.ts<br/>✓ verify-trellis › engine-routes › Identity"]
-    start_over["You removed your last space: set a garden up again<br/>✗ unproven"]:::unproven
-  end
-
-  GardenStack_Plant -->|Remove it| RootStack_Remove
-  GardenStack_Settings -->|remove the space| RootStack_Remove
-  GardenStack_Container -->|remove it| RootStack_Remove
-  TasksStack_Task -->|take it out| RootStack_Remove
-  YouStack_Account -->|Delete account| RootStack_Remove
-  RootStack_Remove -->|your account| delete_account
-  RootStack_Remove -->|the last space| start_over
-
-  subgraph background [Without a tap]
-    daily_message["A daily message with today's tasks<br/>✓ digest.test.ts<br/>✓ timezone.test.ts"]
-    frost_push["A frost warning on your phone<br/>✗ unproven"]:::unproven
-    gauge_rain["Rain from your gauge counts as watering<br/>✓ rain-days.test.ts<br/>✓ sensor-days-replan.test.ts"]
-    answer_sync["Your answers reach your account<br/>✓ harvest-done-sync.test.ts<br/>✓ read-cursor.test.ts<br/>✓ sow-again-sync.test.ts"]
-    crash["Something went wrong: a crash screen<br/>✗ unproven"]:::unproven
-  end
-
-  YouStack_Notifications -->|turn on| daily_message
-  YouStack_Notifications -->|turn on| frost_push
-  YouStack_Sensor -->|a rainy day| gauge_rain
-  task_done -->|saved| answer_sync
-
-  click setup_place "apps/app/src/screens/onboarding/onboarding-screen.tsx"
-  click sign_in "apps/app/src/screens/sign-in-screen.tsx"
-  click out_of_reach "apps/app/src/screens/garden-out-of-reach-screen.tsx"
-  click TasksStack_Tasks "apps/app/src/screens/tasks/tasks-screen.tsx"
-  click TasksStack_Task "apps/app/src/screens/task-detail-screen.tsx"
-  click TasksStack_Move "apps/app/src/screens/move-screen.tsx"
-  click away_check_in "apps/app/src/screens/check-in-screen.tsx"
-  click GardenStack_Garden "apps/app/src/screens/garden-screen.tsx"
-  click GardenStack_Plant "apps/app/src/screens/plant-screen.tsx"
-  click GardenStack_ChangeCount "apps/app/src/screens/change-count-screen.tsx"
-  click GardenStack_Stage "apps/app/src/screens/stage-screen.tsx"
-  click GardenStack_AddPlanting "apps/app/src/screens/add-planting-screen.tsx"
-  click GardenStack_AddContainer "apps/app/src/screens/add-container-screen.tsx"
-  click cap_reached "apps/app/src/screens/cap-reached-screen.tsx"
-  click GardenStack_Settings "apps/app/src/screens/space-settings-screen.tsx"
-  click GardenStack_Sun "apps/app/src/screens/ask-screen.tsx"
-  click GardenStack_City "apps/app/src/screens/change-city-screen.tsx"
-  click GardenStack_Name "apps/app/src/screens/naming-screen.tsx"
-  click GardenStack_Containers "apps/app/src/screens/containers-screen.tsx"
-  click GardenStack_Setup "apps/app/src/screens/space-setup-screen.tsx"
-  click GardenStack_Resting "apps/app/src/screens/resting-screen.tsx"
-  click gone_note "apps/app/src/screens/missing-answer-screen.tsx"
-  click Tab_Diary "apps/app/src/screens/diary-screen.tsx"
-  click YouStack_You "apps/app/src/screens/you-screen.tsx"
-  click YouStack_Time "apps/app/src/screens/time-investment-screen.tsx"
-  click YouStack_Notifications "apps/app/src/screens/notification-settings-screen.tsx"
-  click YouStack_Sensors "apps/app/src/screens/sensors-screen.tsx"
-  click YouStack_ConnectEcowitt "apps/app/src/screens/connect-ecowitt-screen.tsx"
-  click YouStack_Sensor "apps/app/src/screens/sensor-screen.tsx"
-  click YouStack_AddSensor "apps/app/src/screens/add-sensor-screen.tsx"
-  click YouStack_Account "apps/app/src/screens/account-screen.tsx"
-  click RootStack_Remove "apps/app/src/screens/removal-screen.tsx"
+  click cover "native/androidApp/src/main/java/app/trellis/android/screens/CoverScreen.kt"
+  click setup_location "native/androidApp/src/main/java/app/trellis/android/screens/SetupScreens.kt"
+  click setup_location_typed "native/androidApp/src/main/java/app/trellis/android/screens/SetupScreens.kt"
+  click setup_space "native/androidApp/src/main/java/app/trellis/android/screens/SetupScreens.kt"
+  click setup_space_outdoors "native/androidApp/src/main/java/app/trellis/android/screens/SetupScreens.kt"
+  click setup_space_greenhouse "native/androidApp/src/main/java/app/trellis/android/screens/SetupScreens.kt"
+  click setup_plants "native/androidApp/src/main/java/app/trellis/android/screens/SetupScreens.kt"
+  click setup_plants_add "native/androidApp/src/main/java/app/trellis/android/screens/SetupScreens.kt"
+  click setup_plants_catalogue "native/androidApp/src/main/java/app/trellis/android/screens/SetupScreens.kt"
+  click setup_container "native/androidApp/src/main/java/app/trellis/android/screens/SetupLaterScreens.kt"
+  click setup_spaces "native/androidApp/src/main/java/app/trellis/android/screens/SetupLaterScreens.kt"
+  click setup_time "native/androidApp/src/main/java/app/trellis/android/screens/SetupLaterScreens.kt"
+  click setup_review "native/androidApp/src/main/java/app/trellis/android/screens/SetupLaterScreens.kt"
+  click setup_loading "native/androidApp/src/main/java/app/trellis/android/screens/LoadingScreen.kt"
+  click today "native/androidApp/src/main/java/app/trellis/android/screens/TodayScreen.kt"
+  click past "native/androidApp/src/main/java/app/trellis/android/screens/TodayScreen.kt"
+  click diary "native/androidApp/src/main/java/app/trellis/android/screens/DiarySettingsScreens.kt"
+  click settings "native/androidApp/src/main/java/app/trellis/android/screens/DiarySettingsScreens.kt"
+  click settings_themes "native/androidApp/src/main/java/app/trellis/android/screens/DiarySettingsScreens.kt"
+  click settings_units "native/androidApp/src/main/java/app/trellis/android/screens/DiarySettingsScreens.kt"
+  click settings_notifications "native/androidApp/src/main/java/app/trellis/android/screens/DiarySettingsScreens.kt"
 ```

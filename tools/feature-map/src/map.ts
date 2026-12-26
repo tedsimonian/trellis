@@ -33,7 +33,7 @@ function proofsIn(label: string): readonly string[] | null {
   return lines.includes(UNPROVEN) ? [] : null;
 }
 
-/** Reads the one Mermaid flowchart in the feature map: each labelled box with its proofs, and the screen file each `click` line names. */
+/** Reads the one Mermaid flowchart in the feature map: each labelled box with its proofs, and the file each `click` line names. */
 export function parsedMap(document: string): FeatureMap {
   const chart = CHART.exec(document)?.[1];
   if (chart === undefined) throw new Error(`${FEATURE_MAP_PATH} has no mermaid chart.`);
@@ -43,7 +43,7 @@ export function parsedMap(document: string): FeatureMap {
     markedUnproven: marked !== undefined,
   }));
   const screens = new Map(
-    [...chart.matchAll(CLICK)].map(([, id = '', file = '']) => [file, id] as const),
+    [...chart.matchAll(CLICK)].map(([, id = '', file = '']) => [id, file] as const),
   );
   return { nodes, screens };
 }

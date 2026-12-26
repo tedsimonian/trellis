@@ -1,156 +1,104 @@
 ---- MODULE GardenerJourney ----
 
-VARIABLES screen, signedIn, signedOutHere, phoneGarden, accountGarden, setup, told
+VARIABLES screen, signedIn, gardenSaved
 
-vars == <<screen, signedIn, signedOutHere, phoneGarden, accountGarden, setup, told>>
+vars == <<screen, signedIn, gardenSaved>>
 
 Init ==
     /\ screen = "opening"
     /\ signedIn \in BOOLEAN
-    /\ signedOutHere \in IF signedIn THEN {FALSE} ELSE BOOLEAN
-    /\ phoneGarden \in IF signedIn THEN BOOLEAN ELSE {FALSE}
-    /\ accountGarden \in IF phoneGarden THEN {TRUE} ELSE BOOLEAN
-    /\ setup = "none"
-    /\ told = FALSE
+    /\ gardenSaved \in IF signedIn THEN BOOLEAN ELSE {FALSE}
 
-Account == <<signedIn, signedOutHere, phoneGarden, accountGarden>>
+Account == <<signedIn, gardenSaved>>
 
 TheAppOpens ==
     /\ screen = "opening"
-    /\ screen' = CASE ~signedIn /\ ~signedOutHere -> "questions"
-                   [] ~signedIn /\ signedOutHere -> "signIn"
-                   [] signedIn /\ phoneGarden -> "app"
-                   [] OTHER -> "reading"
-    /\ UNCHANGED <<Account, setup, told>>
+    /\ screen' = CASE ~signedIn -> "cover"
+                   [] gardenSaved -> "today"
+                   [] OTHER -> "setup"
+    /\ UNCHANGED Account
 
-YouAnswerEveryQuestion ==
-    /\ screen = "questions"
-    /\ screen' = "save"
-    /\ setup' = "answered"
-    /\ UNCHANGED <<Account, told>>
-
-YouTapBack ==
-    /\ screen = "save"
-    /\ screen' = "questions"
-    /\ UNCHANGED <<Account, setup, told>>
-
-YouAskToSignIn ==
-    /\ screen = "questions"
-    /\ screen' = "signIn"
-    /\ UNCHANGED <<Account, setup, told>>
-
-YouStartANewGarden ==
-    /\ screen = "signIn"
-    /\ screen' = "questions"
-    /\ UNCHANGED <<Account, setup, told>>
-
-YouSignInWithEmail ==
-    /\ screen \in {"save", "signIn"}
-    /\ screen' = "reading"
+YouLeaveTheCover ==
+    /\ screen = "cover"
     /\ signedIn' = TRUE
-    /\ signedOutHere' = FALSE
-    /\ accountGarden' \in BOOLEAN
-    /\ setup' = IF screen = "save" THEN "held" ELSE setup
-    /\ UNCHANGED <<phoneGarden, told>>
+    /\ screen' = IF gardenSaved THEN "today" ELSE "setup"
+    /\ UNCHANGED gardenSaved
 
-YouSignInWithGoogle ==
-    /\ screen \in {"save", "signIn"}
-    /\ screen' = "reading"
-    /\ signedIn' = TRUE
-    /\ signedOutHere' = FALSE
-    /\ accountGarden' \in BOOLEAN
-    /\ setup' = IF screen = "save" THEN "held" ELSE setup
-    /\ UNCHANGED <<phoneGarden, told>>
+YouFinishSetup ==
+    /\ screen = "setup"
+    /\ screen' = "loading"
+    /\ UNCHANGED Account
 
-YourGardenComesBack ==
-    /\ screen = "reading"
-    /\ accountGarden
-    /\ screen' = "app"
-    /\ phoneGarden' = TRUE
-    /\ setup' = IF setup = "held" THEN "setAside" ELSE setup
-    /\ told' = (setup = "held")
-    /\ UNCHANGED <<signedIn, signedOutHere, accountGarden>>
+LoadingOpensToday ==
+    /\ screen = "loading"
+    /\ screen' = "today"
+    /\ gardenSaved' = TRUE
+    /\ UNCHANGED signedIn
 
-YourAccountHasNoGarden ==
-    /\ screen = "reading"
-    /\ ~accountGarden
-    /\ screen' = "accountSetup"
-    /\ UNCHANGED <<Account, setup, told>>
+YouOpenDiary ==
+    /\ screen = "today"
+    /\ screen' = "diary"
+    /\ UNCHANGED Account
 
-TheReadFails ==
-    /\ screen = "reading"
-    /\ screen' = "outOfReach"
-    /\ UNCHANGED <<Account, setup, told>>
+YouOpenPast ==
+    /\ screen = "diary"
+    /\ screen' = "past"
+    /\ UNCHANGED Account
 
-YouTryAgain ==
-    /\ screen = "outOfReach"
-    /\ screen' = "reading"
-    /\ UNCHANGED <<Account, setup, told>>
+YouOpenSettings ==
+    /\ screen = "today"
+    /\ screen' = "settings"
+    /\ UNCHANGED Account
 
-YouFinishSettingUp ==
-    /\ screen = "accountSetup"
-    /\ screen' = "app"
-    /\ accountGarden' = TRUE
-    /\ phoneGarden' = TRUE
-    /\ setup' = IF setup = "held" THEN "saved" ELSE "none"
-    /\ UNCHANGED <<signedIn, signedOutHere, told>>
+YouReturnToToday ==
+    /\ screen \in {"diary", "past", "settings"}
+    /\ screen' = "today"
+    /\ UNCHANGED Account
 
-SignedOut ==
-    /\ screen' = "signIn"
+YouReturnToDiary ==
+    /\ screen = "past"
+    /\ screen' = "diary"
+    /\ UNCHANGED Account
+
+YouSignOut ==
+    /\ screen \in {"today", "diary", "past", "settings"}
+    /\ screen' = "cover"
     /\ signedIn' = FALSE
-    /\ signedOutHere' = TRUE
-    /\ phoneGarden' = FALSE
-    /\ setup' = IF setup = "held" THEN "answered" ELSE "none"
-    /\ told' = FALSE
-    /\ UNCHANGED accountGarden
+    /\ UNCHANGED gardenSaved
 
-YouSignOut == screen \in {"outOfReach", "app"} /\ SignedOut
+YouDeleteTheGarden ==
+    /\ screen = "settings"
+    /\ screen' = "setup"
+    /\ gardenSaved' = FALSE
+    /\ UNCHANGED signedIn
 
-YouUseAnotherAccount == screen = "accountSetup" /\ SignedOut
-
-YouRemoveYourLastSpace ==
-    /\ screen = "app"
-    /\ screen' = "accountSetup"
-    /\ phoneGarden' = FALSE
-    /\ accountGarden' = FALSE
-    /\ setup' = "none"
-    /\ told' = FALSE
-    /\ UNCHANGED <<signedIn, signedOutHere>>
-
-YouDeleteYourAccount ==
-    /\ screen = "app"
-    /\ screen' = "questions"
+YouDeleteTheAccount ==
+    /\ screen = "settings"
+    /\ screen' = "cover"
     /\ signedIn' = FALSE
-    /\ signedOutHere' = FALSE
-    /\ phoneGarden' = FALSE
-    /\ accountGarden' = FALSE
-    /\ setup' = "none"
-    /\ told' = FALSE
+    /\ gardenSaved' = FALSE
 
 Next ==
     \/ TheAppOpens
-    \/ YouAnswerEveryQuestion
-    \/ YouTapBack
-    \/ YouAskToSignIn
-    \/ YouStartANewGarden
-    \/ YouSignInWithEmail
-    \/ YouSignInWithGoogle
-    \/ YourGardenComesBack
-    \/ YourAccountHasNoGarden
-    \/ TheReadFails
-    \/ YouTryAgain
-    \/ YouFinishSettingUp
+    \/ YouLeaveTheCover
+    \/ YouFinishSetup
+    \/ LoadingOpensToday
+    \/ YouOpenDiary
+    \/ YouOpenPast
+    \/ YouOpenSettings
+    \/ YouReturnToToday
+    \/ YouReturnToDiary
     \/ YouSignOut
-    \/ YouUseAnotherAccount
-    \/ YouRemoveYourLastSpace
-    \/ YouDeleteYourAccount
+    \/ YouDeleteTheGarden
+    \/ YouDeleteTheAccount
 
 Spec == Init /\ [][Next]_vars
 
-NeverAskedToSetUpAgain == screen = "accountSetup" => ~accountGarden
+OnlyTheCoverWhenSignedOut == screen \in {"opening", "cover"} \/ signedIn
 
-ASetUpIsNeverDroppedQuietly == setup = "setAside" => told
+ASavedGardenOpensToday ==
+    screen \in {"today", "diary", "past", "settings"} => gardenSaved
 
-OnlyASignedInGardenerSeesAGarden == screen = "app" => signedIn /\ phoneGarden
+NoGardenStaysInSetup == screen \in {"setup", "loading"} => ~gardenSaved
 
 ====
