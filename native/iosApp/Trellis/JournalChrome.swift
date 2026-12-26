@@ -7,6 +7,8 @@ struct JournalScaffold<Content: View>: View {
     let cornerLabel: String
     let showsLeaf: Bool
     var showsFoot: Bool = true
+    var padsContent: Bool = true
+    var drawsOwnPaper: Bool = false
     var onLeaf: (() -> Void)?
     @ViewBuilder var content: Content
 
@@ -15,7 +17,7 @@ struct JournalScaffold<Content: View>: View {
             weatherField.ignoresSafeArea()
             VStack(spacing: 0) {
                 page
-                    .padding(.horizontal, JournalMeasure.pageInset)
+                    .padding(.horizontal, drawsOwnPaper ? 0 : JournalMeasure.pageInset)
                     .padding(.vertical, JournalMeasure.pageInset)
             }
         }
@@ -27,7 +29,9 @@ struct JournalScaffold<Content: View>: View {
                 header
             }
             content
-            Spacer(minLength: 0)
+            if !drawsOwnPaper {
+                Spacer(minLength: 0)
+            }
             if showsFoot {
                 Text(JournalCopy.aiMistakes)
                     .font(JournalFont.hand(JournalMeasure.handwrittenSmall))
@@ -36,10 +40,10 @@ struct JournalScaffold<Content: View>: View {
                     .padding(.bottom, JournalMeasure.pagePadding)
             }
         }
-        .padding(.horizontal, JournalMeasure.pagePadding)
-        .padding(.top, JournalMeasure.pagePadding)
+        .padding(.horizontal, padsContent ? JournalMeasure.pagePadding : 0)
+        .padding(.top, padsContent ? JournalMeasure.pagePadding : 0)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(theme.paper)
+        .background(drawsOwnPaper ? Color.clear : theme.paper)
         .overlay(alignment: .top) {
             if theme.ruled {
                 ruledLines

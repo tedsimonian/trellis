@@ -2,9 +2,7 @@ import Foundation
 import Shared
 
 enum JournalBridge {
-    static let localUserId = "local-phone"
     static let localToken = "local"
-    static let yearMs: Int64 = 365 * 24 * 60 * 60 * 1000
     static let minuteUnit = "minute"
     static let hourUnit = "hour"
     static let dayPeriod = "day"
@@ -143,18 +141,12 @@ enum JournalBridge {
         )
     }
 
-    static func localSession(provider: SignInProvider, nowEpochMs: Int64) -> GardenerSession {
-        GardenerSession(
-            userId: localUserId,
-            accessToken: localToken,
-            refreshToken: localToken,
-            expiresAtEpochMs: nowEpochMs + yearMs,
-            provider: provider
-        )
+    static func isLocal(_ session: GardenerSession) -> Bool {
+        ClerkSessionKt.isLocalSession(session: session)
     }
 
-    static func isLocal(_ session: GardenerSession) -> Bool {
-        session.userId == localUserId
+    static func isClerk(_ session: GardenerSession) -> Bool {
+        ClerkSessionKt.isClerkSession(session: session)
     }
 
     static func cropSlug(_ name: String) -> String {

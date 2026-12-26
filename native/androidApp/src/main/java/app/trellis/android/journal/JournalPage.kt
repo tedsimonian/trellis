@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -49,11 +50,14 @@ fun JournalScaffold(
     modifier: Modifier = Modifier,
     scroll: Boolean = true,
     foot: Boolean = true,
+    ruled: Boolean? = null,
+    contentInset: Boolean = true,
+    paperAspect: Float? = null,
     bottom: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = journalColors()
-    Box(
+    BoxWithConstraints(
         modifier =
             modifier
                 .fillMaxSize()
@@ -61,20 +65,33 @@ fun JournalScaffold(
                 .safeDrawingPadding()
                 .padding(horizontal = 18.dp, vertical = 16.dp),
     ) {
+        val paperHeight =
+            if (paperAspect == null) {
+                maxHeight
+            } else {
+                maxWidth * paperAspect
+            }
         Box(
             modifier =
                 Modifier
-                    .fillMaxSize()
+                    .fillMaxWidth()
+                    .height(paperHeight)
                     .background(colors.paper),
         ) {
-            if (colors.ruled) {
+            if (ruled ?: colors.ruled) {
                 RuledPaper()
             }
             Column(
                 modifier =
                     Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 22.dp, vertical = 20.dp),
+                        .then(
+                            if (contentInset) {
+                                Modifier.padding(horizontal = 22.dp, vertical = 20.dp)
+                            } else {
+                                Modifier
+                            },
+                        ),
             ) {
                 val bodyModifier =
                     if (scroll) {

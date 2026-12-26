@@ -8,8 +8,6 @@ enum JournalMeasure {
     static let handwrittenTitle: CGFloat = 28
     static let handwrittenBody: CGFloat = 22
     static let handwrittenSmall: CGFloat = 16
-    static let handwrittenCover: CGFloat = 42
-    static let coverMark: CGFloat = 56
     static let photoSide: CGFloat = 72
     static let stickyWidth: CGFloat = 260
     static let plantLoader: CGFloat = 36
@@ -111,6 +109,10 @@ enum JournalFont {
     static func hand(_ size: CGFloat, bold: Bool = false) -> Font {
         let face = Font.custom("Caveat-Regular", size: size)
         return bold ? face.weight(.bold) : face
+    }
+
+    static func coverHand(_ size: CGFloat) -> Font {
+        Font.custom("Caveat-Regular", fixedSize: size)
     }
 }
 
