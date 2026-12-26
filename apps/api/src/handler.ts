@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import { plantIn, searchCatalogue } from '@trellis/catalogue/pure';
 
-import { CATALOGUE_VERSION, gardenerPlant } from './catalogue-view.js';
+import { CATALOGUE_VERSION, gardenerCatalogueHit, gardenerPlant } from './catalogue-view.js';
 import { requireCaller } from './caller.js';
 import type { ApiDependencies } from './dependencies.js';
 import { answerJson } from './http.js';
@@ -40,8 +40,12 @@ function handleCatalogue(deps: ApiDependencies, url: URL, response: ServerRespon
     answerJson(response, 200, gardenerPlant(record));
     return;
   }
+  const hits = searchCatalogue(deps.catalogue, url.searchParams.get('q') ?? '');
   answerJson(response, 200, {
-    plants: searchCatalogue(deps.catalogue, url.searchParams.get('q') ?? ''),
+    plants: hits.flatMap((hit) => {
+      const record = plantIn(deps.catalogue, hit.id);
+      return record === undefined ? [] : [gardenerCatalogueHit(record)];
+    }),
     catalogue_version: CATALOGUE_VERSION,
   });
 }

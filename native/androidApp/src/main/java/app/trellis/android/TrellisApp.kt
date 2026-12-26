@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import app.trellis.CatalogueReading
 import app.trellis.DayForecast
 import app.trellis.Destination
 import app.trellis.EXPOSURE_GREENHOUSE
@@ -48,7 +49,6 @@ import app.trellis.android.garden.SpaceKind
 import app.trellis.android.garden.WeatherKind
 import app.trellis.android.garden.greenhouseKindOf
 import app.trellis.android.garden.greenhouseLabel
-import app.trellis.android.garden.matchingCatalogue
 import app.trellis.android.garden.nowIso
 import app.trellis.android.garden.outdoorLabel
 import app.trellis.android.garden.outdoorPlaceOf
@@ -84,7 +84,9 @@ import app.trellis.android.screens.TimeScreen
 import app.trellis.android.screens.TodayScreen
 import app.trellis.android.screens.UnitsScreen
 import app.trellis.android.screens.spaceKicker
+import app.trellis.matchingCatalogueNames
 import app.trellis.platformHttpCall
+import app.trellis.recommendedCatalogueNames
 import app.trellis.todayPageFrom
 import com.clerk.api.Clerk
 import kotlinx.coroutines.CoroutineScope
@@ -123,6 +125,8 @@ fun TrellisApp(services: LiveServices) {
     var typedPlace by remember { mutableStateOf("") }
     var placeMatches by remember { mutableStateOf<List<GardenPlace>>(emptyList()) }
     var catalogueTyped by remember { mutableStateOf("") }
+    var catalogue by remember { mutableStateOf<CatalogueReading?>(null) }
+    var catalogueLoading by remember { mutableStateOf(false) }
     var shortWait by remember { mutableStateOf(false) }
     var loadingStage by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
@@ -166,6 +170,16 @@ fun TrellisApp(services: LiveServices) {
         }
         delay(250)
         placeMatches = withContext(Dispatchers.IO) { store.searchPlaces(typedPlace) }
+    }
+
+    LaunchedEffect(store.destination) {
+        val onPlantLists =
+            store.destination == Destination.SetupPlantsAdd ||
+                store.destination == Destination.SetupPlantsCatalogue
+        if (!onPlantLists || catalogue != null) return@LaunchedEffect
+        catalogueLoading = true
+        catalogue = withContext(Dispatchers.IO) { services.api()?.readCatalogue() }
+        catalogueLoading = false
     }
 
     val locationPermission =
@@ -339,6 +353,14 @@ fun TrellisApp(services: LiveServices) {
                     line = plantsChosenLine(book, context),
                     kicker = spaceKicker(book.setup),
                     chosen = book.setup.plants.map { it.name },
+                    recommended =
+                        recommendedCatalogueNames(
+                            plants = catalogue?.plants.orEmpty(),
+                            exposure = book.setup.exposure,
+                            place = book.setup.location,
+                            growingSeasonDays = null,
+                        ),
+                    loading = catalogueLoading,
                     onPick = { plant -> store.togglePlant(plant) },
                     onCatalogue = { store.go(Destination.SetupPlantsCatalogue) },
                     onBack = { store.go(Destination.SetupPlants) },
@@ -349,7 +371,7 @@ fun TrellisApp(services: LiveServices) {
             Destination.SetupPlantsCatalogue -> {
                 CatalogueScreen(
                     typed = catalogueTyped,
-                    matches = matchingCatalogue(catalogueTyped),
+                    matches = matchingCatalogueNames(catalogue?.plants.orEmpty(), catalogueTyped),
                     onTyped = { catalogueTyped = it },
                     onPick = { plant -> store.togglePlant(plant) },
                     onBack = { store.go(Destination.SetupPlantsAdd) },
