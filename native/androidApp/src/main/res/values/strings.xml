@@ -149,6 +149,9 @@
     <string name="journal_themes">Journal themes</string>
     <string name="units">Units</string>
     <string name="notifications">Notifications</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="help_and_feedback">Help and feedback</string>
+    <string name="open_source_licences">Open-source licences</string>
     <string name="how_to_cover">How to cover</string>
     <string name="how_to_water">How to water</string>
     <string name="how_to_do_this">How to do this</string>

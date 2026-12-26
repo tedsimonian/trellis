@@ -177,7 +177,7 @@ final class JournalSession: ObservableObject {
     func updateSettings(_ edit: (inout JournalPrefs) -> Void) {
         edit(&settings)
         persist()
-        NotificationSwitch.apply(on: settings.notificationsOn)
+        TaskNotice.apply(on: settings.notificationsOn, headline: pendingTasks.first?.title)
     }
 
     private func routeBeforeBack() -> JournalRoute {
