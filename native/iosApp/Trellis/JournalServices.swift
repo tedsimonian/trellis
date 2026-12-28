@@ -13,6 +13,8 @@ protocol WeatherServing: AnyObject {
 }
 
 protocol PlantCatalogueServing: AnyObject {
+    var isReady: Bool { get }
+    func prepare() async
     func recommended(place: JournalPlace?, space: JournalSpace) -> [String]
     func named(_ query: String) -> [String]
 }
@@ -196,24 +198,45 @@ final class SharedDayWeather: WeatherServing {
     }
 }
 
-final class CropFileCatalogue: PlantCatalogueServing {
-    static let names = [
-        "Basil", "Beet", "Bell pepper", "Broccoli", "Bush bean", "Cabbage", "Calendula",
-        "Cantaloupe", "Carrot", "Cauliflower", "Celosia", "Cherry tomato", "Chili pepper", "Cilantro",
-        "Cosmos", "Cucumber", "Dill", "Eggplant", "French marigold", "Green onion", "Kale", "Kohlrabi",
-        "Lettuce", "Mustard", "Nasturtium", "Parsley", "Parsnip", "Pea", "Radish", "Spinach",
-        "Sunflower", "Sweet corn", "Sweet pea", "Swiss chard", "Turnip", "Watermelon",
-        "Winter squash", "Zinnia", "Zucchini"
-    ]
+final class LivePlantCatalogue: PlantCatalogueServing {
+    private let api: ApiClient?
+    private var plants: [CataloguePlant] = []
+    private(set) var isReady = false
+
+    init(api: ApiClient?) {
+        self.api = api
+    }
+
+    func prepare() async {
+        guard !isReady else { return }
+        let reading = await Task.detached { [api] in
+            api?.readCatalogue(query: "")
+        }.value
+        guard let reading else { return }
+        plants = reading.plants
+        isReady = true
+    }
 
     func recommended(place: JournalPlace?, space: JournalSpace) -> [String] {
-        Array(Self.names.prefix(3))
+        CatalogueKt.recommendedCatalogueNames(
+            plants: plants,
+            exposure: exposure(for: space),
+            place: place.flatMap(JournalBridge.sharedPlace),
+            growingSeasonDays: nil
+        )
     }
 
     func named(_ query: String) -> [String] {
-        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return [] }
-        return Self.names.filter { $0.localizedCaseInsensitiveContains(trimmed) }
+        CatalogueKt.matchingCatalogueNames(plants: plants, typed: query)
+    }
+
+    private func exposure(for space: JournalSpace) -> String? {
+        switch space.kind {
+        case .outdoors: GardenKt.EXPOSURE_OUTDOOR
+        case .indoors: GardenKt.EXPOSURE_INDOOR
+        case .greenhouse: GardenKt.EXPOSURE_GREENHOUSE
+        case nil: nil
+        }
     }
 }
 

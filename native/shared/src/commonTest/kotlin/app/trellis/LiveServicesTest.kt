@@ -68,6 +68,28 @@ class LiveServicesTest {
     }
 
     @Test
+    fun thePublicCatalogueIsReadWithoutASession() {
+        val http =
+            RecordingHttp(
+                body =
+                    """{"catalogue_version":"unpublished","plants":[{"id":"basil","name":"Basil","advice_withheld":false,"place_needs":null}]}""",
+            )
+        val env = PartialPublicEnv(apiUrl = "https://trellis-api.example.vercel.app")
+        val reading = LiveServices(env, http).api()!!.readCatalogue()
+        assertEquals("GET", http.requests.single().method)
+        assertEquals(
+            "/catalogue",
+            http.requests
+                .single()
+                .url
+                .substringAfter("example.vercel.app"),
+        )
+        assertNull(http.requests.single().headers["Authorization"])
+        assertEquals("unpublished", reading!!.catalogueVersion)
+        assertEquals("Basil", reading.plants.single().name)
+    }
+
+    @Test
     fun flagsStayUncalledUntilASignedInSession() {
         val http = RecordingHttp()
         val env = PartialPublicEnv(apiUrl = "https://trellis-api.example.vercel.app")

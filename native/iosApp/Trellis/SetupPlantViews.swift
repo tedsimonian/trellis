@@ -70,20 +70,27 @@ struct PlantAddView: View {
             Spacer()
             SetupFooter(theme: session.theme, onBack: session.goBack, onNext: session.goNext)
         }
+        .task { await session.prepareCatalogue() }
     }
 
     private var recommendedPlants: some View {
-        let names = session.catalogue.recommended(
-            place: session.garden.place,
-            space: session.currentSpace
-        )
-        return ForEach(names, id: \.self) { plant in
-            Button(action: { session.addPlant(plant) }, label: {
-                Text(session.currentSpace.plants.contains(plant) ? "✓  \(plant)" : "-  \(plant)")
-                    .font(JournalFont.hand(JournalMeasure.handwrittenBody))
-                    .foregroundStyle(session.theme.ink)
-            })
-            .buttonStyle(.plain)
+        Group {
+            if session.catalogueLoading {
+                PlantLoader(theme: session.theme)
+            } else {
+                let names = session.catalogue.recommended(
+                    place: session.garden.place,
+                    space: session.currentSpace
+                )
+                ForEach(names, id: \.self) { plant in
+                    Button(action: { session.addPlant(plant) }, label: {
+                        Text(session.currentSpace.plants.contains(plant) ? "✓  \(plant)" : "-  \(plant)")
+                            .font(JournalFont.hand(JournalMeasure.handwrittenBody))
+                            .foregroundStyle(session.theme.ink)
+                    })
+                    .buttonStyle(.plain)
+                }
+            }
         }
     }
 }
@@ -116,5 +123,6 @@ struct PlantCatalogueView: View {
             Spacer()
             SetupFooter(theme: session.theme, onBack: session.goBack, onNext: session.goNext)
         }
+        .task { await session.prepareCatalogue() }
     }
 }

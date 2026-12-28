@@ -18,6 +18,8 @@ final class JournalSession: ObservableObject {
     @Published var placeQuery = ""
     @Published var placeMatches: [JournalPlace] = []
     @Published var plantQuery = ""
+    @Published var catalogueReady = false
+    @Published var catalogueLoading = false
     @Published var locationDenied = false
     @Published var openedFootnote: Int?
     @Published var showsMore = false
@@ -57,14 +59,15 @@ final class JournalSession: ObservableObject {
 
     static func live() -> JournalSession {
         let http = HttpCallKt.sharedHttpCall()
+        let live = LiveServices(env: publicEnvFromBundle(), http: http)
         return JournalSession(
             places: SharedPlaceLookup(http: http),
             weatherService: SharedDayWeather(http: http),
-            catalogue: CropFileCatalogue(),
+            catalogue: LivePlantCatalogue(api: live.api()),
             journal: SampleGardenJournal(),
             phoneLocation: PhoneLocation(),
             sessionStore: KeychainSessionStore(),
-            live: LiveServices(env: publicEnvFromBundle(), http: http)
+            live: live
         )
     }
 
@@ -179,109 +182,4 @@ final class JournalSession: ObservableObject {
         persist()
         NotificationSwitch.apply(on: settings.notificationsOn)
     }
-
-    private func routeBeforeBack() -> JournalRoute {
-        if route.isSetup {
-            return setupRouteBeforeBack()
-        }
-        if route == .settings && settingsPane != "main" {
-            settingsPane = "main"
-            return .settings
-        }
-        switch route {
-        case .past:
-            return .diary
-        case .diary, .settings:
-            return .today
-        case .settingsThemes, .settingsUnits, .settingsNotifications:
-            return .settings
-        default:
-            return route
-        }
-    }
-
-    private func setupRouteBeforeBack() -> JournalRoute {
-        if route == .setupSpace {
-            return garden.usedTypedLocation || garden.place == nil ? .setupLocationTyped : .setupLocation
-        }
-        if route == .setupPlants {
-            return spaceDetailRoute() ?? .setupSpace
-        }
-        return Self.setupBackRoutes[route] ?? route
-    }
-
-    private func nextSetupRoute() -> JournalRoute? {
-        switch route {
-        case .setupLocation:
-            return garden.place == nil ? .setupLocationTyped : .setupSpace
-        case .setupLocationTyped:
-            return typedLocationNext()
-        case .setupSpace:
-            return spaceKindNext()
-        case .setupSpaceOutdoors:
-            return currentSpace.outdoorPlace == nil ? nil : .setupPlants
-        case .setupSpaceGreenhouse:
-            return currentSpace.greenhousePlace == nil ? nil : .setupPlants
-        case .setupPlants:
-            return currentSpace.plants.isEmpty ? nil : .setupContainer
-        default:
-            return laterSetupRoute()
-        }
-    }
-
-    private func typedLocationNext() -> JournalRoute? {
-        guard garden.place != nil else { return nil }
-        garden.usedTypedLocation = true
-        return .setupSpace
-    }
-
-    private func spaceKindNext() -> JournalRoute? {
-        guard let kind = currentSpace.kind else { return nil }
-        return JournalRoute.from(RouteKt.destinationAfterSpace(exposure: exposure(for: kind)))
-    }
-
-    private func laterSetupRoute() -> JournalRoute? {
-        switch route {
-        case .setupPlantsAdd, .setupPlantsCatalogue:
-            return .setupPlants
-        case .setupContainer:
-            return currentSpace.container.isReady ? .setupSpaces : nil
-        case .setupSpaces:
-            garden.spacesSeen = true
-            return .setupTime
-        case .setupTime:
-            garden.timeChosen = true
-            return .setupReview
-        default:
-            return nil
-        }
-    }
-
-    private func exposure(for kind: SpaceKind) -> String {
-        switch kind {
-        case .outdoors: GardenKt.EXPOSURE_OUTDOOR
-        case .greenhouse: GardenKt.EXPOSURE_GREENHOUSE
-        case .indoors: GardenKt.EXPOSURE_INDOOR
-        }
-    }
-
-    func spaceDetailRoute() -> JournalRoute? {
-        switch currentSpace.kind {
-        case .outdoors: .setupSpaceOutdoors
-        case .greenhouse: .setupSpaceGreenhouse
-        case .indoors, nil: nil
-        }
-    }
-
-    private static let setupBackRoutes: [JournalRoute: JournalRoute] = [
-        .setupLocationTyped: .setupLocation,
-        .setupSpaceOutdoors: .setupSpace,
-        .setupSpaceGreenhouse: .setupSpace,
-        .setupPlantsAdd: .setupPlants,
-        .setupPlantsCatalogue: .setupPlantsAdd,
-        .setupContainer: .setupPlants,
-        .setupSpaces: .setupContainer,
-        .setupTime: .setupSpaces,
-        .setupReview: .setupTime
-    ]
 }
