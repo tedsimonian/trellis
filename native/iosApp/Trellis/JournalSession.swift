@@ -19,7 +19,7 @@ final class JournalSession: ObservableObject {
     @Published var placeMatches: [JournalPlace] = []
     @Published var plantQuery = ""
     @Published var locationDenied = false
-    @Published var openedFootnote: Int?
+    @Published var openedFootnote: Footnote?
     @Published var showsMore = false
     @Published var showsAction = false
     @Published var showsNotDone = false
@@ -61,7 +61,7 @@ final class JournalSession: ObservableObject {
             places: SharedPlaceLookup(http: http),
             weatherService: SharedDayWeather(http: http),
             catalogue: CropFileCatalogue(),
-            journal: SampleGardenJournal(),
+            journal: EmptyGardenJournal(),
             phoneLocation: PhoneLocation(),
             sessionStore: KeychainSessionStore(),
             live: LiveServices(env: publicEnvFromBundle(), http: http)
@@ -98,6 +98,15 @@ final class JournalSession: ObservableObject {
     var todayTask: JournalCard? { pendingTasks.first }
 
     var laterTaskWaiting: Bool { pendingTasks.count > 1 }
+
+    var gardenTimezone: String? { garden.place?.timezone }
+
+    var gardenDayKey: String { JournalDayFormat.key(Date(), timezone: gardenTimezone) }
+
+    func photosForToday() -> [TapedPhoto] {
+        guard let taskId = todayTask?.id else { return [] }
+        return photos.filter { $0.taskId == taskId || $0.taskId.isEmpty }
+    }
 
     var openingRoute: JournalRoute {
         JournalBridge.openingRoute(store: sessionStore, garden: garden)

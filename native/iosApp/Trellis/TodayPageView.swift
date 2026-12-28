@@ -1,5 +1,6 @@
 import PhotosUI
 import SwiftUI
+import UIKit
 
 struct TodayPageView: View {
     @EnvironmentObject private var session: JournalSession
@@ -17,6 +18,10 @@ struct TodayPageView: View {
                 if session.showsNotDone {
                     Color.black.opacity(0.18).ignoresSafeArea()
                     notDoneNote
+                }
+                if let note = session.openedFootnote {
+                    Color.black.opacity(0.18).ignoresSafeArea()
+                    footnoteNote(note)
                 }
                 if let photo = session.openedPhoto {
                     photoFull(photo)
@@ -47,12 +52,8 @@ struct TodayPageView: View {
                     .foregroundStyle(session.theme.muted)
                     .padding(.vertical, 18)
             }
-            if let task = session.todayTask {
-                FootnoteBlock(
-                    notes: task.footnotes,
-                    theme: session.theme,
-                    onOpen: { session.openedFootnote = $0 }
-                )
+            WrittenLink(title: JournalCopy.settings, theme: session.theme) {
+                session.open(.settings)
             }
         }
         .gesture(swipe)
@@ -63,9 +64,7 @@ struct TodayPageView: View {
             HStack(alignment: .top) {
                 if let weather = session.weather {
                     WeatherSketch(kind: weather.kind, ink: session.theme.ink)
-                }
-                Spacer()
-                if let weather = session.weather {
+                    Spacer()
                     Text("\(weather.word) \(weather.temperatureText(unit: session.settings.temperature))")
                         .font(JournalFont.hand(JournalMeasure.handwrittenBody))
                         .foregroundStyle(session.theme.ink)
@@ -74,7 +73,7 @@ struct TodayPageView: View {
             Button {
                 session.open(.diary)
             } label: {
-                Text(JournalDayFormat.written(Date()))
+                Text(JournalDayFormat.written(Date(), timezone: session.gardenTimezone))
                     .font(JournalFont.hand(JournalMeasure.handwrittenSmall))
                     .foregroundStyle(session.theme.muted)
                     .frame(maxWidth: .infinity)
@@ -92,7 +91,7 @@ struct TodayPageView: View {
                     .foregroundStyle(session.theme.ink)
             }
             if session.showsAction {
-                Text(task.detail)
+                Text(task.instructions)
                     .font(JournalFont.hand(JournalMeasure.handwrittenBody))
                     .foregroundStyle(session.theme.muted)
             }
@@ -135,7 +134,7 @@ struct TodayPageView: View {
 
     private var photos: some View {
         HStack(spacing: 8) {
-            ForEach(session.photos) { photo in
+            ForEach(session.photosForToday()) { photo in
                 TapedPhotoView(photo: photo) {
                     session.openedPhoto = photo
                 }
@@ -149,10 +148,10 @@ struct TodayPageView: View {
             Text(JournalCopy.whyNotDone)
                 .font(JournalFont.hand(JournalMeasure.handwrittenBody, bold: true))
             CircledButton(title: JournalCopy.cannotDoThis, theme: session.theme) {
-                session.keepNotDone(reason: JournalCopy.cannotDoThis)
+                session.writtenReason = JournalCopy.cannotDoThis
             }
             CircledButton(title: JournalCopy.notEnoughTime, theme: session.theme) {
-                session.keepNotDone(reason: JournalCopy.notEnoughTime)
+                session.writtenReason = JournalCopy.notEnoughTime
             }
             TextField(JournalCopy.writtenReason, text: $session.writtenReason)
                 .font(JournalFont.hand(JournalMeasure.handwrittenBody))
@@ -165,16 +164,31 @@ struct TodayPageView: View {
                     .foregroundStyle(session.theme.ink)
             }
             CircledButton(title: JournalCopy.keepThisReason, theme: session.theme) {
-                let reason = session.writtenReason.isEmpty ? JournalCopy.writtenReason : session.writtenReason
-                session.keepNotDone(reason: reason)
+                session.keepNotDone(reason: session.writtenReason)
+            }
+        }
+    }
+
+    private func footnoteNote(_ note: Footnote) -> some View {
+        StickyNote(theme: session.theme) {
+            Text(note.word)
+                .font(JournalFont.hand(JournalMeasure.handwrittenBody, bold: true))
+            Text(note.meaning)
+                .font(JournalFont.hand(JournalMeasure.handwrittenBody))
+            CircledButton(title: JournalCopy.close, theme: session.theme) {
+                session.openedFootnote = nil
             }
         }
     }
 
     private func photoFull(_ photo: TapedPhoto) -> some View {
         VStack {
-            TapedPhotoView(photo: photo) {}
-                .scaleEffect(3)
+            if let image = UIImage(data: photo.jpeg) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: .infinity, maxHeight: 420)
+            }
             CircledButton(title: JournalCopy.close, theme: session.theme) {
                 session.openedPhoto = nil
             }
@@ -187,43 +201,70 @@ struct TodayPageView: View {
         footnoteTitle(task)
             .font(JournalFont.hand(JournalMeasure.handwrittenTitle))
             .foregroundStyle(session.theme.ink)
-            .onTapGesture {
-                session.openedFootnote = task.footnotes.first?.number
-            }
     }
 
-    private func footnoteTitle(_ task: JournalCard) -> Text {
-        if task.footnotes.isEmpty {
-            return Text(task.title)
-        }
+    private func footnoteTitle(_ task: JournalCard) -> some View {
         let hits = footnoteHits(in: task)
-        var cursor = task.title.startIndex
-        var pieces: [Text] = []
-        for (range, number) in hits {
-            if range.lowerBound < cursor { continue }
-            pieces.append(Text(String(task.title[cursor..<range.lowerBound])))
-            pieces.append(Text(String(task.title[range])))
-            pieces.append(
-                Text("\(number)")
-                    .font(JournalFont.hand(JournalMeasure.handwrittenSmall))
-                    .baselineOffset(8)
-            )
-            cursor = range.upperBound
+        return WrappingHStack(spacing: 0) {
+            titlePieces(task, hits: hits)
         }
-        pieces.append(Text(String(task.title[cursor...])))
-        return pieces.reduce(Text(""), +)
     }
 
-    private func footnoteHits(in task: JournalCard) -> [(Range<String.Index>, Int)] {
+    @ViewBuilder
+    private func titlePieces(
+        _ task: JournalCard,
+        hits: [(Range<String.Index>, Footnote)]
+    ) -> some View {
+        if hits.isEmpty {
+            Text(task.title)
+        } else {
+            let pieces = splitTitle(task.title, hits: hits)
+            ForEach(Array(pieces.enumerated()), id: \.offset) { _, piece in
+                if let note = piece.note {
+                    Button {
+                        session.openedFootnote = note
+                    } label: {
+                        Text(piece.text)
+                            .underline(true, pattern: .dot)
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    Text(piece.text)
+                }
+            }
+        }
+    }
+
+    private func footnoteHits(in task: JournalCard) -> [(Range<String.Index>, Footnote)] {
         let lower = task.title.lowercased()
-        return task.footnotes.compactMap { note -> (Range<String.Index>, Int)? in
+        return task.footnotes.compactMap { note -> (Range<String.Index>, Footnote)? in
             guard let found = lower.range(of: note.word.lowercased()) else { return nil }
             let startOffset = lower.distance(from: lower.startIndex, to: found.lowerBound)
             let start = task.title.index(task.title.startIndex, offsetBy: startOffset)
             let end = task.title.index(start, offsetBy: note.word.count)
-            return (start..<end, note.number)
+            return (start..<end, note)
         }
         .sorted { $0.0.lowerBound < $1.0.lowerBound }
+    }
+
+    private func splitTitle(
+        _ title: String,
+        hits: [(Range<String.Index>, Footnote)]
+    ) -> [TitlePiece] {
+        var pieces: [TitlePiece] = []
+        var cursor = title.startIndex
+        for (range, note) in hits {
+            if range.lowerBound < cursor { continue }
+            if cursor < range.lowerBound {
+                pieces.append(TitlePiece(text: String(title[cursor..<range.lowerBound]), note: nil))
+            }
+            pieces.append(TitlePiece(text: String(title[range]), note: note))
+            cursor = range.upperBound
+        }
+        if cursor < title.endIndex {
+            pieces.append(TitlePiece(text: String(title[cursor...]), note: nil))
+        }
+        return pieces
     }
 
     private var swipe: some Gesture {
@@ -240,5 +281,21 @@ struct TodayPageView: View {
     private func loadPhoto(_ item: PhotosPickerItem?) async {
         guard let item, let data = try? await item.loadTransferable(type: Data.self) else { return }
         session.addPhoto(data)
+    }
+}
+
+private struct TitlePiece {
+    let text: String
+    let note: Footnote?
+}
+
+private struct WrappingHStack<Content: View>: View {
+    let spacing: CGFloat
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: spacing) {
+            content
+        }
     }
 }

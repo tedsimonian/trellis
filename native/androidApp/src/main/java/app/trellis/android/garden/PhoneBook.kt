@@ -14,6 +14,7 @@ import app.trellis.TemperatureUnit
 data class TapedPhoto(
     val uri: String,
     val tiltDegrees: Float,
+    val taskId: String = "",
 )
 
 data class CachedDiaryDay(
