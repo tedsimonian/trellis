@@ -95,11 +95,12 @@ fun greenhouseLabel(kind: GreenhouseKind): String =
         GreenhouseKind.Polytunnel -> "Polytunnel"
     }
 
-fun weatherKindOf(word: String?): WeatherKind =
+fun weatherKindOf(word: String?): WeatherKind? =
     when (word) {
+        "sunny" -> WeatherKind.Sunny
         "rainy" -> WeatherKind.Rainy
         "foggy" -> WeatherKind.Foggy
         "snowy" -> WeatherKind.Snowy
         "overcast" -> WeatherKind.Overcast
-        else -> WeatherKind.Sunny
+        else -> null
     }

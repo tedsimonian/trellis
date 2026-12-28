@@ -6,11 +6,20 @@ import kotlin.test.assertTrue
 
 class TodayPlanTest {
     @Test
-    fun samplePlanKeepsTheDailyPromiseAndAFrostTask() {
-        val plan = sampleTodayPlan()
-        assertEquals("Today", plan.greeting)
-        assertTrue(plan.placeLine.contains("what to do in your garden today"))
-        assertEquals("frost-cover", plan.tasks.first().id)
-        assertEquals(TaskTone.Cold, plan.tasks.first().tone)
+    fun todaysCoachingHoldsNoSampleTasks() {
+        assertTrue(todaysCoaching().isEmpty())
+    }
+
+    @Test
+    fun sampleFrostAndWateringTasksLeaveThePage() {
+        val kept =
+            withoutSampleCoaching(
+                listOf(
+                    sampleJournalTask(SAMPLE_FROST_TASK_ID),
+                    sampleJournalTask("cover"),
+                    sampleJournalTask(SAMPLE_WATER_TASK_ID),
+                ),
+            )
+        assertEquals(listOf("cover"), kept.map { it.id })
     }
 }

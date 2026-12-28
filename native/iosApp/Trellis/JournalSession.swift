@@ -19,7 +19,7 @@ final class JournalSession: ObservableObject {
     @Published var placeMatches: [JournalPlace] = []
     @Published var plantQuery = ""
     @Published var locationDenied = false
-    @Published var openedFootnote: Int?
+    @Published var openedFootnote: Footnote?
     @Published var showsMore = false
     @Published var showsAction = false
     @Published var showsNotDone = false
@@ -61,7 +61,7 @@ final class JournalSession: ObservableObject {
             places: SharedPlaceLookup(http: http),
             weatherService: SharedDayWeather(http: http),
             catalogue: CropFileCatalogue(),
-            journal: SampleGardenJournal(),
+            journal: EmptyGardenJournal(),
             phoneLocation: PhoneLocation(),
             sessionStore: KeychainSessionStore(),
             live: LiveServices(env: publicEnvFromBundle(), http: http)
@@ -98,6 +98,15 @@ final class JournalSession: ObservableObject {
     var todayTask: JournalCard? { pendingTasks.first }
 
     var laterTaskWaiting: Bool { pendingTasks.count > 1 }
+
+    var gardenTimezone: String? { garden.place?.timezone }
+
+    var gardenDayKey: String { JournalDayFormat.key(Date(), timezone: gardenTimezone) }
+
+    func photosForToday() -> [TapedPhoto] {
+        guard let taskId = todayTask?.id else { return [] }
+        return photos.filter { $0.taskId == taskId || $0.taskId.isEmpty }
+    }
 
     var openingRoute: JournalRoute {
         JournalBridge.openingRoute(store: sessionStore, garden: garden)
@@ -179,8 +188,10 @@ final class JournalSession: ObservableObject {
         persist()
         NotificationSwitch.apply(on: settings.notificationsOn)
     }
+}
 
-    private func routeBeforeBack() -> JournalRoute {
+extension JournalSession {
+    func routeBeforeBack() -> JournalRoute {
         if route.isSetup {
             return setupRouteBeforeBack()
         }
@@ -200,7 +211,7 @@ final class JournalSession: ObservableObject {
         }
     }
 
-    private func setupRouteBeforeBack() -> JournalRoute {
+    func setupRouteBeforeBack() -> JournalRoute {
         if route == .setupSpace {
             return garden.usedTypedLocation || garden.place == nil ? .setupLocationTyped : .setupLocation
         }
@@ -210,7 +221,7 @@ final class JournalSession: ObservableObject {
         return Self.setupBackRoutes[route] ?? route
     }
 
-    private func nextSetupRoute() -> JournalRoute? {
+    func nextSetupRoute() -> JournalRoute? {
         switch route {
         case .setupLocation:
             return garden.place == nil ? .setupLocationTyped : .setupSpace
@@ -229,18 +240,18 @@ final class JournalSession: ObservableObject {
         }
     }
 
-    private func typedLocationNext() -> JournalRoute? {
+    func typedLocationNext() -> JournalRoute? {
         guard garden.place != nil else { return nil }
         garden.usedTypedLocation = true
         return .setupSpace
     }
 
-    private func spaceKindNext() -> JournalRoute? {
+    func spaceKindNext() -> JournalRoute? {
         guard let kind = currentSpace.kind else { return nil }
         return JournalRoute.from(RouteKt.destinationAfterSpace(exposure: exposure(for: kind)))
     }
 
-    private func laterSetupRoute() -> JournalRoute? {
+    func laterSetupRoute() -> JournalRoute? {
         switch route {
         case .setupPlantsAdd, .setupPlantsCatalogue:
             return .setupPlants
@@ -257,7 +268,7 @@ final class JournalSession: ObservableObject {
         }
     }
 
-    private func exposure(for kind: SpaceKind) -> String {
+    func exposure(for kind: SpaceKind) -> String {
         switch kind {
         case .outdoors: GardenKt.EXPOSURE_OUTDOOR
         case .greenhouse: GardenKt.EXPOSURE_GREENHOUSE
@@ -273,7 +284,7 @@ final class JournalSession: ObservableObject {
         }
     }
 
-    private static let setupBackRoutes: [JournalRoute: JournalRoute] = [
+    static let setupBackRoutes: [JournalRoute: JournalRoute] = [
         .setupLocationTyped: .setupLocation,
         .setupSpaceOutdoors: .setupSpace,
         .setupSpaceGreenhouse: .setupSpace,

@@ -98,9 +98,18 @@ enum JournalBridge {
             id: task.id,
             title: task.headline,
             detail: task.body,
-            actionName: actionName(task),
+            instructions: task.instructions,
+            actionName: howToLink(task.headline),
             footnotes: footnotes(for: task)
         )
+    }
+
+    static func howToLink(_ headline: String) -> String {
+        JournalPageKt.howToLink(headline: headline)
+    }
+
+    static func withoutSampleCards(_ cards: [JournalCard]) -> [JournalCard] {
+        cards.filter { !JournalPageKt.isSampleCoaching(id: $0.id) }
     }
 
     static func releasedTask(
@@ -200,27 +209,10 @@ enum JournalBridge {
         }
     }
 
-    private static func actionName(_ task: JournalTask) -> String {
-        if task.templateId == "frost-cover" || task.id == "frost-cover" { return JournalCopy.howToCover }
-        if task.templateId == "water-beans" || task.id == "water-beans" { return JournalCopy.howToWater }
-        return JournalCopy.howToDoThis
-    }
-
     private static func footnotes(for task: JournalTask) -> [Footnote] {
-        let lower = task.headline.lowercased()
-        var notes: [Footnote] = []
-        if lower.contains("cover") {
-            notes.append(Footnote(number: notes.count + 1, word: "cover", meaning: JournalCopy.coverNote))
+        JournalPageKt.notesFor(task: task).enumerated().map { index, note in
+            Footnote(number: index + 1, word: note.word, meaning: note.meaning)
         }
-        if lower.contains("frost") {
-            notes.append(Footnote(number: notes.count + 1, word: "frost", meaning: JournalCopy.frostNote))
-        } else if lower.contains("tonight") {
-            notes.append(Footnote(number: notes.count + 1, word: "tonight", meaning: JournalCopy.frostNote))
-        }
-        if lower.contains("soak") {
-            notes.append(Footnote(number: notes.count + 1, word: "soak", meaning: JournalCopy.soakNote))
-        }
-        return notes
     }
 }
 

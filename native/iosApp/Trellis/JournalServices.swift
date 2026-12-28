@@ -217,11 +217,9 @@ final class CropFileCatalogue: PlantCatalogueServing {
     }
 }
 
-final class SampleGardenJournal: GardenJournalServing {
+final class EmptyGardenJournal: GardenJournalServing {
     func pendingTasks(day: String) -> [JournalTask] {
-        TodayPlanKt.sampleTodayPlan().tasks.map { task in
-            JournalBridge.releasedTask(id: task.id, headline: task.title, body: task.detail, day: day)
-        }
+        TodayPlanKt.todaysCoaching()
     }
 }
 
