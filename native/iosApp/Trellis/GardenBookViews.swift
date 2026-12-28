@@ -9,21 +9,22 @@ struct GardenBookFlowView: View {
             weather: session.weather,
             cornerLabel: JournalCopy.garden,
             showsLeaf: true,
-            onLeaf: { session.open(.settings) }
-        ) {
-            switch session.route {
-            case .garden:
-                GardenBookView()
-            case .gardenAddPlant:
-                PlantAddView()
-            case .gardenAddContainer:
-                GardenAddContainerView()
-            case .gardenMoreContainers:
-                MoreContainersView()
-            default:
-                EmptyView()
+            onLeaf: { session.open(.settings) },
+            content: {
+                switch session.route {
+                case .garden:
+                    GardenBookView()
+                case .gardenAddPlant:
+                    PlantAddView()
+                case .gardenAddContainer:
+                    GardenAddContainerView()
+                case .gardenMoreContainers:
+                    MoreContainersView()
+                default:
+                    EmptyView()
+                }
             }
-        }
+        )
     }
 }
 
