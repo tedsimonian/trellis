@@ -17,14 +17,14 @@ struct TodayPageView: View {
                 page
                 if session.showsNotDone {
                     Color.black.opacity(0.18).ignoresSafeArea()
-                    notDoneNote
+                    TodayNotDoneNote(pickerItem: $pickerItem)
                 }
                 if let note = session.openedFootnote {
                     Color.black.opacity(0.18).ignoresSafeArea()
-                    footnoteNote(note)
+                    TodayFootnoteNote(note: note)
                 }
                 if let photo = session.openedPhoto {
-                    photoFull(photo)
+                    TodayFullPhoto(photo: photo)
                 }
             }
         }
@@ -84,7 +84,7 @@ struct TodayPageView: View {
 
     private func taskBlock(_ task: JournalCard) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            handwrittenTitle(task)
+            TodayFootnoteTitle(task: task)
             if session.showsMore {
                 Text(task.detail)
                     .font(JournalFont.hand(JournalMeasure.handwrittenBody))
@@ -143,7 +143,28 @@ struct TodayPageView: View {
         .padding(.top, 8)
     }
 
-    private var notDoneNote: some View {
+    private var swipe: some Gesture {
+        DragGesture(minimumDistance: 40)
+            .onEnded { value in
+                if value.translation.width > 60 {
+                    session.markDone()
+                } else if value.translation.width < -60 {
+                    session.showsNotDone = true
+                }
+            }
+    }
+
+    private func loadPhoto(_ item: PhotosPickerItem?) async {
+        guard let item, let data = try? await item.loadTransferable(type: Data.self) else { return }
+        session.addPhoto(data)
+    }
+}
+
+private struct TodayNotDoneNote: View {
+    @EnvironmentObject private var session: JournalSession
+    @Binding var pickerItem: PhotosPickerItem?
+
+    var body: some View {
         StickyNote(theme: session.theme) {
             Text(JournalCopy.whyNotDone)
                 .font(JournalFont.hand(JournalMeasure.handwrittenBody, bold: true))
@@ -168,8 +189,13 @@ struct TodayPageView: View {
             }
         }
     }
+}
 
-    private func footnoteNote(_ note: Footnote) -> some View {
+private struct TodayFootnoteNote: View {
+    @EnvironmentObject private var session: JournalSession
+    let note: Footnote
+
+    var body: some View {
         StickyNote(theme: session.theme) {
             Text(note.word)
                 .font(JournalFont.hand(JournalMeasure.handwrittenBody, bold: true))
@@ -180,8 +206,13 @@ struct TodayPageView: View {
             }
         }
     }
+}
 
-    private func photoFull(_ photo: TapedPhoto) -> some View {
+private struct TodayFullPhoto: View {
+    @EnvironmentObject private var session: JournalSession
+    let photo: TapedPhoto
+
+    var body: some View {
         VStack {
             if let image = UIImage(data: photo.jpeg) {
                 Image(uiImage: image)
@@ -196,25 +227,27 @@ struct TodayPageView: View {
         .padding(24)
         .background(session.theme.paper.opacity(0.96))
     }
+}
 
-    private func handwrittenTitle(_ task: JournalCard) -> some View {
-        footnoteTitle(task)
+private struct TodayFootnoteTitle: View {
+    @EnvironmentObject private var session: JournalSession
+    let task: JournalCard
+
+    var body: some View {
+        footnoteTitle
             .font(JournalFont.hand(JournalMeasure.handwrittenTitle))
             .foregroundStyle(session.theme.ink)
     }
 
-    private func footnoteTitle(_ task: JournalCard) -> some View {
+    private var footnoteTitle: some View {
         let hits = footnoteHits(in: task)
         return WrappingHStack(spacing: 0) {
-            titlePieces(task, hits: hits)
+            titlePieces(hits: hits)
         }
     }
 
     @ViewBuilder
-    private func titlePieces(
-        _ task: JournalCard,
-        hits: [(Range<String.Index>, Footnote)]
-    ) -> some View {
+    private func titlePieces(hits: [(Range<String.Index>, Footnote)]) -> some View {
         if hits.isEmpty {
             Text(task.title)
         } else {
@@ -265,22 +298,6 @@ struct TodayPageView: View {
             pieces.append(TitlePiece(text: String(title[cursor...]), note: nil))
         }
         return pieces
-    }
-
-    private var swipe: some Gesture {
-        DragGesture(minimumDistance: 40)
-            .onEnded { value in
-                if value.translation.width > 60 {
-                    session.markDone()
-                } else if value.translation.width < -60 {
-                    session.showsNotDone = true
-                }
-            }
-    }
-
-    private func loadPhoto(_ item: PhotosPickerItem?) async {
-        guard let item, let data = try? await item.loadTransferable(type: Data.self) else { return }
-        session.addPhoto(data)
     }
 }
 
