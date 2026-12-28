@@ -1,4 +1,3 @@
-import { gardenClerkSecret } from './clerk-http.mjs';
 import { listLiveUsers, liveUsersConnected } from './garden.mjs';
 import { gardenStoreConnected, readGardenRows } from './persist.mjs';
 import { chosenAnalytics, posthogConnection } from './posthog.mjs';
@@ -8,10 +7,10 @@ const SAMPLE_NOTICE = 'Sample data. Live usage data not connected.';
 /**
  * Says whether any live metrics source is connected.
  *
- * @returns True when garden data, PostHog, or garden Clerk can be read
+ * @returns True when garden data or PostHog can be read
  */
 export function liveMetricsConnected() {
-  return gardenStoreConnected() || posthogConnection().connected || gardenClerkSecret() !== '';
+  return gardenStoreConnected() || posthogConnection().connected;
 }
 
 /**
@@ -199,7 +198,7 @@ function sampleOverview(state) {
 }
 
 function liveNotice() {
-  return 'Live usage from connected sources. Figures come from garden records, coach runs, Clerk, or PostHog.';
+  return 'Live usage from connected sources. Figures come from garden records, coach runs, or PostHog.';
 }
 
 async function loadRuns() {

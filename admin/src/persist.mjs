@@ -268,7 +268,7 @@ function noteFromEvent(row) {
 /**
  * Stores the dashboard role chosen for one staff account.
  *
- * @param staffId - Clerk user id
+ * @param staffId - Supabase Auth user id
  * @param role - Dashboard role
  */
 export async function persistStaffRole(staffId, role) {

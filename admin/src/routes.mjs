@@ -8,7 +8,7 @@ import {
   setOffering,
 } from './addons.mjs';
 import { autumnConnection, autumnCustomer, autumnCustomerUrl } from './autumn.mjs';
-import { clerkConnection, clerkStaffFrom, listClerkStaff } from './clerk.mjs';
+import { listStaffAccounts, staffAuthConnection, staffFromRequest } from './staff.mjs';
 import { liveUserDetail, listLiveUsers, liveUsersConnected } from './garden.mjs';
 import { liveCost, liveFailures, liveLatency, liveMetricsConnected, liveOverview, liveUsage } from './live.mjs';
 import { chosenAnalytics, listFlags, posthogConnection } from './posthog.mjs';
@@ -63,16 +63,15 @@ function sessionBody(actor) {
 }
 
 function publicAuthConfig() {
-  const clerk = clerkConnection();
+  const auth = staffAuthConnection();
   const posthog = posthogConnection();
   const autumn = autumnConnection();
   return {
-    clerk: {
+    auth: {
       connected: true,
-      live: clerk.live,
-      publishableKey: clerk.publishableKey,
-      frontendApi: clerk.frontendApi,
-      rolesUrl: clerk.rolesUrl,
+      live: auth.live,
+      supabaseUrl: auth.supabaseUrl,
+      publishableKey: auth.publishableKey,
     },
     posthog: { connected: posthog.connected },
     autumn: { connected: autumn.connected, dashboardUrl: autumn.dashboardUrl },
@@ -80,7 +79,7 @@ function publicAuthConfig() {
 }
 
 async function handleOauth(state, request, response) {
-  if (clerkConnection().live) {
+  if (staffAuthConnection().live) {
     deny(response, 409, 'Use Google or Apple to sign in.');
     return;
   }
@@ -98,13 +97,13 @@ async function handleOauth(state, request, response) {
   await finishSignIn(state, response, person, `${provider} staff signed in`);
 }
 
-async function handleClerkSession(state, request, response) {
-  const identity = await clerkStaffFrom(request);
+async function handleStaffSession(state, request, response) {
+  const identity = await staffFromRequest(request);
   if (identity.error) {
     deny(response, identity.status, identity.error);
     return;
   }
-  await finishSignIn(state, response, identity, 'Clerk staff signed in');
+  await finishSignIn(state, response, identity, 'Staff signed in');
 }
 
 async function finishSignIn(state, response, person, reason) {
@@ -203,7 +202,7 @@ function withAccountAddOns(user, accounts) {
   const match = accounts.find(
     (row) =>
       row.id === user.id ||
-      row.id === user.clerkUserId ||
+      row.id === user.authUserId ||
       row.id === user.garden?.personId,
   );
   if (match === undefined) return user;
@@ -282,11 +281,10 @@ async function listStaff(state, request, response) {
   const actor = await requireActor(state, request, response);
   if (actor === undefined) return;
   if (!requirePermission(actor, 'roles.write', response)) return;
-  const staff = clerkConnection().live ? await listClerkStaff() : state.staff.map(publicStaff);
+  const staff = staffAuthConnection().live ? await listStaffAccounts() : state.staff.map(publicStaff);
   sendJson(response, 200, {
     staff,
     roles: ROLE_PERMISSIONS,
-    clerk: { rolesUrl: clerkConnection().rolesUrl },
   });
 }
 
@@ -513,8 +511,8 @@ async function handleAuth(state, request, response, path, method) {
     deny(response, 404, 'Unknown dashboard route.');
     return true;
   }
-  if (path === '/api/clerk/session' && method === 'POST') {
-    await handleClerkSession(state, request, response);
+  if (path === '/api/staff/session' && method === 'POST') {
+    await handleStaffSession(state, request, response);
     return true;
   }
   if (path === '/api/signout' && method === 'POST') {

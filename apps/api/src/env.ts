@@ -8,8 +8,7 @@ const POSTHOG_PROJECT_KEY_PREFIX = 'phc_';
 const apiEnvSchema = z.object({
   SUPABASE_URL: z.url(),
   SUPABASE_SECRET_KEY: z.string().min(1),
-  CLERK_GARDEN_SECRET_KEY: z.string().min(1),
-  CLERK_GARDEN_PUBLISHABLE_KEY: z.string().min(1),
+  SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
 });
 
 export interface PostHogEnv {

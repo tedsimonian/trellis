@@ -14,7 +14,7 @@ extension JournalSession {
         showPending(journal.pendingTasks(day: JournalDayFormat.key(Date())))
         route = openingRoute
         Task {
-            await restoreClerkSession()
+            await restoreHeldSession()
             await refreshExpiredSession()
             await loadAccount()
             route = openingRoute

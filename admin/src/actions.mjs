@@ -1,5 +1,5 @@
 import { writeAudit } from './audit.mjs';
-import { clerkConnection, writeClerkStaffRole } from './clerk.mjs';
+import { staffAuthConnection, writeStaffRole } from './staff.mjs';
 import { persistNote } from './persist.mjs';
 import { gardenerById, nextId, staffById } from './store.mjs';
 import { isStaffRole } from './permissions.mjs';
@@ -57,7 +57,7 @@ export async function setRole(request) {
   if (request.staffId === request.actor.id && request.role !== 'admin') {
     return { error: 'An admin cannot remove their own admin role.', status: 409 };
   }
-  if (clerkConnection().live) {
+  if (staffAuthConnection().live) {
     return setLiveRole(request, reason.reason);
   }
   return setSampleRole(request, reason.reason);
@@ -65,7 +65,7 @@ export async function setRole(request) {
 
 async function setLiveRole(request, reason) {
   const before = request.actor.role;
-  const written = await writeClerkStaffRole({ staffId: request.staffId, role: request.role });
+  const written = await writeStaffRole({ staffId: request.staffId, role: request.role });
   if (written.error) return written;
   await writeAudit(request.state, {
     actorId: request.actor.id,

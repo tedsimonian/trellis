@@ -9,7 +9,7 @@ import { subjectFrom } from './flags.js';
  */
 export async function readFlags(call: SignedCall): Promise<void> {
   const garden = await call.deps.store.readGarden(call.caller.personId);
-  const reading = await call.deps.flags.readingFor(subjectFrom(call.caller.clerkUserId, garden));
+  const reading = await call.deps.flags.readingFor(subjectFrom(call.caller.authUserId, garden));
   answerJson(call.response, 200, { flags: reading });
 }
 
@@ -18,7 +18,7 @@ export async function readFlags(call: SignedCall): Promise<void> {
  */
 export async function readOneFlag(call: SignedCall, key: string): Promise<void> {
   const garden = await call.deps.store.readGarden(call.caller.personId);
-  const state = await call.deps.flags.readFlag(subjectFrom(call.caller.clerkUserId, garden), key);
+  const state = await call.deps.flags.readFlag(subjectFrom(call.caller.authUserId, garden), key);
   answerJson(call.response, 200, flagAnswer(key, state));
 }
 

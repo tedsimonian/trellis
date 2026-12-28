@@ -32,10 +32,10 @@ export function createFlagService(posthog: PostHogEnv | null): FlagService {
 }
 
 /**
- * Names the person a flag evaluation is for. The Clerk user id is the distinct id.
+ * Names the person a flag evaluation is for. The Supabase Auth user id is the distinct id.
  */
-export function subjectFrom(clerkUserId: string, garden: GardenSnapshot): FlagSubject {
-  return { distinctId: clerkUserId, place: placeFrom(garden) };
+export function subjectFrom(authUserId: string, garden: GardenSnapshot): FlagSubject {
+  return { distinctId: authUserId, place: placeFrom(garden) };
 }
 
 function liveFlags(posthog: PostHogEnv): FlagService {
