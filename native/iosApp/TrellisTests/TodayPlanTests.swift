@@ -1,5 +1,6 @@
 import Shared
 import Testing
+@testable import Trellis
 
 @Test func todaysCoachingHoldsNoSampleTasks() {
     #expect(TodayPlanKt.todaysCoaching().isEmpty)
