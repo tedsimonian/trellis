@@ -59,8 +59,10 @@ await test('GET /catalogue needs no session and still answers while unpublished'
     body.plants.map((plant) => plant.name),
     ['Basil', 'Banana'],
   );
-  assert.equal(body.plants[0]?.place_needs?.grows_indoors, true);
-  assert.equal(body.plants[0]?.place_needs?.sources, undefined);
+  const basil = body.plants[0];
+  assert.ok(basil);
+  assert.equal(basil.place_needs?.grows_indoors, true);
+  assert.equal(JSON.stringify(body).includes('"sources"'), false);
   assert.equal(body.plants[1]?.place_needs, null);
 });
 
@@ -77,7 +79,7 @@ await test('GET /catalogue/:id needs no session', async () => {
   assert.equal(body.id, 'basil');
   assert.equal(body.names.en, 'Basil');
   assert.equal(body.catalogue_version, 'unpublished');
-  assert.equal(body.place_needs?.sources, undefined);
+  assert.equal(JSON.stringify(body).includes('"sources"'), false);
 });
 
 interface CatalogueListBody {
@@ -87,7 +89,6 @@ interface CatalogueListBody {
     readonly name: string;
     readonly place_needs: {
       readonly grows_indoors: boolean | null;
-      readonly sources?: unknown;
     } | null;
   }[];
 }
@@ -96,7 +97,7 @@ interface CataloguePlantBody {
   readonly id: string;
   readonly names: { readonly en: string };
   readonly catalogue_version: string;
-  readonly place_needs: { readonly sources?: unknown } | null;
+  readonly place_needs: { readonly grows_indoors: boolean | null } | null;
 }
 
 async function getJson(path: string): Promise<CatalogueListBody & CataloguePlantBody> {
@@ -122,8 +123,8 @@ function testDeps(): ApiDependencies {
     env: {
       SUPABASE_URL: 'https://aaaaaaaaaaaaaaaaaaaa.supabase.co',
       SUPABASE_SECRET_KEY: 'sb_secret_test',
-      CLERK_GARDEN_SECRET_KEY: 'sk_test_catalogue',
-      CLERK_GARDEN_PUBLISHABLE_KEY: 'pk_test_catalogue',
+      CLERK_GARDEN_SECRET_KEY: 'unused',
+      CLERK_GARDEN_PUBLISHABLE_KEY: 'unused',
       posthog: null,
     },
     store: unusedStore(),
