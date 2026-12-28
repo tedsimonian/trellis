@@ -149,34 +149,13 @@ final class SharedPlaceLookup: PlaceLookupServing {
         let geocoder = CLGeocoder()
         let location = CLLocation(latitude: latitude, longitude: longitude)
         let city = (try? await geocoder.reverseGeocodeLocation(location).first)?.locality
-        let query = city ?? JournalCopy.location
-        let matches = await places(matching: query)
-        if var match = matches.first(where: { $0.label.localizedCaseInsensitiveContains(query) }) ?? matches.first {
-            match.latitude = latitude
-            match.longitude = longitude
-            match.source = GardenKt.LOCATION_SOURCE_GPS
-            if match.timezone.isEmpty || match.timezone == "UTC" {
-                if let timezone = await timezoneAt(latitude: latitude, longitude: longitude) {
-                    match.timezone = timezone
-                }
-            }
-            return match
+        guard let city, !city.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        let matches = await places(matching: city).compactMap(JournalBridge.sharedPlace)
+        guard let matched = PlaceMatchKt.matchingPlaceForCity(city: city, matches: matches) else { return nil }
+        guard let gps = PlaceMatchKt.gpsPlaceFromMatch(match: matched, latitude: latitude, longitude: longitude) else {
+            return nil
         }
-        return JournalPlace(
-            label: query,
-            latitude: latitude,
-            longitude: longitude,
-            timezone: await timezoneAt(latitude: latitude, longitude: longitude) ?? "UTC",
-            country: "ZZ",
-            admin1: nil,
-            source: GardenKt.LOCATION_SOURCE_GPS
-        )
-    }
-
-    private func timezoneAt(latitude: Double, longitude: Double) async -> String? {
-        await Task.detached { [lookup] in
-            lookup.timezoneAt(latitude: latitude, longitude: longitude)
-        }.value
+        return JournalBridge.phonePlace(gps)
     }
 }
 

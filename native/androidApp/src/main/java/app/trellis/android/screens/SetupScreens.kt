@@ -216,6 +216,9 @@ fun PlantsScreen(
         }
         Spacer(Modifier.height(12.dp))
         UnderlinedLink(stringResource(R.string.add_a_plant), onClick = onAdd)
+        if (plants.size >= app.trellis.FREE_PLANT_LIMIT) {
+            HandText(stringResource(R.string.plant_limit), color = journalColors().mute)
+        }
         pendingPlant?.let { name ->
             Spacer(Modifier.height(16.dp))
             ConfirmAsk(

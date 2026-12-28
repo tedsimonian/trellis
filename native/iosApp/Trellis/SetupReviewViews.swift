@@ -9,14 +9,12 @@ struct TimeView: View {
                 .frame(maxWidth: .infinity)
             HStack(spacing: 18) {
                 Button("-") {
-                    session.garden.time.amount = max(JournalTime.minAmount, session.garden.time.amount - 1)
-                    session.persistGarden()
+                    chooseTime(delta: -1)
                 }
-                Text("\(session.garden.time.amount)")
+                Text(session.garden.timeChosen ? "\(session.garden.time.amount)" : "–")
                     .font(JournalFont.hand(36, bold: true))
                 Button("+") {
-                    session.garden.time.amount = min(JournalTime.maxAmount, session.garden.time.amount + 1)
-                    session.persistGarden()
+                    chooseTime(delta: 1)
                 }
             }
             .font(JournalFont.hand(JournalMeasure.handwrittenTitle))
@@ -30,8 +28,24 @@ struct TimeView: View {
             }
             .foregroundStyle(session.theme.ink)
             Spacer()
-            SetupFooter(theme: session.theme, onBack: session.goBack, onNext: session.goNext)
+            SetupFooter(
+                theme: session.theme,
+                nextEnabled: session.garden.timeChosen,
+                onBack: session.goBack,
+                onNext: session.goNext
+            )
         }
+    }
+
+    private func chooseTime(delta: Int) {
+        if !session.garden.timeChosen {
+            session.garden.time.amount = JournalTime.startingAmount
+            session.garden.timeChosen = true
+        } else {
+            let next = session.garden.time.amount + delta
+            session.garden.time.amount = min(JournalTime.maxAmount, max(JournalTime.minAmount, next))
+        }
+        session.persistGarden()
     }
 
     private func cyclePeriod(_ step: Int) {
@@ -39,7 +53,9 @@ struct TimeView: View {
         guard let index = all.firstIndex(of: session.garden.time.period) else { return }
         let next = (index + step + all.count) % all.count
         session.garden.time.period = all[next]
-        session.persistGarden()
+        if session.garden.timeChosen {
+            session.persistGarden()
+        }
     }
 }
 
@@ -55,13 +71,18 @@ struct ReviewView: View {
                 Text(space.plants.joined(separator: ", "))
                 Text(space.container.summary(lengthUnit: session.settings.length))
             }
-            Text(session.garden.time.summary)
+            if session.garden.timeChosen {
+                Text(session.garden.time.summary)
+            }
             Spacer()
             SetupFooter(
                 theme: session.theme,
                 nextTitle: JournalCopy.yes,
                 onBack: session.goBack,
-                onNext: { Task { await session.saveGarden() } }
+                onNext: {
+                    session.garden.reviewAccepted = true
+                    session.open(.setupLoading)
+                }
             )
         }
         .font(JournalFont.hand(JournalMeasure.handwrittenBody))
@@ -83,6 +104,11 @@ struct LoadingSetupView: View {
             Spacer()
         }
         .frame(maxWidth: .infinity)
+        .task {
+            if !session.garden.setupComplete {
+                await session.saveGarden()
+            }
+        }
     }
 
     private var saying: String {

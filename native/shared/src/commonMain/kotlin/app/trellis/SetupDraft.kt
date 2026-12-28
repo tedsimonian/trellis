@@ -1,8 +1,18 @@
 package app.trellis
 
+const val START_SEEDS = "seeds"
+
+const val START_YOUNG_PLANTS = "young_plants"
+
+const val FREE_PLANT_LIMIT = 10
+
+const val FREE_SPACE_LIMIT = 1
+
 data class DraftPlant(
     val cropSlug: String,
     val name: String,
+    val startMethod: String? = null,
+    val containerIndex: Int = 0,
 )
 
 data class DraftContainer(
@@ -19,11 +29,15 @@ data class DraftContainer(
 data class SetupDraft(
     val location: GardenPlace? = null,
     val usedTypedLocation: Boolean = false,
+    val alreadyGrowing: Boolean? = null,
+    val existingDescription: String? = null,
     val exposure: String? = null,
     val outdoorsPlace: String? = null,
     val greenhouseKind: String? = null,
     val plants: List<DraftPlant> = emptyList(),
+    val startMethod: String? = null,
     val container: DraftContainer? = null,
+    val extraContainers: List<DraftContainer> = emptyList(),
     val spacesSeen: Boolean = false,
     val timeAmount: Int? = null,
     val timeUnit: String? = null,
@@ -37,14 +51,32 @@ data class SetupDraft(
         if (location == null) {
             return if (usedTypedLocation) Destination.SetupLocationTyped else Destination.SetupLocation
         }
+        alreadyGrowingGap()?.let { return it }
         val exposure = exposure ?: return Destination.SetupSpace
         spaceDetailGap(exposure)?.let { return it }
         if (plants.isEmpty()) return Destination.SetupPlants
+        if (startMethod == null) return Destination.SetupPlantsStart
         if (!containerAnswered()) return Destination.SetupContainer
         if (!spacesSeen) return Destination.SetupSpaces
         if (!timeAnswered()) return Destination.SetupTime
         if (!reviewAccepted) return Destination.SetupReview
         return Destination.SetupLoading
+    }
+
+    /**
+     * True when every setup answer needed to keep a local garden is present. Time stays unanswered
+     * until the gardener chooses it.
+     */
+    fun readyToSave(): Boolean = resumeDestination() == Destination.SetupLoading && timeAnswered()
+
+    fun containers(): List<DraftContainer> = listOfNotNull(container) + extraContainers
+
+    fun plantCount(): Int = plants.size
+
+    private fun alreadyGrowingGap(): Destination? {
+        val growing = alreadyGrowing ?: return Destination.SetupStart
+        if (growing && existingDescription.isNullOrBlank()) return Destination.SetupDescribe
+        return null
     }
 
     private fun spaceDetailGap(exposure: String): Destination? {
@@ -64,3 +96,23 @@ data class SetupDraft(
 
     private fun timeAnswered(): Boolean = timeAmount != null && timeUnit != null && timePeriod != null
 }
+
+/**
+ * Counts plants across every space in the local book.
+ */
+fun gardenPlantCount(drafts: List<SetupDraft>): Int = drafts.sumOf { it.plantCount() }
+
+/**
+ * True when the free local book can still take another plant.
+ */
+fun canAddPlant(drafts: List<SetupDraft>): Boolean = gardenPlantCount(drafts) < FREE_PLANT_LIMIT
+
+/**
+ * True when the free local book can still take another space.
+ */
+fun canAddSpace(drafts: List<SetupDraft>): Boolean = drafts.size < FREE_SPACE_LIMIT
+
+/**
+ * True when a reviewed setup draft can be kept as the local garden.
+ */
+fun localGardenReady(draft: SetupDraft): Boolean = draft.copy(reviewAccepted = true).readyToSave()
