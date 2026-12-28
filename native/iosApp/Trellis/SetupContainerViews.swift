@@ -97,7 +97,7 @@ struct ContainerView: View {
     private var nameBinding: Binding<String> {
         Binding(
             get: { session.editingPot.name },
-            set: { session.setPot { pot in pot.name = $0 } }
+            set: { name in session.setPot { pot in pot.name = name } }
         )
     }
 
