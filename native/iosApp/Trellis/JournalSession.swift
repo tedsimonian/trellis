@@ -148,6 +148,10 @@ final class JournalSession: ObservableObject {
             route = openingRoute
             return
         }
+        if next.isGardenBook && !garden.setupComplete {
+            route = openingRoute
+            return
+        }
         if next == .setupLocationTyped {
             garden.usedTypedLocation = true
         }
@@ -164,6 +168,16 @@ final class JournalSession: ObservableObject {
     }
 
     func goNext() {
+        if route == .gardenAddContainer {
+            savePendingContainer()
+            return
+        }
+        if route == .gardenAddPlant {
+            garden.addingFromBook = false
+            route = .garden
+            persist()
+            return
+        }
         if let next = nextSetupRoute() {
             route = next
         }
@@ -184,6 +198,9 @@ final class JournalSession: ObservableObject {
         if route.isSetup {
             return setupRouteBeforeBack()
         }
+        if route.isGardenBook {
+            return gardenBookBack()
+        }
         if route == .settings && settingsPane != "main" {
             settingsPane = "main"
             return .settings
@@ -195,17 +212,33 @@ final class JournalSession: ObservableObject {
             return .today
         case .settingsThemes, .settingsUnits, .settingsNotifications:
             return .settings
+        case .garden:
+            return .settings
+        case .gardenAddPlant, .gardenAddContainer, .gardenMoreContainers:
+            return .garden
         default:
             return route
         }
     }
 
+    private func gardenBookBack() -> JournalRoute {
+        if route == .garden { return .settings }
+        garden.addingFromBook = false
+        return .garden
+    }
+
     private func setupRouteBeforeBack() -> JournalRoute {
-        if route == .setupSpace {
+        if route == .setupStart {
             return garden.usedTypedLocation || garden.place == nil ? .setupLocationTyped : .setupLocation
+        }
+        if route == .setupSpace {
+            return garden.alreadyGrowing == true ? .setupDescribe : .setupStart
         }
         if route == .setupPlants {
             return spaceDetailRoute() ?? .setupSpace
+        }
+        if garden.addingFromBook && (route == .setupPlantsAdd || route == .setupPlantsCatalogue) {
+            return route == .setupPlantsCatalogue ? .gardenAddPlant : .garden
         }
         return Self.setupBackRoutes[route] ?? route
     }
@@ -213,9 +246,14 @@ final class JournalSession: ObservableObject {
     private func nextSetupRoute() -> JournalRoute? {
         switch route {
         case .setupLocation:
-            return garden.place == nil ? .setupLocationTyped : .setupSpace
+            return garden.place == nil ? .setupLocationTyped : .setupStart
         case .setupLocationTyped:
             return typedLocationNext()
+        case .setupStart:
+            return startNext()
+        case .setupDescribe:
+            return garden.existingDescription.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                ? nil : .setupSpace
         case .setupSpace:
             return spaceKindNext()
         case .setupSpaceOutdoors:
@@ -223,7 +261,7 @@ final class JournalSession: ObservableObject {
         case .setupSpaceGreenhouse:
             return currentSpace.greenhousePlace == nil ? nil : .setupPlants
         case .setupPlants:
-            return currentSpace.plants.isEmpty ? nil : .setupContainer
+            return currentSpace.plants.isEmpty ? nil : .setupPlantsStart
         default:
             return laterSetupRoute()
         }
@@ -232,7 +270,12 @@ final class JournalSession: ObservableObject {
     private func typedLocationNext() -> JournalRoute? {
         guard garden.place != nil else { return nil }
         garden.usedTypedLocation = true
-        return .setupSpace
+        return .setupStart
+    }
+
+    private func startNext() -> JournalRoute? {
+        guard let growing = garden.alreadyGrowing else { return nil }
+        return growing ? .setupDescribe : .setupSpace
     }
 
     private func spaceKindNext() -> JournalRoute? {
@@ -243,15 +286,16 @@ final class JournalSession: ObservableObject {
     private func laterSetupRoute() -> JournalRoute? {
         switch route {
         case .setupPlantsAdd, .setupPlantsCatalogue:
-            return .setupPlants
+            return garden.addingFromBook ? .garden : .setupPlants
+        case .setupPlantsStart:
+            return garden.startMethod == nil ? nil : .setupContainer
         case .setupContainer:
             return currentSpace.container.isReady ? .setupSpaces : nil
         case .setupSpaces:
             garden.spacesSeen = true
             return .setupTime
         case .setupTime:
-            garden.timeChosen = true
-            return .setupReview
+            return garden.timeChosen ? .setupReview : nil
         default:
             return nil
         }
@@ -275,11 +319,14 @@ final class JournalSession: ObservableObject {
 
     private static let setupBackRoutes: [JournalRoute: JournalRoute] = [
         .setupLocationTyped: .setupLocation,
+        .setupStart: .setupLocation,
+        .setupDescribe: .setupStart,
         .setupSpaceOutdoors: .setupSpace,
         .setupSpaceGreenhouse: .setupSpace,
         .setupPlantsAdd: .setupPlants,
         .setupPlantsCatalogue: .setupPlantsAdd,
-        .setupContainer: .setupPlants,
+        .setupPlantsStart: .setupPlants,
+        .setupContainer: .setupPlantsStart,
         .setupSpaces: .setupContainer,
         .setupTime: .setupSpaces,
         .setupReview: .setupTime

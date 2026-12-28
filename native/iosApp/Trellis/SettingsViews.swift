@@ -24,7 +24,11 @@ struct SettingsView: View {
                         session.open(.settingsNotifications)
                     }
                     WrittenLink(title: JournalCopy.thisGarden, theme: session.theme) {
-                        session.settingsPane = "garden"
+                        if !session.garden.askedMoreContainers && session.currentSpace.extraContainers.isEmpty {
+                            session.open(.gardenMoreContainers)
+                        } else {
+                            session.open(.garden)
+                        }
                     }
                     WrittenLink(title: JournalCopy.deleteAccount, theme: session.theme) {
                         session.settingsPane = "delete"

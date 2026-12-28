@@ -21,10 +21,9 @@ struct ContainerView: View {
                         CircledButton(
                             title: shape.title,
                             theme: session.theme,
-                            selected: session.currentSpace.container.shape == shape
+                            selected: session.editingPot.shape == shape
                         ) {
-                            session.garden.spaces[session.garden.currentSpaceIndex].container.shape = shape
-                            session.persistGarden()
+                            session.setPot { $0.shape = shape }
                         }
                     }
                 }
@@ -34,11 +33,9 @@ struct ContainerView: View {
                             CircledButton(
                                 title: material.title,
                                 theme: session.theme,
-                                selected: session.currentSpace.container.material == material
+                                selected: session.editingPot.material == material
                             ) {
-                                session.garden.spaces[session.garden.currentSpaceIndex]
-                                    .container.material = material
-                                session.persistGarden()
+                                session.setPot { $0.material = material }
                             }
                         }
                     }
@@ -49,10 +46,9 @@ struct ContainerView: View {
                             CircledButton(
                                 title: place.title,
                                 theme: session.theme,
-                                selected: session.currentSpace.container.place == place
+                                selected: session.editingPot.place == place
                             ) {
-                                session.garden.spaces[session.garden.currentSpaceIndex].container.place = place
-                                session.persistGarden()
+                                session.setPot { $0.place = place }
                             }
                         }
                     }
@@ -61,7 +57,7 @@ struct ContainerView: View {
                 palletNote
                 SetupFooter(
                     theme: session.theme,
-                    nextEnabled: session.currentSpace.container.isReady,
+                    nextEnabled: session.editingPot.isReady,
                     onBack: session.goBack,
                     onNext: session.goNext
                 )
@@ -71,23 +67,23 @@ struct ContainerView: View {
 
     @ViewBuilder
     private var measurements: some View {
-        if session.currentSpace.container.measurementsShown {
+        if session.editingPot.measurementsShown {
             measureRow(JournalCopy.width, value: widthBinding)
             measureRow(JournalCopy.height, value: heightBinding)
         } else {
             WrittenLink(title: JournalCopy.addMeasurements, theme: session.theme) {
-                let index = session.garden.currentSpaceIndex
-                session.garden.spaces[index].container.measurementsShown = true
-                session.garden.spaces[index].container.widthCm = LengthFormat.defaultWidthCm
-                session.garden.spaces[index].container.heightCm = LengthFormat.defaultHeightCm
-                session.persistGarden()
+                session.setPot { pot in
+                    pot.measurementsShown = true
+                    pot.widthCm = LengthFormat.defaultWidthCm
+                    pot.heightCm = LengthFormat.defaultHeightCm
+                }
             }
         }
     }
 
     @ViewBuilder
     private var palletNote: some View {
-        if session.currentSpace.container.place == .palletBed {
+        if session.editingPot.place == .palletBed {
             Button(action: { palletOpen.toggle() }, label: {
                 Text("¹  \(palletOpen ? JournalCopy.palletFootnote : JournalCopy.palletBed)")
                     .font(JournalFont.hand(JournalMeasure.handwrittenSmall))
@@ -100,31 +96,22 @@ struct ContainerView: View {
 
     private var nameBinding: Binding<String> {
         Binding(
-            get: { session.currentSpace.container.name },
-            set: {
-                session.garden.spaces[session.garden.currentSpaceIndex].container.name = $0
-                session.persistGarden()
-            }
+            get: { session.editingPot.name },
+            set: { session.setPot { pot in pot.name = $0 } }
         )
     }
 
     private var widthBinding: Binding<Int> {
         Binding(
-            get: { session.currentSpace.container.widthCm ?? LengthFormat.defaultWidthCm },
-            set: {
-                session.garden.spaces[session.garden.currentSpaceIndex].container.widthCm = $0
-                session.persistGarden()
-            }
+            get: { session.editingPot.widthCm ?? LengthFormat.defaultWidthCm },
+            set: { value in session.setPot { pot in pot.widthCm = value } }
         )
     }
 
     private var heightBinding: Binding<Int> {
         Binding(
-            get: { session.currentSpace.container.heightCm ?? LengthFormat.defaultHeightCm },
-            set: {
-                session.garden.spaces[session.garden.currentSpaceIndex].container.heightCm = $0
-                session.persistGarden()
-            }
+            get: { session.editingPot.heightCm ?? LengthFormat.defaultHeightCm },
+            set: { value in session.setPot { pot in pot.heightCm = value } }
         )
     }
 

@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import app.trellis.SetupDraft
 import app.trellis.android.R
 import app.trellis.android.garden.PhoneBook
 import app.trellis.android.journal.BodySize
@@ -28,6 +29,8 @@ import app.trellis.android.journal.StickyNote
 import app.trellis.android.journal.TitleSize
 import app.trellis.android.journal.UnderlinedLink
 import app.trellis.android.journal.journalColors
+import app.trellis.canAddPlant
+import app.trellis.canAddSpace
 
 private const val AGREE_PHRASE = "I agree"
 
@@ -35,18 +38,31 @@ private const val AGREE_PHRASE = "I agree"
 fun GardenBookScreen(
     book: PhoneBook,
     onRemovePlant: (String) -> Unit,
+    onAddPlant: () -> Unit,
+    onAddContainer: () -> Unit,
+    onAddSpace: () -> Unit,
     onDeleteGarden: () -> Unit,
     onBack: () -> Unit,
 ) {
     var pendingPlant by remember { mutableStateOf<String?>(null) }
     var pendingGarden by remember { mutableStateOf(false) }
+    val drafts = book.extraSetups + book.setup
     JournalScaffold {
         SetupHead(stringResource(R.string.garden_kicker))
         HandText(stringResource(R.string.this_garden), size = TitleSize)
         Spacer(Modifier.height(14.dp))
-        book.setup.plants.forEach { plant ->
-            UnderlinedLink(plant.name) { pendingPlant = plant.name }
-            Spacer(Modifier.height(10.dp))
+        drafts.forEach { draft -> GardenSpaceLines(draft, onRemovePlant = { pendingPlant = it }) }
+        Spacer(Modifier.height(12.dp))
+        UnderlinedLink(stringResource(R.string.add_a_plant), onClick = onAddPlant)
+        Spacer(Modifier.height(8.dp))
+        UnderlinedLink(stringResource(R.string.add_a_container), onClick = onAddContainer)
+        Spacer(Modifier.height(8.dp))
+        UnderlinedLink(stringResource(R.string.add_a_space), onClick = onAddSpace)
+        if (!canAddPlant(drafts)) {
+            HandText(stringResource(R.string.plant_limit), color = journalColors().mute)
+        }
+        if (!canAddSpace(drafts)) {
+            HandText(stringResource(R.string.one_space_only), color = journalColors().mute)
         }
         Spacer(Modifier.height(12.dp))
         UnderlinedLink(stringResource(R.string.delete_garden)) { pendingGarden = true }
@@ -76,6 +92,31 @@ fun GardenBookScreen(
             )
         }
     }
+}
+
+@Composable
+private fun GardenSpaceLines(
+    draft: SetupDraft,
+    onRemovePlant: (String) -> Unit,
+) {
+    HandText(spaceLine(draft))
+    draft.containers().forEachIndexed { index, _ ->
+        HandText(containerLineAt(draft, index), color = journalColors().mute)
+        draft.plants.filter { it.containerIndex == index }.forEach { plant ->
+            UnderlinedLink(plant.name) { onRemovePlant(plant.name) }
+            Spacer(Modifier.height(6.dp))
+        }
+    }
+    Spacer(Modifier.height(10.dp))
+}
+
+@Composable
+private fun containerLineAt(
+    draft: SetupDraft,
+    index: Int,
+): String {
+    val container = draft.containers().getOrNull(index) ?: return ""
+    return containerLine(draft.copy(container = container))
 }
 
 @Composable

@@ -32,6 +32,14 @@ flowchart LR
     account_setup["No garden on this account: set one up<br/>✗ unproven"]:::unproven
     restore["Your garden comes back on a new phone<br/>✗ unproven"]:::unproven
     kept_note["Your account already had a garden: a note says your new answers were set aside<br/>✗ unproven"]:::unproven
+    native_setup_start["Native journal: is this garden already growing?<br/>✓ SetupDraftTest.kt<br/>✓ RouteTest.kt"]
+    native_setup_describe["Native journal: describe a garden already underway, by text or speech<br/>✗ unproven"]:::unproven
+    native_setup_seeds["Native journal: seeds or young plants<br/>✓ SetupDraftTest.kt"]
+    native_setup_time["Native journal: time stays unanswered until chosen<br/>✓ SetupDraftTest.kt<br/>✓ SetupTruthTests.swift"]
+    native_setup_place["Native journal: a place must match a real lookup hit<br/>✓ SetupDraftTest.kt<br/>✓ SetupTruthTests.swift"]
+    native_setup_save["Native journal: today opens only after the local garden is saved<br/>✓ SetupDraftTest.kt"]
+    native_mint["Native journal: unanswered mint facts stay null<br/>✓ SetupDraftTest.kt<br/>✓ SetupTruthTests.swift"]
+    native_garden_book["Native journal: this garden lists spaces, containers, and plants, and can add them under the free limits<br/>✗ unproven"]:::unproven
   end
 
   open -->|first time on this phone| setup_place
@@ -64,6 +72,18 @@ flowchart LR
   sign_in -->|sign in on a new phone| restore
   google_sign_in -->|sign in on a new phone| restore
   restore --> RootStack_Tabs
+  sign_in -->|signed in with no saved garden| native_setup_start
+  native_setup_start -->|already growing| native_setup_describe
+  native_setup_start -->|a new garden| setup_space
+  native_setup_describe -->|Next| setup_space
+  setup_plants -->|Next| native_setup_seeds
+  native_setup_seeds -->|Next| setup_planters
+  setup_time -->|Next, after a chosen time| native_setup_time
+  native_setup_time -->|Yes| native_setup_save
+  native_setup_save -->|local garden saved| RootStack_Tabs
+  native_setup_place -->|matched place| native_setup_start
+  native_mint --> native_setup_save
+  RootStack_Tabs -->|This garden| native_garden_book
 
   RootStack_Tabs["The four tabs<br/>✗ unproven"]:::unproven
   RootStack_Tabs -->|Tasks| Tab_Tasks
