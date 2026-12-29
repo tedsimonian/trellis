@@ -9,7 +9,9 @@ import { pushReceipts } from './functions/push-receipts.js';
 import { hourlySchedulesRunIn } from './schedules.js';
 
 function engineFunctionsFor(source?: NodeJS.ProcessEnv) {
-  const hourly = hourlySchedulesRunIn(source) ? [dailyPass, dailyDigest, pullSensorDays, journalPages] : [];
+  const hourly = hourlySchedulesRunIn(source)
+    ? [dailyPass, dailyDigest, pullSensorDays, journalPages]
+    : [];
   return [...hourly, forecastChanged, pushReceipts];
 }
 
