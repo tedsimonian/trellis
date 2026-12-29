@@ -192,6 +192,7 @@ class PostHogClient(
     private val key: String,
     private val host: String,
     private val http: HttpCall,
+    private val appVersion: String,
 ) {
     fun capture(body: String): HttpResponse? =
         http.send(
@@ -204,7 +205,29 @@ class PostHogClient(
             ),
         )
 
-    fun captureBody(eventJson: String): String = """{"api_key":${jsonString(key)},"batch":[$eventJson]}"""
+    /**
+     * Wraps one event for PostHog and writes the installed app version onto that event.
+     */
+    fun captureBody(eventJson: String): String =
+        """{"api_key":${jsonString(key)},"batch":[${eventWithAppVersion(eventJson, appVersion)}]}"""
+}
+
+internal const val APP_VERSION_PROPERTY = "\$app_version"
+
+/**
+ * Writes the installed app version onto a PostHog event. Leaves the event unchanged when the
+ * version is blank or the text is not a JSON object.
+ */
+internal fun eventWithAppVersion(
+    eventJson: String,
+    appVersion: String,
+): String {
+    if (appVersion.isEmpty()) return eventJson
+    val event = parseJson(eventJson)?.asObject()?.toMutableMap() ?: return eventJson
+    val properties = event.objectField("properties")?.toMutableMap() ?: linkedMapOf()
+    properties[APP_VERSION_PROPERTY] = jsonStringValue(appVersion)
+    event["properties"] = jsonObject(properties)
+    return encodeJson(jsonObject(event))
 }
 
 class ApiClient(
@@ -275,6 +298,7 @@ class ApiClient(
 class LiveServices(
     val env: PartialPublicEnv,
     private val http: HttpCall,
+    private val appVersion: String = "",
 ) {
     fun supabase(): SupabaseClient? {
         val url = env.supabaseUrl ?: return null
@@ -297,7 +321,7 @@ class LiveServices(
     fun posthog(): PostHogClient? {
         val key = env.posthogKey ?: return null
         val host = env.posthogHost ?: return null
-        return PostHogClient(key, host.trimEnd('/'), http)
+        return PostHogClient(key, host.trimEnd('/'), http, appVersion)
     }
 
     fun api(): ApiClient? {

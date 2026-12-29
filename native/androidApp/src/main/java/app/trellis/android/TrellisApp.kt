@@ -486,6 +486,7 @@ fun TrellisApp(services: LiveServices) {
 
                     else -> {
                         SettingsScreen(
+                            appVersion = BuildConfig.VERSION_NAME,
                             onThemes = { store.go(Destination.SettingsThemes) },
                             onUnits = { store.go(Destination.SettingsUnits) },
                             onNotifications = { store.go(Destination.SettingsNotifications) },
