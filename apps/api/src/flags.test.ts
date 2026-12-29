@@ -1,56 +1,14 @@
 import assert from 'node:assert/strict';
-import type { IncomingMessage } from 'node:http';
-import { buffer } from 'node:stream/consumers';
 import { test } from 'node:test';
-import { gunzipSync } from 'node:zlib';
 
 import { createProductAnalytics } from './analytics.js';
 import type { PostHogEnv } from './env.js';
 import { createFlagService, subjectFrom } from './flags.js';
-import { withLocalServer } from './local-server.js';
 import { createMemoryStore } from './memory-store.js';
+import { STAND_IN_FLAG, sentToPostHog } from './posthog-stand-in.js';
 import type { GardenSnapshot } from './store.js';
 
 const AUTH_USER = '018fadd0-0000-7000-8000-000000000001';
-const FLAG = 'any-flag';
-const ONE_FLAG_ON = {
-  flags: {
-    [FLAG]: {
-      key: FLAG,
-      enabled: true,
-      variant: null,
-      reason: { code: 'condition_match', condition_index: 0, description: '' },
-      metadata: { id: 1, version: 1, payload: null },
-    },
-  },
-  errorsWhileComputingFlags: false,
-};
-
-interface Sent {
-  readonly path: string;
-  readonly body: string;
-}
-
-async function bodyOf(request: IncomingMessage): Promise<string> {
-  const body = await buffer(request);
-  const isZipped = request.headers['content-encoding'] === 'gzip';
-  return (isZipped ? gunzipSync(body) : body).toString('utf8');
-}
-
-async function sentToPostHog(use: (posthog: PostHogEnv) => Promise<unknown>): Promise<Sent[]> {
-  const sent: Sent[] = [];
-  await withLocalServer(
-    (request, response) => {
-      void bodyOf(request).then((body) => {
-        sent.push({ path: String(request.url), body });
-        response.setHeader('content-type', 'application/json');
-        response.end(JSON.stringify(ONE_FLAG_ON));
-      });
-    },
-    (host) => use({ host, projectKey: 'phc_test', personalKey: null }),
-  );
-  return sent;
-}
 
 async function gardenInVancouver(): Promise<GardenSnapshot> {
   const garden = await createMemoryStore().readGarden('anyone');
@@ -69,7 +27,7 @@ async function gardenInVancouver(): Promise<GardenSnapshot> {
 
 async function readOneFlag(posthog: PostHogEnv): Promise<void> {
   const subject = subjectFrom(AUTH_USER, await gardenInVancouver());
-  await createFlagService(posthog).readFlag(subject, FLAG);
+  await createFlagService(posthog).readFlag(subject, STAND_IN_FLAG);
 }
 
 await test('a flag read tells PostHog the country and region and nothing closer', async () => {

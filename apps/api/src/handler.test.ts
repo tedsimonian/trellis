@@ -2,10 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { WriteRefusedByDatabase } from './failure.js';
-import { handleApi } from './handler.js';
-import { withLocalServer } from './local-server.js';
 import { createMemoryDependencies } from './memory-dependencies.js';
 import { createMemoryStore } from './memory-store.js';
+import { withSignedInApi } from './signed-in-api.js';
 
 interface Outcome {
   readonly status: number;
@@ -25,22 +24,14 @@ async function saveTimeWhen(storeFails: Error, body: string): Promise<Outcome> {
       },
     },
   };
-  return withLocalServer(
-    (_request, response) => response.end('{"id":"77777777-7777-4777-8777-777777777777"}'),
-    (auth) =>
-      withLocalServer(
-        (request, response) =>
-          void handleApi({ ...deps, env: { ...deps.env, SUPABASE_URL: auth } }, request, response),
-        async (api) => {
-          const answer = await fetch(`${api}/garden/time`, {
-            method: 'POST',
-            headers: { authorization: 'Bearer any' },
-            body,
-          });
-          return { status: answer.status, body: await answer.text(), reported };
-        },
-      ),
-  );
+  return withSignedInApi(deps, async (api) => {
+    const answer = await fetch(`${api}/garden/time`, {
+      method: 'POST',
+      headers: { authorization: 'Bearer any' },
+      body,
+    });
+    return { status: answer.status, body: await answer.text(), reported };
+  });
 }
 
 await test('a store that breaks is reported and the phone is not told why', async () => {

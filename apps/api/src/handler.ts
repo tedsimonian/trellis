@@ -10,6 +10,7 @@ import { answerJson } from './http.js';
 import { searchPlaces } from './places.js';
 import { matchesPrefix } from './routes.js';
 import { handleSignedIn } from './signed-routes.js';
+import { respectUsageChoice } from './usage-choice.js';
 
 export type { ApiDependencies } from './dependencies.js';
 
@@ -111,7 +112,7 @@ export async function handleApi(
   response: ServerResponse,
 ): Promise<void> {
   try {
-    await dispatch(deps, request, response);
+    await dispatch(respectUsageChoice(deps, request), request, response);
   } catch (error) {
     if (phoneHungUp(request)) return;
     const failure = failureAnswer(error);
