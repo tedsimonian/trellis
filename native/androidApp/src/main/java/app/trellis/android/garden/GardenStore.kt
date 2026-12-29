@@ -25,9 +25,10 @@ import app.trellis.TASK_STATUS_CANCELLED
 import app.trellis.TASK_STATUS_COMPLETED
 import app.trellis.TaskStatusChange
 import app.trellis.answerRecordJson
-import app.trellis.clerkAccessToken
 import app.trellis.destinationAllowed
+import app.trellis.isLocalSession
 import app.trellis.openingDestination
+import app.trellis.sessionAccessToken
 import app.trellis.sessionStateFrom
 import app.trellis.withoutSampleCoaching
 import java.time.Instant
@@ -46,7 +47,7 @@ class GardenStore(
     var book by mutableStateOf(disk.read().withoutSampleCoaching())
         private set
 
-    var sessionState by mutableStateOf(sessionStateFrom(sessions))
+    var sessionState by mutableStateOf(sessionStateFrom(dropLeftoverLocalSession(sessions)))
         private set
 
     var destination by mutableStateOf(openingDestination(sessionState, book.setup, book.gardenSaved))
@@ -199,7 +200,7 @@ class GardenStore(
     }
 
     fun deleteAccount() {
-        val token = clerkAccessToken((sessionState as? SessionState.SignedIn)?.session)
+        val token = sessionAccessToken((sessionState as? SessionState.SignedIn)?.session)
         if (token != null) {
             services.api()?.deleteAccount(token)
         }
@@ -239,11 +240,10 @@ class GardenStore(
 
     /**
      * Asks the product API for this person's rebuild garden. The phone still reads the old public
-     * garden rows for tasks and writes, so this call proves the Clerk token reaches the API without
-     * sending it to Supabase.
+     * garden rows for tasks and writes, so this call proves the Supabase session reaches the API.
      */
     fun askProductGarden() {
-        val token = clerkAccessToken((sessionState as? SessionState.SignedIn)?.session) ?: return
+        val token = sessionAccessToken((sessionState as? SessionState.SignedIn)?.session) ?: return
         services.api()?.readGarden(token)
     }
 
@@ -409,7 +409,19 @@ class GardenStore(
         }
     }
 
-    private fun liveAccount(): GardenAccount? = null
+    private fun liveAccount(): GardenAccount? {
+        val session = (sessionState as? SessionState.SignedIn)?.session ?: return null
+        if (isLocalSession(session)) return null
+        return services.gardenAccount(session)
+    }
+}
+
+/**
+ * Drops a leftover phone-only session so a later read is signed out.
+ */
+private fun dropLeftoverLocalSession(sessions: SessionStore): SessionStore {
+    if (isLocalSession(sessions.read())) sessions.clear()
+    return sessions
 }
 
 private val PHOTO_TILTS = listOf(-7f, 4f, -3f, 6f)

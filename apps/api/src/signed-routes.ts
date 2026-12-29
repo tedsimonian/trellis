@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import { requireCaller } from './caller.js';
-import { deleteClerkUser } from './clerk.js';
+import { deleteAuthUser } from './session.js';
 import type { ApiDependencies } from './dependencies.js';
 import { readFlags, readOneFlag } from './flag-routes.js';
 import {
@@ -36,7 +36,7 @@ const SIGNED_ROUTES: Readonly<Record<string, (call: SignedCall) => Promise<void>
   [routeKey('GET', '/journal/today')]: readToday,
   [routeKey('DELETE', '/account')]: async (call) => {
     await call.deps.store.deletePerson(call.caller.personId);
-    await deleteClerkUser(call.deps.env, call.caller.clerkUserId);
+    await deleteAuthUser(call.deps.env, call.caller.authUserId);
     answerJson(call.response, 200, { deleted: true });
   },
 };

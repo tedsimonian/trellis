@@ -1,4 +1,3 @@
-import { clerkConnection, clerkStaffFromSession } from './clerk.mjs';
 import { dropSession, hashToken, newSessionToken, persistSession, readSession } from './persist.mjs';
 
 const COOKIE = 'trellis_admin_session';
@@ -8,11 +7,11 @@ const sessions = new Map();
  * Opens a staff session and returns the cookie token.
  *
  * @param staffId - Signed-in staff id
- * @param identity - Clerk staff identity, omitted for a sample staff account
+ * @param identity - Staff identity, omitted for a sample staff account
  * @returns Session token
  */
 export async function openSession(staffId, identity) {
-  const token = identity?.sessionId ? `clerk:${identity.sessionId}` : newSessionToken();
+  const token = newSessionToken();
   const record = { staffId, identity, openedAt: Date.now() };
   sessions.set(token, record);
   await persistSession({
@@ -33,22 +32,6 @@ export async function closeSession(token) {
   if (token === undefined) return;
   sessions.delete(token);
   await dropSession(hashToken(token));
-  if (token.startsWith('clerk:') && clerkConnection().live) {
-    await revokeClerkSession(token.slice('clerk:'.length));
-  }
-}
-
-async function revokeClerkSession(sessionId) {
-  try {
-    const { createClerkClient } = await import('@clerk/backend');
-    const clerk = createClerkClient({
-      secretKey: process.env.CLERK_SECRET_KEY,
-      publishableKey: process.env.CLERK_PUBLISHABLE_KEY,
-    });
-    await clerk.sessions.revokeSession(sessionId);
-  } catch {
-    return;
-  }
 }
 
 /**
@@ -63,12 +46,6 @@ export async function actorFromToken(token, sampleStaff) {
   const cached = sessions.get(token);
   if (cached?.identity !== undefined) return cached.identity;
   if (cached?.staffId !== undefined) return sampleStaff(cached.staffId);
-  if (token.startsWith('clerk:')) {
-    const identity = await clerkStaffFromSession(token.slice('clerk:'.length));
-    if (identity === undefined || identity.error) return undefined;
-    sessions.set(token, { staffId: identity.id, identity, openedAt: Date.now() });
-    return identity;
-  }
   const stored = await readSession(hashToken(token));
   if (stored === undefined) return undefined;
   const identity = stored.identity;

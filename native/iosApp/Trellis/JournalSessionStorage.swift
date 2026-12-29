@@ -14,7 +14,7 @@ extension JournalSession {
         pendingTasks = JournalBridge.withoutSampleCards(decode(tasksKey) ?? [])
         route = openingRoute
         Task {
-            await restoreClerkSession()
+            await restoreHeldSession()
             await refreshExpiredSession()
             await loadAccount()
             route = openingRoute

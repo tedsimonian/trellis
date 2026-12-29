@@ -120,10 +120,10 @@ class LiveServicesTest {
     }
 
     @Test
-    fun aClerkSessionReadsTheGardenFromTheProductApi() {
+    fun aSupabaseSessionReadsTheGardenFromTheProductApi() {
         val http = RecordingHttp(body = """{"spaces":[]}""")
         val env = PartialPublicEnv(apiUrl = "https://trellis-api.example.vercel.app")
-        val answer = LiveServices(env, http).api()!!.readGarden("clerk-session-jwt")
+        val answer = LiveServices(env, http).api()!!.readGarden("supabase-access")
         assertEquals("GET", http.requests.single().method)
         assertEquals(
             "/garden",
@@ -132,16 +132,16 @@ class LiveServicesTest {
                 .url
                 .substringAfter("example.vercel.app"),
         )
-        assertEquals("Bearer clerk-session-jwt", http.requests.single().headers["Authorization"])
+        assertEquals("Bearer supabase-access", http.requests.single().headers["Authorization"])
         assertEquals(200, answer!!.status)
         assertNull(LiveServices(env, http).api()!!.readGarden(null))
     }
 
     @Test
-    fun aClerkSessionDeletesTheAccountThroughTheProductApi() {
+    fun aSupabaseSessionDeletesTheAccountThroughTheProductApi() {
         val http = RecordingHttp()
         val env = PartialPublicEnv(apiUrl = "https://trellis-api.example.vercel.app")
-        LiveServices(env, http).api()!!.deleteAccount("clerk-session-jwt")
+        LiveServices(env, http).api()!!.deleteAccount("supabase-access")
         assertEquals("DELETE", http.requests.single().method)
         assertEquals(
             "/account",
@@ -150,7 +150,7 @@ class LiveServicesTest {
                 .url
                 .substringAfter("example.vercel.app"),
         )
-        assertEquals("Bearer clerk-session-jwt", http.requests.single().headers["Authorization"])
+        assertEquals("Bearer supabase-access", http.requests.single().headers["Authorization"])
     }
 }
 

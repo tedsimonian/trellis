@@ -151,11 +151,11 @@ enum JournalBridge {
     }
 
     static func isLocal(_ session: GardenerSession) -> Bool {
-        ClerkSessionKt.isLocalSession(session: session)
+        SessionKt.isLocalSession(session: session)
     }
 
-    static func isClerk(_ session: GardenerSession) -> Bool {
-        ClerkSessionKt.isClerkSession(session: session)
+    static func isSignedIn(_ session: GardenerSession) -> Bool {
+        SessionKt.isSignedInSession(session: session)
     }
 
     static func cropSlug(_ name: String) -> String {
