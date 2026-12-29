@@ -35,7 +35,15 @@ class AccountApi(
      */
     fun readToday(): TodayRead? = bodyOf(api.signedCall("GET", "/journal/today", accessToken))?.let(::todayReadFrom)
 
-    fun readAnsweredDays(): List<AnsweredDay>? = bodyOf(api.signedCall("GET", "/journal/days", accessToken))?.let(::answeredDaysFrom)
+    /**
+     * Reads one page of answered days, newest first.
+     *
+     * @param before asks for days older than this one, or null for the newest
+     */
+    fun readAnsweredDays(before: String?): List<AnsweredDay>? {
+        val path = if (before == null) "/journal/days" else "/journal/days?before=$before"
+        return bodyOf(api.signedCall("GET", path, accessToken))?.let(::answeredDaysFrom)
+    }
 
     /**
      * Sends one answer. The account keeps the first answer to a task, so a second send is safe.

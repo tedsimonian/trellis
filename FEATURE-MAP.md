@@ -42,7 +42,7 @@ flowchart LR
     setup_time["How much time, a number and a period, unanswered until chosen<br/>✓ writes.test.ts<br/>✓ SetupDraftTest.kt<br/>✓ SetupTruthTests.swift"]
     setup_review["Is this correct?<br/>✗ unproven"]:::unproven
     setup_loading["Loading: today opens once the garden is saved on the phone, and the account gets it as soon as there is signal<br/>✓ SetupDraftTest.kt<br/>✓ GardenSyncTest.kt"]
-    restore["The garden and its past days come back on a new phone<br/>✓ GardenSyncTest.kt<br/>✓ AccountBookTest.kt<br/>✓ SetupTruthTests.swift"]
+    restore["The garden and its past days, with each reason and note, come back on a new phone<br/>✓ GardenSyncTest.kt<br/>✓ AccountBookTest.kt<br/>✓ SetupTruthTests.swift"]
     account_unread["The account could not be read: Try again, before any setup question<br/>✓ GardenSyncTest.kt"]
     two_gardens["The phone and the account hold different gardens: choose one, then confirm<br/>✓ GardenSyncTest.kt"]
   end
@@ -98,7 +98,7 @@ flowchart LR
     next_task["The next task replaces the one just answered<br/>✓ JournalTaskTest.kt"]
     photos["A photo taped to the task<br/>✗ unproven"]:::unproven
     offline["Offline: mark tasks already generated, and garden changes and marks are sent when signal returns<br/>✓ OfflineQueueTest.kt<br/>✓ JournalTaskTest.kt<br/>✓ GardenSyncTest.kt"]
-    diary["Diary: every past day<br/>✗ unproven"]:::unproven
+    diary["Diary: every past day, older ones read from the account as it opens<br/>✓ AccountJournalTest.kt"]
     past["A past page, which can be changed<br/>✗ unproven"]:::unproven
     past_change["Changing a past page warns that later tasks may be redone<br/>✗ unproven"]:::unproven
   end
@@ -181,7 +181,8 @@ flowchart LR
   setup_location_typed -->|place lookup| api_get_places
   setup_loading -->|the finished garden| api_post_garden
   restore -->|the garden| api_get_garden
-  restore -->|past days| api_get_journal_days
+  restore -->|newest past days| api_get_journal_days
+  diary -->|older past days| api_get_journal_days
   garden -->|a container added| api_post_garden_containers
   garden -->|a plant added| api_post_garden_plantings
   garden -->|a plant removed| api_delete_garden_planting

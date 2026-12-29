@@ -29,6 +29,34 @@ import Testing
     #expect(session.offlineQueue.pending().map(\.reason) == ["It rained"])
 }
 
+@MainActor
+@Test func aGardenWithNoOwnerIsNotGivenToWhoeverSignsIn() {
+    let session = JournalSession.live()
+    session.clearGarden()
+    session.offlineQueue.restore(stored: [])
+    session.ledger = GardenLedgerKt.emptyGardenLedger(ownerId: nil)
+    session.garden.setupComplete = true
+    session.offlineQueue.enqueue(mark: waitingAnswer())
+
+    session.openBook(of: UUID().uuidString)
+    #expect(!session.garden.setupComplete)
+    #expect(session.offlineQueue.pending().isEmpty)
+}
+
+@MainActor
+@Test func aGardenWithNoOwnerStaysWithTheAccountThePhoneHeld() {
+    let session = JournalSession.live()
+    session.clearGarden()
+    session.ledger = GardenLedgerKt.emptyGardenLedger(ownerId: nil)
+    session.garden.setupComplete = true
+    let held = UUID().uuidString
+
+    session.claimUnownedBook(for: held)
+    session.openBook(of: held)
+    #expect(session.garden.setupComplete)
+    #expect(session.ledger.ownerId == held)
+}
+
 private func waitingAnswer() -> OfflineMark {
     OfflineMark(
         taskKey: UUID().uuidString,

@@ -576,6 +576,7 @@ fun TrellisApp(
             }
 
             Destination.Diary -> {
+                LaunchedEffect(Unit) { store.loadOlderDays() }
                 DiaryScreen(
                     pages = book.diary,
                     onOpen = { date -> store.go(Destination.Past(date)) },
