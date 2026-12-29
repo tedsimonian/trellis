@@ -46,7 +46,9 @@ extension JournalSession {
 
     func refreshWeather() async {
         guard let place = garden.place else { return }
+        let ownerId = ledger.ownerId
         let reading = await weatherService.reading(for: place, day: gardenDayKey)
+        guard ledger.ownerId == ownerId, garden.place == place else { return }
         weather = reading
         persist()
     }

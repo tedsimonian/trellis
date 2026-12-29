@@ -24,7 +24,7 @@ private func session(of userId: String) -> GardenerSession {
 struct OldPhotoTests {
     private let folder = PhotoFolder(url: URL.temporaryDirectory.appending(path: UUID().uuidString))
 
-    init() throws {
+    private func storeAnOldPhoto() throws {
         let store = UserDefaults.standard
         for key in store.dictionaryRepresentation().keys where key.hasPrefix("journal.") {
             store.removeObject(forKey: key)
@@ -38,6 +38,7 @@ struct OldPhotoTests {
     }
 
     @Test func anOldPhotoGoesToTheAccountThePhoneAlreadyHeld() throws {
+        try storeAnOldPhoto()
         let phone = try openedPhone(heldBy: "first")
         let photo = try #require(phone.photos.first)
         #expect(photo.state == .waiting)
@@ -46,6 +47,7 @@ struct OldPhotoTests {
     }
 
     @Test func anOldPhotoWithNoAccountIsNeverSentToSomeoneWhoSignsInLater() throws {
+        try storeAnOldPhoto()
         let signedOut = try openedPhone(heldBy: nil)
         #expect(signedOut.photos.map(\.state) == [.onlyOnThisPhone])
         let later = try openedPhone(heldBy: "later")

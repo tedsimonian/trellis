@@ -16,7 +16,7 @@ class AccountJournalTest {
 
     @Test
     fun aDayWithNoPageIsNotAnUnreachableOne() {
-        assertEquals(TodayRead(weather = null, tasks = emptyList()), todayReadFrom("""{"page":null}"""))
+        assertEquals(TodayRead(weather = null, tasks = emptyList(), pageWritten = false), todayReadFrom("""{"page":null}"""))
         assertNull(todayReadFrom("<html>"))
         assertNull(todayReadFrom("{}"))
     }

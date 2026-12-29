@@ -136,18 +136,18 @@ function testDeps(): ApiDependencies {
   };
 }
 
-function unusedStore(): ApiDependencies['store'] {
-  return new Proxy({} as ApiDependencies['store'], {
-    get() {
-      throw new Error('The public catalogue must not read the garden store.');
-    },
-  });
-}
-
 function unusedPhotos(): ApiDependencies['photos'] {
   return new Proxy({} as ApiDependencies['photos'], {
     get() {
       throw new Error('The public catalogue must not read photos.');
+    },
+  });
+}
+
+function unusedStore(): ApiDependencies['store'] {
+  return new Proxy({} as ApiDependencies['store'], {
+    get() {
+      throw new Error('The public catalogue must not read the garden store.');
     },
   });
 }

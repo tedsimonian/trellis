@@ -75,8 +75,7 @@ export async function handleSignedIn(
 }
 
 async function dispatchSigned(call: SignedCall, pathname: string): Promise<void> {
-  const method = call.request.method ?? 'GET';
-  const route = routeForOneItem(method, pathname) ?? SIGNED_ROUTES[routeKey(method, pathname)];
+  const route = routeFor(call.request.method ?? 'GET', pathname);
   if (route === undefined) {
     answerJson(call.response, 404, { error: 'No such route.' });
     return;
@@ -84,10 +83,14 @@ async function dispatchSigned(call: SignedCall, pathname: string): Promise<void>
   await route(call);
 }
 
+function routeFor(method: string, pathname: string): SignedRoute | undefined {
+  if (matchesPrefix(pathname, PHOTOS_PATH)) return (call) => handlePhotos(call, pathname);
+  return routeForOneItem(method, pathname) ?? SIGNED_ROUTES[routeKey(method, pathname)];
+}
+
 function routeForOneItem(method: string, pathname: string): SignedRoute | undefined {
   const flagKey = flagKeyIn(method, pathname);
   if (flagKey !== null) return (call) => readOneFlag(call, flagKey);
-  if (matchesPrefix(pathname, PHOTOS_PATH)) return (call) => handlePhotos(call, pathname);
   const plantingId = plantingIdIn(method, pathname);
   if (plantingId !== null) return (call) => removePlanting(call, plantingId);
   return undefined;
