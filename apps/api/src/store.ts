@@ -58,7 +58,6 @@ export interface AnsweredDay {
   readonly weather_word: string | null;
   readonly temperature_c: number | null;
   readonly answers: readonly unknown[];
-  readonly notes: readonly unknown[];
 }
 
 export interface AnsweredDaysRead {
