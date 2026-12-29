@@ -199,18 +199,22 @@ fun SpacesScreen(
             Spacer(Modifier.height(10.dp))
         }
         CircledButton(stringResource(R.string.add_a_space), onClick = onAddSpace)
+        if (drafts.size >= app.trellis.FREE_SPACE_LIMIT) {
+            HandText(stringResource(R.string.one_space_only), color = journalColors().mute)
+        }
     }
 }
 
 @Composable
 fun TimeScreen(
-    amount: Int,
+    amount: Int?,
     choice: TimeChoice,
     onAmount: (Int) -> Unit,
     onChoice: (TimeChoice) -> Unit,
     onBack: () -> Unit,
     onNext: () -> Unit,
 ) {
+    val shown = amount
     JournalScaffold(
         bottom = {
             SetupNav(onBack, onNext)
@@ -225,12 +229,12 @@ fun TimeScreen(
             Spacer(Modifier.height(24.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                 HandText("–", size = TitleSize)
-                HandText(amount.toString(), size = TitleSize)
+                HandText(shown?.toString() ?: "–", size = TitleSize)
                 HandText("+", size = TitleSize)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                CircledButton("–") { onAmount((amount - 1).coerceAtLeast(1)) }
-                CircledButton("+") { onAmount(amount + 1) }
+                CircledButton("–") { onAmount(((shown ?: 1) - 1).coerceAtLeast(1)) }
+                CircledButton("+") { onAmount((shown ?: 0) + 1) }
             }
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -268,7 +272,9 @@ fun ReviewScreen(
             HandText(draft.plants.joinToString(", ") { it.name })
             HandText(containerLine(draft))
         }
-        HandText("${book.setup.timeAmount ?: 15} ${periodLabel(book.timeChoice)}")
+        book.setup.timeAmount?.let { amount ->
+            HandText("$amount ${periodLabel(book.timeChoice)}")
+        }
     }
 }
 

@@ -7,13 +7,13 @@ import app.trellis.ANSWER_DECLINED
 import app.trellis.ANSWER_DONE
 import app.trellis.DayForecast
 import app.trellis.Destination
+import app.trellis.DraftContainer
 import app.trellis.DraftPlant
 import app.trellis.GardenAccount
 import app.trellis.GardenPlace
 import app.trellis.GardenerSession
 import app.trellis.JournalTheme
 import app.trellis.JournalUnits
-import app.trellis.LOCATION_SOURCE_GPS
 import app.trellis.LiveServices
 import app.trellis.OfflineMark
 import app.trellis.OfflineQueue
@@ -25,8 +25,12 @@ import app.trellis.TASK_STATUS_CANCELLED
 import app.trellis.TASK_STATUS_COMPLETED
 import app.trellis.TaskStatusChange
 import app.trellis.answerRecordJson
+import app.trellis.canAddPlant
+import app.trellis.canAddSpace
 import app.trellis.destinationAllowed
+import app.trellis.gpsPlaceFromMatch
 import app.trellis.isLocalSession
+import app.trellis.matchingPlaceForCity
 import app.trellis.mustSendAgain
 import app.trellis.openingDestination
 import app.trellis.sessionAccessToken
@@ -35,8 +39,6 @@ import app.trellis.withoutSampleCoaching
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-
-private const val PLANT_LIMIT = 10
 
 class GardenStore(
     private val disk: GardenDisk,
@@ -103,21 +105,10 @@ class GardenStore(
         latitude: Double,
         longitude: Double,
         city: String?,
-        region: String?,
-        country: String?,
     ): GardenPlace? {
-        val timezone = places.timezoneAt(latitude, longitude) ?: return null
         val name = city?.ifBlank { null } ?: return null
-        val label = if (region.isNullOrBlank()) name else "$name, $region"
-        return GardenPlace(
-            label = label,
-            latitude = latitude,
-            longitude = longitude,
-            timezone = timezone,
-            country = country ?: "",
-            admin1 = region,
-            source = LOCATION_SOURCE_GPS,
-        )
+        val match = matchingPlaceForCity(name, searchPlaces(name)) ?: return null
+        return gpsPlaceFromMatch(match, latitude, longitude)
     }
 
     fun write(next: PhoneBook) {
@@ -161,19 +152,22 @@ class GardenStore(
     }
 
     fun togglePlant(name: String) {
+        val drafts = book.extraSetups + book.setup
         updateSetup { draft ->
             val plants = draft.plants.toMutableList()
             val index = plants.indexOfFirst { it.name == name }
             if (index >= 0) {
                 plants.removeAt(index)
-            } else if (plants.size < PLANT_LIMIT) {
-                plants += DraftPlant(cropSlug(name), name)
+            } else if (canAddPlant(drafts)) {
+                plants += DraftPlant(cropSlug(name), name, startMethod = draft.startMethod)
             }
             draft.copy(plants = plants)
         }
     }
 
     fun startAnotherSpace() {
+        val drafts = book.extraSetups + book.setup
+        if (!canAddSpace(drafts)) return
         update {
             it.copy(
                 extraSetups = it.extraSetups + it.setup,
@@ -181,9 +175,18 @@ class GardenStore(
                     SetupDraft(
                         location = it.setup.location,
                         usedTypedLocation = it.setup.usedTypedLocation,
+                        alreadyGrowing = it.setup.alreadyGrowing,
+                        existingDescription = it.setup.existingDescription,
                     ),
                 measurementsOpen = false,
             )
+        }
+    }
+
+    fun addContainer(container: DraftContainer) {
+        if (container.shape == null || container.material == null || container.place == null) return
+        updateSetup { draft ->
+            draft.copy(extraContainers = draft.extraContainers + container)
         }
     }
 
@@ -273,24 +276,32 @@ class GardenStore(
         update { it.copy(weather = weather, todayIso = day) }
     }
 
-    fun finishSetup(day: String) {
-        val drafts = book.extraSetups + book.setup
-        askProductGarden()
-        val account = liveAccount()
-        if (account != null) {
-            saveGardenOnce(account, drafts, day)
+    /**
+     * Writes the local garden. Today opens only when that write holds a complete garden. Account
+     * mint and signed garden reads wait.
+     */
+    fun finishSetup(day: String): Boolean {
+        if (!book.setup.copy(reviewAccepted = true).readyToSave()) {
+            destination = Destination.SetupReview
+            return false
         }
-        val pending = withoutSampleCoaching(account?.readReleasedTasks().orEmpty())
+        val pending = withoutSampleCoaching(book.pending)
         write(
             book.copy(
                 gardenSaved = true,
                 setup = book.setup.copy(reviewAccepted = true),
                 todayIso = day,
                 pending = pending,
+                addingFromBook = false,
             ),
         )
+        if (!disk.read().gardenSaved) {
+            destination = Destination.SetupReview
+            return false
+        }
         refreshWeather(day)
         destination = Destination.Today
+        return true
     }
 
     fun markDone(

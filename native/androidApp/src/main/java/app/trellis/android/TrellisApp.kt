@@ -2,6 +2,7 @@ package app.trellis.android
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Address
 import android.location.Geocoder
@@ -10,6 +11,7 @@ import android.location.LocationManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Build
+import android.speech.RecognizerIntent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -46,6 +48,7 @@ import app.trellis.android.garden.PhoneBook
 import app.trellis.android.garden.SignInOutcome
 import app.trellis.android.garden.SpaceKind
 import app.trellis.android.garden.WeatherKind
+import app.trellis.android.garden.emptyContainer
 import app.trellis.android.garden.greenhouseKindOf
 import app.trellis.android.garden.greenhouseLabel
 import app.trellis.android.garden.matchingCatalogue
@@ -63,17 +66,21 @@ import app.trellis.android.screens.CoverActions
 import app.trellis.android.screens.CoverForm
 import app.trellis.android.screens.CoverScreen
 import app.trellis.android.screens.DeleteAccountScreen
+import app.trellis.android.screens.DescribeGardenScreen
 import app.trellis.android.screens.DiaryScreen
 import app.trellis.android.screens.GardenBookScreen
+import app.trellis.android.screens.GardenStartScreen
 import app.trellis.android.screens.GreenhouseScreen
 import app.trellis.android.screens.LoadingScreen
 import app.trellis.android.screens.LocationAskScreen
 import app.trellis.android.screens.LocationTypedScreen
+import app.trellis.android.screens.MoreContainersScreen
 import app.trellis.android.screens.NotificationsScreen
 import app.trellis.android.screens.OutdoorsScreen
 import app.trellis.android.screens.PastScreen
 import app.trellis.android.screens.PlantsAddScreen
 import app.trellis.android.screens.PlantsScreen
+import app.trellis.android.screens.PlantsStartScreen
 import app.trellis.android.screens.ReviewScreen
 import app.trellis.android.screens.SettingsScreen
 import app.trellis.android.screens.ShortWaitScreen
@@ -84,6 +91,8 @@ import app.trellis.android.screens.TimeScreen
 import app.trellis.android.screens.TodayScreen
 import app.trellis.android.screens.UnitsScreen
 import app.trellis.android.screens.spaceKicker
+import app.trellis.canAddPlant
+import app.trellis.canAddSpace
 import app.trellis.pendingTaskNoticeHeadline
 import app.trellis.platformHttpCall
 import app.trellis.todayPageFrom
@@ -184,6 +193,7 @@ fun TrellisApp(
                     shortWait = false
                     if (place != null) {
                         store.choosePlace(place)
+                        store.go(Destination.SetupStart)
                     } else {
                         store.update { it.copy(setup = it.setup.copy(usedTypedLocation = true)) }
                         store.go(Destination.SetupLocationTyped)
@@ -197,8 +207,26 @@ fun TrellisApp(
             val taskId =
                 store.book.pending
                     .firstOrNull()
-                    ?.id ?: return@rememberLauncherForActivityResult
+                    ?.id
+                    .orEmpty()
             if (uri != null) store.addPhoto(uri.toString(), taskId)
+        }
+
+    val speechPicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val spoken =
+                result.data
+                    ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                    ?.firstOrNull()
+                    ?.trim()
+                    .orEmpty()
+            if (spoken.isNotEmpty()) {
+                val held =
+                    store.book.setup.existingDescription
+                        .orEmpty()
+                val next = if (held.isBlank()) spoken else "$held $spoken"
+                store.updateSetup { it.copy(existingDescription = next) }
+            }
         }
 
     val weather = weatherKindOf(store.book.weather?.word)
@@ -264,7 +292,7 @@ fun TrellisApp(
                     onBack = { },
                     onNext = {
                         if (book.setup.location != null) {
-                            store.go(Destination.SetupSpace)
+                            store.go(Destination.SetupStart)
                         } else {
                             store.update { it.copy(setup = it.setup.copy(usedTypedLocation = true)) }
                             store.go(Destination.SetupLocationTyped)
@@ -281,7 +309,39 @@ fun TrellisApp(
                     onTyped = { typedPlace = it },
                     onChoose = { place -> store.choosePlace(place) },
                     onBack = { store.go(Destination.SetupLocation) },
-                    onNext = { if (book.setup.location != null) store.go(Destination.SetupSpace) },
+                    onNext = { if (book.setup.location != null) store.go(Destination.SetupStart) },
+                )
+            }
+
+            Destination.SetupStart -> {
+                GardenStartScreen(
+                    alreadyGrowing = book.setup.alreadyGrowing,
+                    onChoose = { growing -> store.updateSetup { it.copy(alreadyGrowing = growing) } },
+                    onBack = {
+                        store.go(if (book.locationDenied) Destination.SetupLocationTyped else Destination.SetupLocation)
+                    },
+                    onNext = {
+                        when (book.setup.alreadyGrowing) {
+                            true -> store.go(Destination.SetupDescribe)
+                            false -> store.go(Destination.SetupSpace)
+                            null -> Unit
+                        }
+                    },
+                )
+            }
+
+            Destination.SetupDescribe -> {
+                DescribeGardenScreen(
+                    description = book.setup.existingDescription.orEmpty(),
+                    onDescription = { text -> store.updateSetup { it.copy(existingDescription = text) } },
+                    onSpeak = { speechPicker.launch(speechIntent()) },
+                    onPhoto = {
+                        photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    },
+                    onBack = { store.go(Destination.SetupStart) },
+                    onNext = {
+                        if (!book.setup.existingDescription.isNullOrBlank()) store.go(Destination.SetupSpace)
+                    },
                 )
             }
 
@@ -290,7 +350,13 @@ fun TrellisApp(
                     chosen = spaceKindOf(book.setup.exposure),
                     onChoose = { kind -> store.startSpace(kind) },
                     onBack = {
-                        store.go(if (book.locationDenied) Destination.SetupLocationTyped else Destination.SetupLocation)
+                        store.go(
+                            if (book.setup.alreadyGrowing == true) {
+                                Destination.SetupDescribe
+                            } else {
+                                Destination.SetupStart
+                            },
+                        )
                     },
                     onNext = {
                         when (spaceKindOf(book.setup.exposure)) {
@@ -336,7 +402,7 @@ fun TrellisApp(
                             },
                         )
                     },
-                    onNext = { if (book.setup.plants.isNotEmpty()) store.go(Destination.SetupContainer) },
+                    onNext = { if (book.setup.plants.isNotEmpty()) store.go(Destination.SetupPlantsStart) },
                 )
             }
 
@@ -347,8 +413,14 @@ fun TrellisApp(
                     chosen = book.setup.plants.map { it.name },
                     onPick = { plant -> store.togglePlant(plant) },
                     onCatalogue = { store.go(Destination.SetupPlantsCatalogue) },
-                    onBack = { store.go(Destination.SetupPlants) },
-                    onNext = { store.go(Destination.SetupPlants) },
+                    onBack = {
+                        store.update { it.copy(addingFromBook = false) }
+                        store.go(if (book.addingFromBook) Destination.GardenBook else Destination.SetupPlants)
+                    },
+                    onNext = {
+                        store.update { it.copy(addingFromBook = false) }
+                        store.go(if (book.addingFromBook) Destination.GardenBook else Destination.SetupPlants)
+                    },
                 )
             }
 
@@ -358,8 +430,20 @@ fun TrellisApp(
                     matches = matchingCatalogue(catalogueTyped),
                     onTyped = { catalogueTyped = it },
                     onPick = { plant -> store.togglePlant(plant) },
-                    onBack = { store.go(Destination.SetupPlantsAdd) },
-                    onNext = { store.go(Destination.SetupPlants) },
+                    onBack = { store.go(if (book.addingFromBook) Destination.GardenAddPlant else Destination.SetupPlantsAdd) },
+                    onNext = {
+                        store.update { it.copy(addingFromBook = false) }
+                        store.go(if (book.addingFromBook) Destination.GardenBook else Destination.SetupPlants)
+                    },
+                )
+            }
+
+            Destination.SetupPlantsStart -> {
+                PlantsStartScreen(
+                    startMethod = book.setup.startMethod,
+                    onChoose = { method -> store.updateSetup { it.copy(startMethod = method) } },
+                    onBack = { store.go(Destination.SetupPlants) },
+                    onNext = { if (book.setup.startMethod != null) store.go(Destination.SetupContainer) },
                 )
             }
 
@@ -370,7 +454,7 @@ fun TrellisApp(
                     measurementsOpen = book.measurementsOpen,
                     onContainer = { next -> store.updateSetup { it.copy(container = next) } },
                     onMeasurements = { store.update { it.copy(measurementsOpen = true) } },
-                    onBack = { store.go(Destination.SetupPlants) },
+                    onBack = { store.go(Destination.SetupPlantsStart) },
                     onNext = {
                         val container = store.book.setup.container
                         if (container?.shape != null && container.material != null && container.place != null) {
@@ -385,8 +469,10 @@ fun TrellisApp(
                 SpacesScreen(
                     drafts = book.extraSetups + book.setup,
                     onAddSpace = {
-                        store.startAnotherSpace()
-                        store.go(Destination.SetupSpace)
+                        if (canAddSpace(book.extraSetups + book.setup)) {
+                            store.startAnotherSpace()
+                            store.go(Destination.SetupSpace)
+                        }
                     },
                     onBack = { store.go(Destination.SetupContainer) },
                     onNext = { store.go(Destination.SetupTime) },
@@ -395,12 +481,15 @@ fun TrellisApp(
 
             Destination.SetupTime -> {
                 TimeScreen(
-                    amount = book.setup.timeAmount ?: 15,
+                    amount = book.setup.timeAmount,
                     choice = book.timeChoice,
                     onAmount = { amount -> store.setTime(amount, book.timeChoice) },
-                    onChoice = { choice -> store.setTime(book.setup.timeAmount ?: 15, choice) },
+                    onChoice = { choice ->
+                        val amount = book.setup.timeAmount
+                        if (amount != null) store.setTime(amount, choice)
+                    },
                     onBack = { store.go(Destination.SetupSpaces) },
-                    onNext = { store.go(Destination.SetupReview) },
+                    onNext = { if (book.setup.timeAmount != null) store.go(Destination.SetupReview) },
                 )
             }
 
@@ -418,15 +507,10 @@ fun TrellisApp(
             Destination.SetupLoading -> {
                 LaunchedEffect(Unit) {
                     loadingStage = 0
-                    withContext(Dispatchers.IO) {
-                        services.connect()
-                        store.refreshWeather(day)
-                    }
-                    repeat(7) { stage ->
-                        loadingStage = stage
-                        delay(450)
-                    }
-                    withContext(Dispatchers.IO) { store.finishSetup(day) }
+                    loadingStage = 2
+                    val saved = withContext(Dispatchers.IO) { store.finishSetup(day) }
+                    loadingStage = 6
+                    if (!saved) store.go(Destination.SetupReview)
                 }
                 LoadingScreen(stage = loadingStage)
             }
@@ -474,6 +558,25 @@ fun TrellisApp(
                         GardenBookScreen(
                             book = book,
                             onRemovePlant = { name -> store.removeSavedPlant(name) },
+                            onAddPlant = {
+                                if (canAddPlant(book.extraSetups + book.setup)) {
+                                    store.update { it.copy(addingFromBook = true) }
+                                    store.go(Destination.GardenAddPlant)
+                                }
+                            },
+                            onAddContainer = {
+                                store.update {
+                                    it.copy(
+                                        addingFromBook = true,
+                                        pendingContainer = emptyContainer(),
+                                        measurementsOpen = false,
+                                    )
+                                }
+                                store.go(Destination.GardenAddContainer)
+                            },
+                            onAddSpace = {
+                                if (!canAddSpace(book.extraSetups + book.setup)) return@GardenBookScreen
+                            },
                             onDeleteGarden = {
                                 settingsPane = "main"
                                 store.deleteGarden()
@@ -500,7 +603,13 @@ fun TrellisApp(
                             onThemes = { store.go(Destination.SettingsThemes) },
                             onUnits = { store.go(Destination.SettingsUnits) },
                             onNotifications = { store.go(Destination.SettingsNotifications) },
-                            onGarden = { settingsPane = "garden" },
+                            onGarden = {
+                                if (!book.askedMoreContainers && book.setup.extraContainers.isEmpty()) {
+                                    store.go(Destination.GardenMoreContainers)
+                                } else {
+                                    store.go(Destination.GardenBook)
+                                }
+                            },
                             onDeleteAccount = { settingsPane = "delete" },
                             onSignOut = { store.signOut() },
                             onBack = { store.go(Destination.Today) },
@@ -538,6 +647,82 @@ fun TrellisApp(
                     onBack = { store.go(Destination.Settings) },
                 )
             }
+
+            Destination.GardenBook -> {
+                GardenBookScreen(
+                    book = book,
+                    onRemovePlant = { name -> store.removeSavedPlant(name) },
+                    onAddPlant = {
+                        if (canAddPlant(book.extraSetups + book.setup)) {
+                            store.update { it.copy(addingFromBook = true) }
+                            store.go(Destination.GardenAddPlant)
+                        }
+                    },
+                    onAddContainer = {
+                        store.update {
+                            it.copy(
+                                addingFromBook = true,
+                                pendingContainer = emptyContainer(),
+                                measurementsOpen = false,
+                            )
+                        }
+                        store.go(Destination.GardenAddContainer)
+                    },
+                    onAddSpace = {},
+                    onDeleteGarden = { store.deleteGarden() },
+                    onBack = { store.go(Destination.Settings) },
+                )
+            }
+
+            Destination.GardenAddPlant -> {
+                PlantsAddScreen(
+                    line = plantsChosenLine(book, context),
+                    kicker = spaceKicker(book.setup),
+                    chosen = book.setup.plants.map { it.name },
+                    onPick = { plant -> store.togglePlant(plant) },
+                    onCatalogue = { store.go(Destination.SetupPlantsCatalogue) },
+                    onBack = {
+                        store.update { it.copy(addingFromBook = false) }
+                        store.go(Destination.GardenBook)
+                    },
+                    onNext = {
+                        store.update { it.copy(addingFromBook = false) }
+                        store.go(Destination.GardenBook)
+                    },
+                )
+            }
+
+            Destination.GardenAddContainer -> {
+                ContainerScreen(
+                    draft = book.setup.copy(container = book.pendingContainer ?: emptyContainer()),
+                    lengthUnit = book.settings.units.length,
+                    measurementsOpen = book.measurementsOpen,
+                    onContainer = { next -> store.update { it.copy(pendingContainer = next) } },
+                    onMeasurements = { store.update { it.copy(measurementsOpen = true) } },
+                    onBack = { store.go(Destination.GardenBook) },
+                    onNext = {
+                        val pending = store.book.pendingContainer
+                        if (pending?.shape != null && pending.material != null && pending.place != null) {
+                            store.addContainer(pending)
+                            store.update { it.copy(pendingContainer = null, addingFromBook = false) }
+                            store.go(Destination.GardenBook)
+                        }
+                    },
+                )
+            }
+
+            Destination.GardenMoreContainers -> {
+                MoreContainersScreen(
+                    onYes = {
+                        store.update { it.copy(askedMoreContainers = true) }
+                        store.go(Destination.GardenAddContainer)
+                    },
+                    onNotNow = {
+                        store.update { it.copy(askedMoreContainers = true) }
+                        store.go(Destination.GardenBook)
+                    },
+                )
+            }
         }
     }
 }
@@ -548,8 +733,18 @@ private fun goBack(store: GardenStore) {
             store.go(Destination.SetupLocation)
         }
 
-        Destination.SetupSpace -> {
+        Destination.SetupStart -> {
             store.go(if (store.book.locationDenied) Destination.SetupLocationTyped else Destination.SetupLocation)
+        }
+
+        Destination.SetupDescribe -> {
+            store.go(Destination.SetupStart)
+        }
+
+        Destination.SetupSpace -> {
+            store.go(
+                if (store.book.setup.alreadyGrowing == true) Destination.SetupDescribe else Destination.SetupStart,
+            )
         }
 
         Destination.SetupSpaceOutdoors, Destination.SetupSpaceGreenhouse -> {
@@ -557,19 +752,31 @@ private fun goBack(store: GardenStore) {
         }
 
         Destination.SetupPlants -> {
-            store.go(Destination.SetupSpace)
+            store.go(
+                when (store.book.setup.exposure) {
+                    EXPOSURE_OUTDOOR -> Destination.SetupSpaceOutdoors
+                    EXPOSURE_GREENHOUSE -> Destination.SetupSpaceGreenhouse
+                    else -> Destination.SetupSpace
+                },
+            )
         }
 
         Destination.SetupPlantsAdd -> {
-            store.go(Destination.SetupPlants)
+            val fromBook = store.book.addingFromBook
+            store.update { it.copy(addingFromBook = false) }
+            store.go(if (fromBook) Destination.GardenBook else Destination.SetupPlants)
         }
 
         Destination.SetupPlantsCatalogue -> {
-            store.go(Destination.SetupPlantsAdd)
+            store.go(if (store.book.addingFromBook) Destination.GardenAddPlant else Destination.SetupPlantsAdd)
+        }
+
+        Destination.SetupPlantsStart -> {
+            store.go(Destination.SetupPlants)
         }
 
         Destination.SetupContainer -> {
-            store.go(Destination.SetupPlants)
+            store.go(Destination.SetupPlantsStart)
         }
 
         Destination.SetupSpaces -> {
@@ -596,9 +803,15 @@ private fun goBack(store: GardenStore) {
             store.go(Destination.Settings)
         }
 
-        else -> {
-            Unit
+        Destination.GardenBook -> {
+            store.go(Destination.Settings)
         }
+
+        Destination.GardenAddPlant, Destination.GardenAddContainer, Destination.GardenMoreContainers -> {
+            store.go(Destination.GardenBook)
+        }
+
+        else -> {}
     }
 }
 
@@ -627,10 +840,14 @@ private fun readPhonePlace(
         latitude = location.latitude,
         longitude = location.longitude,
         city = address?.locality ?: address?.subAdminArea,
-        region = address?.adminArea,
-        country = address?.countryCode,
     )
 }
+
+private fun speechIntent(): Intent =
+    Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(
+        RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+        RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
+    )
 
 /** Reads the last known fix, or null when location permission is missing or the call is refused. */
 private fun lastKnownPhoneLocation(context: Context): Location? {

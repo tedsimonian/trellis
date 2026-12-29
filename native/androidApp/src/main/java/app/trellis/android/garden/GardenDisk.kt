@@ -54,6 +54,9 @@ internal fun bookToJson(book: PhoneBook): JSONObject =
         .put("locationDenied", book.locationDenied)
         .put("measurementsOpen", book.measurementsOpen)
         .put("timeChoice", book.timeChoice.name)
+        .put("addingFromBook", book.addingFromBook)
+        .put("askedMoreContainers", book.askedMoreContainers)
+        .put("pendingContainer", book.pendingContainer?.let(::containerToJson))
 
 internal fun bookFromJson(json: JSONObject): PhoneBook =
     PhoneBook(
@@ -79,17 +82,24 @@ internal fun bookFromJson(json: JSONObject): PhoneBook =
         locationDenied = json.optBoolean("locationDenied"),
         measurementsOpen = json.optBoolean("measurementsOpen"),
         timeChoice = enumValue(json.optString("timeChoice"), TimeChoice.MinutesADay),
+        addingFromBook = json.optBoolean("addingFromBook"),
+        askedMoreContainers = json.optBoolean("askedMoreContainers"),
+        pendingContainer = json.optJSONObject("pendingContainer")?.let(::containerFromJson),
     )
 
 private fun setupToJson(setup: SetupDraft): JSONObject =
     JSONObject()
         .put("location", setup.location?.let(::placeToJson))
         .put("usedTypedLocation", setup.usedTypedLocation)
+        .put("alreadyGrowing", setup.alreadyGrowing ?: JSONObject.NULL)
+        .put("existingDescription", setup.existingDescription)
         .put("exposure", setup.exposure)
         .put("outdoorsPlace", setup.outdoorsPlace)
         .put("greenhouseKind", setup.greenhouseKind)
         .put("plants", JSONArray(setup.plants.map(::plantToJson)))
+        .put("startMethod", setup.startMethod)
         .put("container", setup.container?.let(::containerToJson))
+        .put("extraContainers", JSONArray(setup.extraContainers.map(::containerToJson)))
         .put("spacesSeen", setup.spacesSeen)
         .put("timeAmount", setup.timeAmount)
         .put("timeUnit", setup.timeUnit)
@@ -100,11 +110,15 @@ private fun setupFromJson(json: JSONObject): SetupDraft =
     SetupDraft(
         location = json.optJSONObject("location")?.let(::placeFromJson),
         usedTypedLocation = json.optBoolean("usedTypedLocation"),
+        alreadyGrowing = json.optBooleanOrNull("alreadyGrowing"),
+        existingDescription = json.optString("existingDescription").ifEmpty { null },
         exposure = json.optString("exposure").ifEmpty { null },
         outdoorsPlace = json.optString("outdoorsPlace").ifEmpty { null },
         greenhouseKind = json.optString("greenhouseKind").ifEmpty { null },
         plants = json.optJSONArray("plants").objects(::plantFromJson),
+        startMethod = json.optString("startMethod").ifEmpty { null },
         container = json.optJSONObject("container")?.let(::containerFromJson),
+        extraContainers = json.optJSONArray("extraContainers").objects(::containerFromJson),
         spacesSeen = json.optBoolean("spacesSeen"),
         timeAmount = json.optIntOrNull("timeAmount"),
         timeUnit = json.optString("timeUnit").ifEmpty { null },
@@ -133,9 +147,20 @@ private fun placeFromJson(json: JSONObject): GardenPlace =
         source = json.optString("source").ifEmpty { LOCATION_SOURCE_MANUAL },
     )
 
-private fun plantToJson(plant: DraftPlant): JSONObject = JSONObject().put("cropSlug", plant.cropSlug).put("name", plant.name)
+private fun plantToJson(plant: DraftPlant): JSONObject =
+    JSONObject()
+        .put("cropSlug", plant.cropSlug)
+        .put("name", plant.name)
+        .put("startMethod", plant.startMethod)
+        .put("containerIndex", plant.containerIndex)
 
-private fun plantFromJson(json: JSONObject): DraftPlant = DraftPlant(cropSlug = json.optString("cropSlug"), name = json.optString("name"))
+private fun plantFromJson(json: JSONObject): DraftPlant =
+    DraftPlant(
+        cropSlug = json.optString("cropSlug"),
+        name = json.optString("name"),
+        startMethod = json.optString("startMethod").ifEmpty { null },
+        containerIndex = json.optInt("containerIndex"),
+    )
 
 private fun containerToJson(container: DraftContainer): JSONObject =
     JSONObject()
@@ -257,6 +282,8 @@ private inline fun <reified T : Enum<T>> enumValue(
 private fun JSONObject.optDoubleOrNull(key: String): Double? = if (!has(key) || isNull(key)) null else optDouble(key)
 
 private fun JSONObject.optIntOrNull(key: String): Int? = if (!has(key) || isNull(key)) null else optInt(key)
+
+private fun JSONObject.optBooleanOrNull(key: String): Boolean? = if (!has(key) || isNull(key)) null else optBoolean(key)
 
 private fun JSONArray?.strings(): List<String> {
     if (this == null) return emptyList()

@@ -15,8 +15,8 @@ struct JournalPlace: Codable, Equatable, Identifiable {
         label: String,
         latitude: Double?,
         longitude: Double?,
-        timezone: String = "UTC",
-        country: String = "ZZ",
+        timezone: String,
+        country: String,
         admin1: String? = nil,
         source: String = "manual"
     ) {
@@ -216,6 +216,36 @@ struct JournalSpace: Codable, Equatable, Identifiable {
     var greenhousePlace: JournalGreenhouse?
     var plants: [String]
     var container: JournalPot
+    var extraContainers: [JournalPot]
+
+    init(
+        id: UUID,
+        kind: SpaceKind?,
+        outdoorPlace: OutdoorPlace?,
+        greenhousePlace: JournalGreenhouse?,
+        plants: [String],
+        container: JournalPot,
+        extraContainers: [JournalPot]
+    ) {
+        self.id = id
+        self.kind = kind
+        self.outdoorPlace = outdoorPlace
+        self.greenhousePlace = greenhousePlace
+        self.plants = plants
+        self.container = container
+        self.extraContainers = extraContainers
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        kind = try container.decodeIfPresent(SpaceKind.self, forKey: .kind)
+        outdoorPlace = try container.decodeIfPresent(OutdoorPlace.self, forKey: .outdoorPlace)
+        greenhousePlace = try container.decodeIfPresent(JournalGreenhouse.self, forKey: .greenhousePlace)
+        plants = try container.decodeIfPresent([String].self, forKey: .plants) ?? []
+        self.container = try container.decodeIfPresent(JournalPot.self, forKey: .container) ?? .blank()
+        extraContainers = try container.decodeIfPresent([JournalPot].self, forKey: .extraContainers) ?? []
+    }
 
     static func blank() -> JournalSpace {
         JournalSpace(
@@ -224,9 +254,12 @@ struct JournalSpace: Codable, Equatable, Identifiable {
             outdoorPlace: nil,
             greenhousePlace: nil,
             plants: [],
-            container: .blank()
+            container: .blank(),
+            extraContainers: []
         )
     }
+
+    var containers: [JournalPot] { [container] + extraContainers }
 
     var heading: String {
         switch kind {

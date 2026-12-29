@@ -43,6 +43,9 @@ data class PhoneBook(
     val locationDenied: Boolean = false,
     val measurementsOpen: Boolean = false,
     val timeChoice: TimeChoice = TimeChoice.MinutesADay,
+    val addingFromBook: Boolean = false,
+    val askedMoreContainers: Boolean = false,
+    val pendingContainer: DraftContainer? = null,
 )
 
 fun emptyContainer(): DraftContainer =

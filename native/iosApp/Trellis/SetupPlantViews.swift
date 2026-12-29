@@ -103,7 +103,7 @@ struct PlantCatalogueView: View {
                 Button(
                     action: {
                         session.addPlant(plant)
-                        session.open(.setupPlants)
+                        session.open(session.garden.addingFromBook ? .garden : .setupPlants)
                     },
                     label: {
                         Text("-  \(plant)")
