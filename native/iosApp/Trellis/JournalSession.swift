@@ -31,9 +31,7 @@ final class JournalSession: ObservableObject {
     @Published var openedPhoto: TapedPhoto?
     @Published var email = ""
     @Published var password = ""
-    @Published var signInFailed = false
-    @Published var needsCode = false
-    @Published var creatingAccount = false
+    @Published var cover = CoverStepKt.openingCover()
     @Published var settingsPane = "main"
 
     let places: PlaceLookupServing
@@ -45,6 +43,8 @@ final class JournalSession: ObservableObject {
     let live: LiveServices
     let monitor = NWPathMonitor()
     let offlineQueue = OfflineQueue()
+    let emailAccounts: EmailAccounts?
+    var recovered: GardenerSession?
     var releasedTasks: [JournalTask] = []
     var signInOpen = false
 
@@ -85,6 +85,7 @@ final class JournalSession: ObservableObject {
         self.phoneLocation = phoneLocation
         self.sessionStore = sessionStore
         self.live = live
+        emailAccounts = phoneEmailAccounts(env: live.env)
         restore()
         watchNetwork()
         pingServices()
@@ -104,41 +105,13 @@ final class JournalSession: ObservableObject {
         JournalBridge.openingRoute(store: sessionStore, garden: garden)
     }
 
-    func signInWithEmail() async {
-        await finishEmailAccount(.signIn)
-    }
-
-    func createEmailAccount() async {
-        await finishEmailAccount(.createAccount)
-    }
-
-    func verifyCoverCode(_ code: String) async {
-        signInFailed = true
-        needsCode = false
-    }
-
-    func showSignIn() {
-        creatingAccount = false
-        needsCode = false
-        signInFailed = false
-    }
-
-    func showCreateAccount() {
-        creatingAccount = true
-        needsCode = false
-        signInFailed = false
-    }
-
     func signOut() {
         Task { await finishSignOut() }
     }
 
     func finishSignOut() async {
         sessionStore.clear()
-        password = ""
-        needsCode = false
-        creatingAccount = false
-        signInFailed = false
+        startCoverOver()
         settingsPane = "main"
         route = .cover
     }

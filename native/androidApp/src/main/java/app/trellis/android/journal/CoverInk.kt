@@ -8,10 +8,21 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,21 +32,31 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Constraints
 import app.trellis.COVER_BODY_FONT
 import app.trellis.COVER_DIVIDER_HEIGHT
 import app.trellis.COVER_LEAF
 import app.trellis.COVER_LINK_FONT
+import app.trellis.COVER_LINK_TOUCH
+import app.trellis.COVER_LINK_UNDERLINE_GAP
 import app.trellis.COVER_MARK_LEAF_HEIGHT
 import app.trellis.COVER_MARK_LEAF_LEFT
 import app.trellis.COVER_MARK_LEAF_TOP
 import app.trellis.COVER_MARK_SIDE
+import app.trellis.COVER_NOTE_LINE_HEIGHT
 import app.trellis.COVER_OR_FONT
 import app.trellis.COVER_OR_GAP
 import app.trellis.COVER_OR_LEFT_SEED
 import app.trellis.COVER_OR_RIGHT_SEED
+import app.trellis.COVER_SIGN_IN_UNDERLINE_HEIGHT
 import app.trellis.COVER_STROKE
 import app.trellis.COVER_UNDERLINE_SEED
 import app.trellis.COVER_UNDERLINE_STROKE
@@ -83,6 +104,7 @@ fun CoverHandLabel(
     Canvas(
         modifier =
             modifier
+                .semantics { this.text = AnnotatedString(text) }
                 .widthPx(ink.width)
                 .heightPx(ink.height),
     ) {
@@ -103,7 +125,7 @@ fun CoverHandCentered(
     modifier: Modifier = Modifier,
 ) {
     val typeface = coverTypeface()
-    Canvas(modifier = modifier.fillMaxSize()) {
+    Canvas(modifier = modifier.fillMaxSize().semantics { this.text = AnnotatedString(text) }) {
         val paint = coverPaint(typeface, sizePx, color)
         val bounds = coverGlyphBounds(text, paint)
         val x = (size.width - bounds.width()) / 2f - bounds.left
@@ -122,7 +144,7 @@ fun CoverInkButton(
 ) {
     val colors = journalColors()
     Box(
-        modifier = modifier.clickable(onClick = onClick),
+        modifier = modifier.clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         CoverStrokeOval(paperWidth = paperWidth, seed = seed, color = colors.ink)
@@ -241,7 +263,62 @@ fun CoverAccountLink(
         text = text,
         sizePx = coverPaperLength(COVER_LINK_FONT, paperWidth),
         color = journalColors().mute,
-        modifier = modifier.clickable(onClick = onClick),
+        modifier = modifier.clickable(role = Role.Button, onClick = onClick),
+    )
+}
+
+@Composable
+fun CoverInkLink(
+    text: String,
+    paperWidth: Float,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val touch = with(LocalDensity.current) { coverPaperLength(COVER_LINK_TOUCH, paperWidth).toDp() }
+    Column(
+        modifier =
+            modifier
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(vertical = touch)
+                .width(IntrinsicSize.Max),
+    ) {
+        CoverHandLabel(
+            text = text,
+            sizePx = coverPaperLength(COVER_LINK_FONT, paperWidth),
+            color = journalColors().mute,
+        )
+        Spacer(modifier = Modifier.heightPx(coverPaperLength(COVER_LINK_UNDERLINE_GAP, paperWidth)))
+        CoverUnderline(
+            paperWidth = paperWidth,
+            modifier = Modifier.fillMaxWidth().heightPx(coverPaperLength(COVER_SIGN_IN_UNDERLINE_HEIGHT, paperWidth)),
+        )
+    }
+}
+
+/**
+ * Writes wrapping cover text in the journal hand. It is sized to the paper, not to the phone's font
+ * setting, like every other mark on the cover.
+ */
+@Composable
+fun CoverHandNote(
+    text: String,
+    paperWidth: Float,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    BasicText(
+        text = text,
+        modifier = modifier,
+        style =
+            with(density) {
+                TextStyle(
+                    fontFamily = Handwritten,
+                    fontSize = coverPaperLength(COVER_BODY_FONT, paperWidth).toSp(),
+                    lineHeight = coverPaperLength(COVER_NOTE_LINE_HEIGHT, paperWidth).toSp(),
+                    color = color,
+                )
+            },
     )
 }
 
@@ -272,6 +349,19 @@ fun Modifier.coverBox(placed: CoverBox): Modifier =
         width = placed.width,
         height = placed.height,
     )
+
+/**
+ * Scrolls this mark into view whenever the keyboard moves. It must sit inside a scrolling page.
+ */
+@Composable
+internal fun Modifier.aboveKeyboard(): Modifier {
+    val view = remember { BringIntoViewRequester() }
+    val keyboardHeight = WindowInsets.ime.getBottom(LocalDensity.current)
+    LaunchedEffect(keyboardHeight) {
+        if (keyboardHeight > 0) view.bringIntoView()
+    }
+    return bringIntoViewRequester(view)
+}
 
 fun Modifier.coverAt(
     left: Float,
@@ -308,7 +398,7 @@ internal fun Modifier.widthPx(pixels: Float): Modifier =
         }
     }
 
-private fun Modifier.heightPx(pixels: Float): Modifier =
+internal fun Modifier.heightPx(pixels: Float): Modifier =
     layout { measurable, constraints ->
         val height = pixels.roundToInt().coerceAtLeast(1)
         val child = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))

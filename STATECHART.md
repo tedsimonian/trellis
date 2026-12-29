@@ -37,6 +37,9 @@ stateDiagram-v2
   s5: Save your garden
   s6: No garden on this account, set one up
   s7: Can't load your garden
+  s8: Check your email, to confirm your address
+  s9: Check your email, for a reset link
+  s10: Choose a new password
   [*] --> s0
   s0 --> s1: you open the app [first time on this phone]
   s0 --> s2: you open the app [signed in, the phone holds no garden]
@@ -47,7 +50,9 @@ stateDiagram-v2
   s2 --> s6: your account has no garden
   s2 --> s7: the garden cannot be read
   s3 --> s2: you sign in with email and password on your account or you sign in with Google on your account
+  s3 --> s8: you create an account with an email on the journal cover
   s3 --> s1: you tap Back or Start a new garden
+  s3 --> s9: you tap Forgot password and ask for a link on the journal cover
   s2 --> s4: your garden comes back from your account
   s4 --> s1: you delete your account
   s4 --> s3: you sign out
@@ -58,6 +63,12 @@ stateDiagram-v2
   s6 --> s4: you finish setting up
   s7 --> s2: you tap Try again
   s7 --> s3: you sign out
+  s8 --> s2: you open the confirmation link on this phone
+  s8 --> s3: you tap Back to sign in
+  s9 --> s3: you tap Back to sign in
+  s9 --> s10: you open the reset link on this phone
+  s10 --> s2: you save a new password
+  s10 --> s3: you tap Back to sign in
   class s1 blue
   class s2 yellow
   class s3 blue
@@ -65,9 +76,12 @@ stateDiagram-v2
   class s5 blue
   class s6 yellow
   class s7 yellow
+  class s8 blue
+  class s9 blue
+  class s10 blue
 ```
 
-TLC reached 46 states and 125 steps. The chart draws 8 states and 20 arrows.
+TLC reached 70 states and 205 steps. The chart draws 11 states and 28 arrows.
 
 ### Rules
 
@@ -81,6 +95,8 @@ TLC reached 46 states and 125 steps. The chart draws 8 states and 20 arrows.
 - Every screen inside the tabs. FEATURE-MAP.md has them.
 - A sign-in that fails or that you cancel. You stay where you were.
 - A sign-out or an account deletion that fails part way.
+- A build whose journal cover offers Google only. It has no email steps.
+- Asking for the email again, and a link that is spent or belongs to another phone. You stay on the cover and it says so.
 - The crash screen, and the blank moment while the phone reads what it stored.
 
 ## How a frost card moves through its life

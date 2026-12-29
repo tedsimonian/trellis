@@ -39,6 +39,7 @@ val publicEnvKeys =
         "GOOGLE_WEB_CLIENT_ID",
         "GOOGLE_ANDROID_CLIENT_ID",
         "APPLE_SIGN_IN",
+        "EMAIL_SIGN_IN",
         "POSTHOG_KEY",
         "POSTHOG_HOST",
         "ENGINE_URL",

@@ -3,6 +3,7 @@ package app.trellis
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -118,5 +119,15 @@ class PublicEnvTest {
         assertNull(env.supabaseUrl)
         assertNull(env.engineUrl)
         assertNull(env.posthogKey)
+    }
+
+    @Test
+    fun emailSignInWaitsForTheSettingInAReleaseBuildOnly() {
+        assertTrue(offersEmailSignIn(PartialPublicEnv(), BuildKind.Test))
+        assertFalse(offersEmailSignIn(PartialPublicEnv(), BuildKind.Shipped))
+        val on = readPartialPublicEnv(mapOf("EMAIL_SIGN_IN" to "enabled"), "a test")
+        assertTrue(offersEmailSignIn(on, BuildKind.Shipped))
+        val off = readPartialPublicEnv(mapOf("EMAIL_SIGN_IN" to "disabled"), "a test")
+        assertFalse(offersEmailSignIn(off, BuildKind.Test))
     }
 }

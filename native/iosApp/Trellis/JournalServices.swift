@@ -92,45 +92,6 @@ private func restoredProvider(_ name: String) -> SignInProvider {
     return SignInProvider.apple
 }
 
-struct EmailPasswordGrantRequest {
-    let http: HttpCall
-    let supabaseUrl: String
-    let publishableKey: String
-    let path: String
-    let email: String
-    let password: String
-}
-
-enum EmailPasswordGrant {
-    static func send(_ grant: EmailPasswordGrantRequest) -> HttpResponse? {
-        guard let body = passwordBody(email: grant.email, password: grant.password) else { return nil }
-        return grant.http.send(
-            request: HttpRequest(
-                method: "POST",
-                url: joined(grant.supabaseUrl, grant.path),
-                headers: [
-                    "apikey": grant.publishableKey,
-                    "Authorization": "Bearer \(grant.publishableKey)",
-                    "Content-Type": "application/json"
-                ],
-                body: body,
-                timeoutMs: LiveServicesKt.SERVICE_TIMEOUT_MS
-            )
-        )
-    }
-
-    private static func passwordBody(email: String, password: String) -> String? {
-        let payload = ["email": email, "password": password]
-        guard let data = try? JSONSerialization.data(withJSONObject: payload) else { return nil }
-        return String(data: data, encoding: .utf8)
-    }
-
-    private static func joined(_ base: String, _ path: String) -> String {
-        let trimmed = base.hasSuffix("/") ? String(base.dropLast()) : base
-        return trimmed + path
-    }
-}
-
 final class SharedPlaceLookup: PlaceLookupServing {
     private let lookup: PlaceLookup
 

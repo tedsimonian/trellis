@@ -74,11 +74,26 @@ const val COVER_CREATE_UNDERLINE_TOP = 1524f
 const val COVER_CREATE_UNDERLINE_WIDTH = 292f
 const val COVER_CREATE_UNDERLINE_HEIGHT = 8f
 
+const val COVER_FORGOT_LEFT = 468f
+const val COVER_FORGOT_TOP = 1459f
+const val COVER_FORGOT_WIDTH = 400f
+const val COVER_FORGOT_HEIGHT = 104f
+
+const val COVER_NOTE_LEFT = 119f
+const val COVER_NOTE_TOP = 769f
+const val COVER_NOTE_WIDTH = 744f
+const val COVER_NOTE_HEIGHT = 1100f
+const val COVER_NOTICE_HEIGHT = 150f
+
+const val COVER_GOOGLE_ONLY_DROP = 300f
+
 const val COVER_TITLE_FONT = 96f
 const val COVER_SLOGAN_FONT = 46f
 const val COVER_BODY_FONT = 44f
 const val COVER_LINK_FONT = 36f
 const val COVER_OR_FONT = 62f
+const val COVER_HEADING_FONT = 60f
+const val COVER_NOTE_LINE_HEIGHT = 50f
 
 const val COVER_STROKE = 4.2f
 const val COVER_UNDERLINE_STROKE = 3.2f
@@ -88,6 +103,9 @@ const val COVER_GROUP_CORNER = 28f
 const val COVER_FIELD_INSET = 22f
 const val COVER_OR_GAP = 46f
 const val COVER_FAILED_GAP = 16f
+const val COVER_NOTE_GAP = 40f
+const val COVER_LINK_TOUCH = 30f
+const val COVER_LINK_UNDERLINE_GAP = 8f
 
 const val COVER_GOOGLE_SEED = 1.4f
 const val COVER_EMAIL_SEED = 2.2f
@@ -145,6 +163,27 @@ fun coverPaperBox(
  */
 fun coverPaperHeight(paperWidth: Float): Float = paperWidth * COVER_DRAWING_PAPER_HEIGHT / COVER_DRAWING_PAPER_WIDTH
 
+/**
+ * Gives how far the cover moves down the paper. Without its email half the name and the Google
+ * button would sit high on the page, so they drop to where the whole cover is centred.
+ *
+ * @returns a length on the drawing paper
+ */
+fun coverDrop(offersEmail: Boolean): Float = if (offersEmail) 0f else COVER_GOOGLE_ONLY_DROP
+
+/**
+ * Places a message under the lowest mark on the cover.
+ *
+ * @param above - the box of that mark, on the drawing paper
+ */
+fun coverNoticeBox(above: CoverBox): CoverBox =
+    CoverBox(
+        left = COVER_NOTE_LEFT,
+        top = above.top + above.height + COVER_FAILED_GAP,
+        width = COVER_NOTE_WIDTH,
+        height = COVER_NOTICE_HEIGHT,
+    )
+
 val COVER_LEAF = CoverBox(COVER_LEAF_LEFT, COVER_LEAF_TOP, COVER_LEAF_WIDTH, COVER_LEAF_HEIGHT)
 val COVER_TITLE = CoverBox(COVER_TITLE_LEFT, COVER_TITLE_TOP, COVER_TITLE_WIDTH, COVER_TITLE_HEIGHT)
 val COVER_SLOGAN = CoverBox(COVER_SLOGAN_LEFT, COVER_SLOGAN_TOP, COVER_SLOGAN_WIDTH, COVER_SLOGAN_HEIGHT)
@@ -173,3 +212,5 @@ val COVER_CREATE_UNDERLINE =
         COVER_CREATE_UNDERLINE_WIDTH,
         COVER_CREATE_UNDERLINE_HEIGHT,
     )
+val COVER_FORGOT = CoverBox(COVER_FORGOT_LEFT, COVER_FORGOT_TOP, COVER_FORGOT_WIDTH, COVER_FORGOT_HEIGHT)
+val COVER_NOTE = CoverBox(COVER_NOTE_LEFT, COVER_NOTE_TOP, COVER_NOTE_WIDTH, COVER_NOTE_HEIGHT)

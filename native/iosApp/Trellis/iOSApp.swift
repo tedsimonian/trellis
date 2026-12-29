@@ -12,6 +12,9 @@ struct TrellisApp: App {
         WindowGroup {
             JournalRootView()
                 .environmentObject(session)
+                .onOpenURL { link in
+                    Task { await session.openEmailLink(link) }
+                }
         }
     }
 }

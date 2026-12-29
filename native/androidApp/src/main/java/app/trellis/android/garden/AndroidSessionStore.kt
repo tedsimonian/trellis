@@ -1,9 +1,6 @@
 package app.trellis.android.garden
 
 import android.content.Context
-import android.content.SharedPreferences
-import androidx.security.crypto.EncryptedSharedPreferences
-import androidx.security.crypto.MasterKey
 import app.trellis.GardenerSession
 import app.trellis.SessionStore
 import app.trellis.SignInProvider
@@ -13,7 +10,7 @@ private const val SESSION_PREFS = "trellis.session"
 class AndroidSessionStore(
     context: Context,
 ) : SessionStore {
-    private val prefs = sessionStore(context)
+    private val prefs = securePrefs(context, SESSION_PREFS)
 
     override fun read(): GardenerSession? {
         val userId = prefs.getString("userId", null) ?: return null
@@ -40,17 +37,3 @@ class AndroidSessionStore(
         prefs.edit().clear().apply()
     }
 }
-
-private fun sessionStore(context: Context): SharedPreferences =
-    try {
-        val master = MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build()
-        EncryptedSharedPreferences.create(
-            context,
-            SESSION_PREFS,
-            master,
-            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
-        )
-    } catch (_: Exception) {
-        context.getSharedPreferences(SESSION_PREFS, Context.MODE_PRIVATE)
-    }
