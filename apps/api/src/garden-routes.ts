@@ -9,6 +9,7 @@ import {
   roleHasUnlimitedGarden,
   spaceWriteSchema,
   timeWriteSchema,
+  type PlaceWrite,
   type PlantingWrite,
 } from '@trellis/garden';
 
@@ -18,6 +19,7 @@ import type { Caller } from './caller.js';
 import type { ApiDependencies } from './dependencies.js';
 import { answerJson, localDateIn, readJson } from './http.js';
 import { placeMatchesLookup, searchPlaces } from './places.js';
+import type { GardenSnapshot } from './store.js';
 
 export interface SignedCall {
   readonly deps: ApiDependencies;
@@ -26,11 +28,16 @@ export interface SignedCall {
   readonly caller: Caller;
 }
 
+export const NO_MATCHING_PLACE = 'No matching place, try again.';
+
+export async function placeIsReal(chosen: PlaceWrite): Promise<boolean> {
+  return placeMatchesLookup(await searchPlaces(chosen.lookup_name), chosen) !== undefined;
+}
+
 export async function savePlace(call: SignedCall): Promise<void> {
   const chosen = placeWriteSchema.parse(await readJson(call.request));
-  const matches = await searchPlaces(chosen.lookup_name);
-  if (placeMatchesLookup(matches, chosen) === undefined) {
-    answerJson(call.response, 400, { error: 'No matching place, try again.' });
+  if (!(await placeIsReal(chosen))) {
+    answerJson(call.response, 400, { error: NO_MATCHING_PLACE });
     return;
   }
   await call.deps.store.setPlace(call.caller.personId, chosen);
@@ -46,35 +53,43 @@ export async function saveTime(call: SignedCall): Promise<void> {
 }
 
 async function createSpace(call: SignedCall, body: unknown): Promise<void> {
+  const space = spaceWriteSchema.parse(body);
   const garden = await call.deps.store.readGarden(call.caller.personId);
-  const limits = limitsFromGarden(garden);
-  if (
-    !roleHasUnlimitedGarden(call.caller.trellisRole) &&
-    atCeiling(garden.spaces.length, limits.spaces)
-  ) {
+  const limit = limitsFromGarden(garden).spaces;
+  if (ceilingReached(call, { id: space.id, held: garden.spaces, limit })) {
     answerJson(call.response, 403, { error: 'This account holds no more garden spaces.' });
     return;
   }
-  const id = await call.deps.store.createSpace(call.caller.personId, spaceWriteSchema.parse(body));
+  const id = await call.deps.store.createSpace(call.caller.personId, space);
   answerJson(call.response, 201, { id });
 }
 
-function plantCeilingReached(call: SignedCall, held: number, limit: number | null): boolean {
-  return !roleHasUnlimitedGarden(call.caller.trellisRole) && atCeiling(held, limit);
+interface CeilingCheck {
+  readonly id: string;
+  readonly held: readonly { readonly id: string }[];
+  readonly limit: number | null;
+}
+
+/**
+ * Says whether one more row would pass the account's limit. A row the account already holds is a
+ * repeated request, which must get its first answer again even in a full garden.
+ */
+function ceilingReached(call: SignedCall, check: CeilingCheck): boolean {
+  if (roleHasUnlimitedGarden(call.caller.trellisRole)) return false;
+  if (check.held.some((row) => row.id === check.id)) return false;
+  return atCeiling(check.held.length, check.limit);
 }
 
 function plantingRefusal(
   call: SignedCall,
-  check: {
-    readonly planting: PlantingWrite;
-    readonly held: number;
-    readonly limit: number | null;
-  },
+  planting: PlantingWrite,
+  garden: GardenSnapshot,
 ): { readonly status: number; readonly error: string } | null {
-  if (plantCeilingReached(call, check.held, check.limit)) {
+  const limit = limitsFromGarden(garden).plants;
+  if (ceilingReached(call, { id: planting.id, held: garden.plantings, limit })) {
     return { status: 403, error: 'This account holds no more plants.' };
   }
-  return catalogueRefusal(call, check.planting);
+  return catalogueRefusal(call, planting);
 }
 
 function catalogueRefusal(
@@ -84,7 +99,7 @@ function catalogueRefusal(
   if (plantIn(call.deps.catalogue, planting.plant_id) === undefined) {
     return { status: 400, error: 'That plant is not in the catalogue.' };
   }
-  if (planting.catalogue_version !== CATALOGUE_VERSION) {
+  if (planting.catalogue_version !== null && planting.catalogue_version !== CATALOGUE_VERSION) {
     return { status: 400, error: 'That catalogue version is not the one this API serves.' };
   }
   return null;
@@ -93,17 +108,15 @@ function catalogueRefusal(
 async function addPlanting(call: SignedCall, body: unknown): Promise<void> {
   const planting = plantingWriteSchema.parse(body);
   const garden = await call.deps.store.readGarden(call.caller.personId);
-  const limits = limitsFromGarden(garden);
-  const refusal = plantingRefusal(call, {
-    planting,
-    held: garden.plantings.length,
-    limit: limits.plants,
-  });
+  const refusal = plantingRefusal(call, planting, garden);
   if (refusal !== null) {
     answerJson(call.response, refusal.status, { error: refusal.error });
     return;
   }
-  const id = await call.deps.store.addPlanting(call.caller.personId, planting);
+  const id = await call.deps.store.addPlanting(call.caller.personId, {
+    ...planting,
+    catalogue_version: CATALOGUE_VERSION,
+  });
   answerJson(call.response, 201, { id });
 }
 

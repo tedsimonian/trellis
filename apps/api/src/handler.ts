@@ -5,12 +5,15 @@ import { plantIn, searchCatalogue } from '@trellis/catalogue/pure';
 import { CATALOGUE_VERSION, gardenerPlant } from './catalogue-view.js';
 import { requireCaller } from './caller.js';
 import type { ApiDependencies } from './dependencies.js';
+import { failureAnswer } from './failure.js';
 import { answerJson } from './http.js';
 import { searchPlaces } from './places.js';
 import { matchesPrefix } from './routes.js';
 import { handleSignedIn } from './signed-routes.js';
 
 export type { ApiDependencies } from './dependencies.js';
+
+const SERVER_FAILURE = 500;
 
 function pathOf(url: string | undefined): URL {
   return new URL(url ?? '/', 'http://api.trellis.local');
@@ -109,7 +112,8 @@ export async function handleApi(
   try {
     await dispatch(deps, request, response);
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'The API failed.';
-    answerJson(response, 400, { error: message });
+    const failure = failureAnswer(error);
+    if (failure.status >= SERVER_FAILURE) console.error(error);
+    answerJson(response, failure.status, { error: failure.error });
   }
 }
