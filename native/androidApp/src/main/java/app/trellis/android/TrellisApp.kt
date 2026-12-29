@@ -53,7 +53,6 @@ import app.trellis.android.garden.nowIso
 import app.trellis.android.garden.outdoorLabel
 import app.trellis.android.garden.outdoorPlaceOf
 import app.trellis.android.garden.spaceKindOf
-import app.trellis.android.garden.todayIso
 import app.trellis.android.garden.weatherKindOf
 import app.trellis.android.journal.LocalJournalColors
 import app.trellis.android.journal.colorsFor
@@ -127,7 +126,7 @@ fun TrellisApp(services: LiveServices) {
     var shortWait by remember { mutableStateOf(false) }
     var loadingStage by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
-    val day = todayIso()
+    val day = store.gardenDay()
 
     LaunchedEffect(Unit) {
         store.online = phoneOnline(context)
@@ -191,7 +190,11 @@ fun TrellisApp(services: LiveServices) {
 
     val photoPicker =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-            if (uri != null) store.addPhoto(uri.toString())
+            val taskId =
+                store.book.pending
+                    .firstOrNull()
+                    ?.id ?: return@rememberLauncherForActivityResult
+            if (uri != null) store.addPhoto(uri.toString(), taskId)
         }
 
     val weather = weatherKindOf(store.book.weather?.word)
@@ -199,7 +202,7 @@ fun TrellisApp(services: LiveServices) {
         if (store.destination is Destination.Cover) {
             colorsFor(JournalTheme.CleanWhite, WeatherKind.Sunny)
         } else {
-            colorsFor(store.book.settings.theme, weather)
+            colorsFor(store.book.settings.theme, weather ?: WeatherKind.Overcast)
         }
     CompositionLocalProvider(LocalJournalColors provides colors) {
         if (shortWait) {
@@ -430,7 +433,13 @@ fun TrellisApp(services: LiveServices) {
                 TodayScreen(
                     book = book,
                     page = todayPageFrom(day, book.weather, book.pending, !store.online),
+                    photos =
+                        book.pending
+                            .firstOrNull()
+                            ?.let { store.photosFor(it.id) }
+                            .orEmpty(),
                     onDiary = { store.go(Destination.Diary) },
+                    onSettings = { store.go(Destination.Settings) },
                     onDidIt = { id -> store.markDone(id, day, nowIso()) },
                     onNotDone = { id, reason, note -> store.markNotDone(id, reason, note, day, nowIso()) },
                     onAddPhoto = {
@@ -443,7 +452,6 @@ fun TrellisApp(services: LiveServices) {
                 DiaryScreen(
                     pages = book.diary,
                     onOpen = { date -> store.go(Destination.Past(date)) },
-                    onSettings = { store.go(Destination.Settings) },
                     onToday = { store.go(Destination.Today) },
                 )
             }

@@ -53,11 +53,11 @@ extension JournalSession {
 
     func loadAccount() async {
         guard let session = sessionStore.read(), JournalBridge.isClerk(session) else {
-            showPending(journal.pendingTasks(day: JournalDayFormat.key(Date())))
+            pendingTasks = JournalBridge.withoutSampleCards(pendingTasks)
             return
         }
         askProductGarden(session)
-        showPending(journal.pendingTasks(day: JournalDayFormat.key(Date())))
+        pendingTasks = JournalBridge.withoutSampleCards(pendingTasks)
         persist()
     }
 

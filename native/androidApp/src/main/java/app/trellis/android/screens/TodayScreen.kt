@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,35 +26,32 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.BaselineShift
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import app.trellis.DayWeather
+import app.trellis.JournalNote
 import app.trellis.TemperatureUnit
 import app.trellis.TodayPage
 import app.trellis.TodayPageKind
 import app.trellis.android.R
-import app.trellis.android.garden.CachedDiaryDay
 import app.trellis.android.garden.PhoneBook
 import app.trellis.android.garden.TapedPhoto
-import app.trellis.android.garden.actionLinkFor
-import app.trellis.android.garden.footnotesFor
 import app.trellis.android.garden.weatherKindOf
 import app.trellis.android.journal.BodySize
 import app.trellis.android.journal.CircledButton
-import app.trellis.android.journal.FootSize
 import app.trellis.android.journal.HandText
 import app.trellis.android.journal.Handwritten
 import app.trellis.android.journal.JournalScaffold
@@ -63,15 +61,23 @@ import app.trellis.android.journal.TitleSize
 import app.trellis.android.journal.UnderlinedLink
 import app.trellis.android.journal.WeatherDrawing
 import app.trellis.android.journal.journalColors
+import app.trellis.howToLink
+import app.trellis.notesFor
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+private const val SWIPE_ANSWER_PX = 80f
+private const val DOTTED_ON_PX = 6f
+private const val DOTTED_OFF_PX = 5f
 
 @Composable
 fun TodayScreen(
     book: PhoneBook,
     page: TodayPage,
+    photos: List<TapedPhoto>,
     onDiary: () -> Unit,
+    onSettings: () -> Unit,
     onDidIt: (String) -> Unit,
     onNotDone: (String, String, String) -> Unit,
     onAddPhoto: () -> Unit,
@@ -83,7 +89,9 @@ fun TodayScreen(
     var reason by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     var openPhoto by remember { mutableStateOf<String?>(null) }
+    var openNote by remember { mutableStateOf<JournalNote?>(null) }
     var swipe by remember { mutableFloatStateOf(0f) }
+    val notes = task?.let(::notesFor).orEmpty()
 
     JournalScaffold(scroll = false) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -106,18 +114,19 @@ fun TodayScreen(
                         Modifier.pointerInput(task.id) {
                             detectHorizontalDragGestures(
                                 onDragEnd = {
-                                    if (swipe > 80f) onDidIt(task.id)
+                                    if (swipe > SWIPE_ANSWER_PX) onDidIt(task.id)
+                                    if (swipe < -SWIPE_ANSWER_PX) notDone = true
                                     swipe = 0f
                                 },
                                 onHorizontalDrag = { _, amount -> swipe += amount },
                             )
                         },
                 ) {
-                    FootnotedHeadline(task.headline, footnotesFor(task.headline))
+                    FootnotedHeadline(task.headline, notes) { openNote = it }
                     Spacer(Modifier.height(14.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                         UnderlinedLink(stringResource(R.string.see_more)) { seeMore = !seeMore }
-                        UnderlinedLink(actionLinkFor(task.headline)) { howTo = !howTo }
+                        UnderlinedLink(howToLink(task.headline)) { howTo = !howTo }
                     }
                     if (seeMore) {
                         Spacer(Modifier.height(10.dp))
@@ -140,33 +149,41 @@ fun TodayScreen(
                     Spacer(Modifier.height(16.dp))
                     HandText(stringResource(R.string.offline_can_mark), color = journalColors().mute)
                 }
-                TapedPhotos(book.photos) { openPhoto = it }
-            }
-            if (notDone && task != null) {
-                Spacer(Modifier.height(16.dp))
-                NotDoneNote(
-                    reason = reason,
-                    note = note,
-                    onReason = { reason = it },
-                    onNote = { note = it },
-                    onPhoto = onAddPhoto,
-                    onKeep = {
-                        onNotDone(task.id, reason.ifBlank { note }, note)
-                        notDone = false
-                        reason = ""
-                        note = ""
-                    },
-                )
+                TapedPhotos(photos) { openPhoto = it }
             }
             Spacer(Modifier.weight(1f))
             if (task != null && page.anotherTaskWaiting) {
                 HandText(stringResource(R.string.another_task_waiting), color = journalColors().mute)
                 Spacer(Modifier.height(18.dp))
             }
-            if (task != null) {
-                footnotesFor(task.headline).forEachIndexed { index, note ->
-                    FootnoteLine(number = index + 1, text = note.second)
-                }
+            UnderlinedLink(stringResource(R.string.today_settings), onClick = onSettings)
+        }
+    }
+    if (notDone && task != null) {
+        Dialog(onDismissRequest = { notDone = false }) {
+            NotDoneNote(
+                reason = reason,
+                note = note,
+                onReason = { reason = it },
+                onNote = { note = it },
+                onPhoto = onAddPhoto,
+                onKeep = {
+                    val kept = reason.trim()
+                    if (kept.isEmpty()) return@NotDoneNote
+                    onNotDone(task.id, kept, note)
+                    notDone = false
+                    reason = ""
+                    note = ""
+                },
+            )
+        }
+    }
+    openNote?.let { shown ->
+        Dialog(onDismissRequest = { openNote = null }) {
+            StickyNote {
+                HandText(shown.word, size = TitleSize)
+                HandText(shown.meaning)
+                CircledButton(stringResource(R.string.close)) { openNote = null }
             }
         }
     }
@@ -185,10 +202,10 @@ fun PastScreen(
 ) {
     val page = book.diary.find { it.day == pageDate }
     var warning by remember { mutableStateOf(false) }
-    var changingIndex by remember { mutableStateOf<Int?>(null) }
+    var changing by remember { mutableStateOf(false) }
     JournalScaffold {
         JournalHead(
-            weather = page?.weather ?: book.weather,
+            weather = page?.weather,
             units = book.settings.units.temperature,
             dateIso = pageDate,
             onDate = onDiary,
@@ -200,10 +217,12 @@ fun PastScreen(
             page.written.forEachIndexed { index, line ->
                 HandText(line, size = TitleSize)
                 HandText(page.answers.getOrNull(index).orEmpty(), color = journalColors().mute)
-                Spacer(Modifier.height(8.dp))
-                CircledButton(stringResource(R.string.change)) {
-                    changingIndex = index
-                    warning = true
+                if (changing) {
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        CircledButton(stringResource(R.string.did_it)) { onChange(index, true) }
+                        CircledButton(stringResource(R.string.not_done)) { onChange(index, false) }
+                    }
                 }
                 Spacer(Modifier.height(12.dp))
             }
@@ -216,19 +235,20 @@ fun PastScreen(
         if (earlier != null) {
             UnderlinedLink(stringResource(R.string.flip_earlier)) { onEarlier(earlier) }
         }
-        if (warning) {
+        if (!changing && page != null) {
             Spacer(Modifier.height(12.dp))
+            CircledButton(stringResource(R.string.change)) { warning = true }
+        }
+    }
+    if (warning) {
+        Dialog(onDismissRequest = { warning = false }) {
             StickyNote {
                 HandText(stringResource(R.string.later_tasks_redone), size = TitleSize)
                 HandText(stringResource(R.string.change_warning))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     CircledButton(stringResource(R.string.continue_label)) {
-                        val index = changingIndex
-                        val current = page?.answers?.getOrNull(index ?: -1)
-                        if (index != null && current != null) {
-                            onChange(index, current != "Did it.")
-                        }
                         warning = false
+                        changing = true
                     }
                     CircledButton(stringResource(R.string.leave_it)) { warning = false }
                 }
@@ -246,8 +266,10 @@ fun JournalHead(
 ) {
     val colors = journalColors()
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        WeatherDrawing(weatherKindOf(weather?.word))
-        HandText(weatherLabel(weather, units), size = BodySize, color = colors.ink)
+        if (weather != null) {
+            weatherKindOf(weather.word)?.let { WeatherDrawing(it) }
+            HandText(weatherLabel(weather, units), size = BodySize, color = colors.ink)
+        }
     }
     HandText(
         text = formatJournalDate(dateIso),
@@ -412,55 +434,27 @@ fun weatherLabel(
 }
 
 @Composable
-fun FootnoteLine(
-    number: Int,
-    text: String,
-) {
-    val colors = journalColors()
-    val annotated =
-        buildAnnotatedString {
-            withStyle(SpanStyle(fontSize = FootSize, baselineShift = BaselineShift.Superscript)) {
-                append(number.toString())
-            }
-            append(" ")
-            append(text)
-        }
-    Text(
-        text = annotated,
-        color = colors.mute,
-        fontFamily = Handwritten,
-        fontSize = FootSize,
-    )
-}
-
-@Composable
 fun FootnotedHeadline(
     headline: String,
-    notes: List<Pair<String, String>>,
+    notes: List<JournalNote>,
+    onOpen: (JournalNote) -> Unit,
 ) {
-    if (notes.isEmpty()) {
+    val hits = headlineHits(headline, notes)
+    if (hits.isEmpty()) {
         HandText(headline, size = TitleSize)
         return
     }
     val colors = journalColors()
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val annotated =
         buildAnnotatedString {
             var cursor = 0
-            val lower = headline.lowercase()
-            val hits =
-                notes
-                    .mapIndexedNotNull { index, (word, _) ->
-                        val at = lower.indexOf(word.lowercase())
-                        if (at < 0) null else Triple(at, word.length, index + 1)
-                    }.sortedBy { it.first }
-            for ((at, length, number) in hits) {
-                if (at < cursor) continue
-                append(headline.substring(cursor, at))
-                append(headline.substring(at, at + length))
-                withStyle(SpanStyle(fontSize = 14.sp, baselineShift = BaselineShift.Superscript)) {
-                    append(number.toString())
-                }
-                cursor = at + length
+            for (hit in hits) {
+                append(headline.substring(cursor, hit.start))
+                pushStringAnnotation(tag = "note", annotation = hit.note.word)
+                append(headline.substring(hit.start, hit.end))
+                pop()
+                cursor = hit.end
             }
             append(headline.substring(cursor))
         }
@@ -470,5 +464,55 @@ fun FootnotedHeadline(
         fontFamily = Handwritten,
         fontSize = TitleSize,
         style = TextStyle(lineHeight = TitleSize * 1.28f),
+        onTextLayout = { layout = it },
+        modifier =
+            Modifier
+                .pointerInput(headline, notes) {
+                    detectTapGestures { offset ->
+                        val at = layout?.getOffsetForPosition(offset) ?: return@detectTapGestures
+                        val word =
+                            annotated
+                                .getStringAnnotations("note", at, at)
+                                .firstOrNull()
+                                ?.item
+                        notes.find { it.word.equals(word, ignoreCase = true) }?.let(onOpen)
+                    }
+                }.drawWithContent {
+                    drawContent()
+                    val drawn = layout ?: return@drawWithContent
+                    for (hit in hits) {
+                        val start = drawn.getBoundingBox(hit.start)
+                        val end = drawn.getBoundingBox((hit.end - 1).coerceAtLeast(hit.start))
+                        drawLine(
+                            color = colors.ink,
+                            start = Offset(start.left, start.bottom),
+                            end = Offset(end.right, start.bottom),
+                            strokeWidth = 2f,
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(DOTTED_ON_PX, DOTTED_OFF_PX)),
+                        )
+                    }
+                },
     )
+}
+
+private data class HeadlineHit(
+    val start: Int,
+    val end: Int,
+    val note: JournalNote,
+)
+
+private fun headlineHits(
+    headline: String,
+    notes: List<JournalNote>,
+): List<HeadlineHit> {
+    val lower = headline.lowercase()
+    return notes
+        .mapNotNull { note ->
+            val at = lower.indexOf(note.word.lowercase())
+            if (at < 0) {
+                null
+            } else {
+                HeadlineHit(at, at + note.word.length, note)
+            }
+        }.sortedBy { it.start }
 }
