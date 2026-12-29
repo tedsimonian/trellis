@@ -1,0 +1,238 @@
+{
+ "ava": {
+  "garden": {
+   "person": {
+    "id": "22cf942b-f8a8-4088-89d3-d767a81ba9d4",
+    "admin1": "Victoria",
+    "latitude": -37.814,
+    "timezone": "Australia/Melbourne",
+    "longitude": 144.96332,
+    "time_unit": "hour",
+    "length_unit": null,
+    "lookup_name": "Melbourne, Victoria",
+    "time_amount": 1,
+    "time_period": "day",
+    "auth_user_id": "88aa3d11-1edb-4a3d-b463-d779c3dab059",
+    "country_code": "AU",
+    "trellis_role": null,
+    "already_growing": false,
+    "location_source": "manual",
+    "climate_cell_key": null,
+    "temperature_unit": null,
+    "garden_description": null,
+    "notifications_enabled": null
+   },
+   "spaces": [
+    {
+     "id": "b0af1939-4e3a-4adf-9377-8667c6864e43",
+     "name": null,
+     "setting": "outdoors",
+     "outdoor_kind": "backyard",
+     "greenhouse_kind": null
+    }
+   ],
+   "add_ons": {
+    "plan": "free",
+    "other": {},
+    "plants": 10,
+    "spaces": 1,
+    "credits": null
+   },
+   "plantings": [
+    {
+     "id": "65abd09e-6364-47c7-af3b-1d7d2e376edd",
+     "plant_id": "tomato",
+     "space_id": "b0af1939-4e3a-4adf-9377-8667c6864e43",
+     "started_as": "young_plant",
+     "container_id": "1bddc8c2-2f65-4e4e-9706-e8aac598122a",
+     "started_as_note": null,
+     "catalogue_version": "unpublished",
+     "name": "Tomato"
+    },
+    {
+     "id": "7862cb9e-1bb2-4176-a0ce-601f2022453d",
+     "plant_id": "basil",
+     "space_id": "b0af1939-4e3a-4adf-9377-8667c6864e43",
+     "started_as": "young_plant",
+     "container_id": "1bddc8c2-2f65-4e4e-9706-e8aac598122a",
+     "started_as_note": null,
+     "catalogue_version": "unpublished",
+     "name": "Basil"
+    },
+    {
+     "id": "03d7cd0d-ca01-41da-beee-7172bbead494",
+     "plant_id": "lettuce",
+     "space_id": "b0af1939-4e3a-4adf-9377-8667c6864e43",
+     "started_as": "young_plant",
+     "container_id": "1bddc8c2-2f65-4e4e-9706-e8aac598122a",
+     "started_as_note": null,
+     "catalogue_version": "unpublished",
+     "name": "Lettuce"
+    }
+   ],
+   "containers": [
+    {
+     "id": "1bddc8c2-2f65-4e4e-9706-e8aac598122a",
+     "name": null,
+     "place": "raised_bed",
+     "shape": "long",
+     "width": null,
+     "height": null,
+     "material": "terracotta",
+     "space_id": "b0af1939-4e3a-4adf-9377-8667c6864e43",
+     "size_unit": null
+    }
+   ]
+  },
+  "limits": {
+   "trellis_role": null,
+   "unlimited_garden": false,
+   "add_ons": {
+    "plan": "free",
+    "plants": 10,
+    "spaces": 1,
+    "credits": null,
+    "other": {}
+   }
+  },
+  "page": {
+   "id": "f433ffa6-225d-4045-ab7a-def71848753e",
+   "tasks": [
+    {
+     "id": "11a51d25-b209-41fc-844c-c4ddd6adc445",
+     "status": "completed",
+     "wording": "Bring the lettuce in",
+     "plant_id": "lettuce",
+     "card_body": "Frost is likely tonight, low about -3\u00b0C. Bring them in before dark, or cover a heavy planter with frost cloth.",
+     "action_name": "How to bring in",
+     "instructions": "Frost is likely tonight, with a low of about -3\u00b0C.\nCarry the lettuce indoors or into a garage before dark.\nIf a planter is too heavy to move, cover it with frost cloth instead.\nPut them back outside in the morning once the air has warmed up.",
+     "catalogue_version": "unpublished",
+     "success_criterion": "The plants look the same in the morning as they did at dusk."
+    },
+    {
+     "id": "bbdb002d-b8e8-4e38-beb1-8b19676a6a20",
+     "status": "released",
+     "wording": "Water the lettuce",
+     "plant_id": "lettuce",
+     "card_body": "Slowly, until water runs from the bottom of your planter.",
+     "action_name": "How to water",
+     "instructions": "There isn't enough rain in the forecast for this plant.\nWater the potting mix slowly until water runs out of the bottom of the planter.\nWater the mix at the base of the plants, not the leaves.\nCheck it again on the next dry day.",
+     "catalogue_version": "unpublished",
+     "success_criterion": "The mix is damp right through."
+    },
+    {
+     "id": "a94e51b9-3f7b-49e7-9cd7-5c85f7ea1096",
+     "status": "released",
+     "wording": "Start hardening off the basil",
+     "plant_id": "basil",
+     "card_body": "Put the basil outside for 1 hour today, in shade and out of the wind. Then bring it in. Add time each day for 14 days.",
+     "action_name": "How to harden off",
+     "instructions": "\nDo this before planting out.\nPut the plant outside for 1 hour today, in shade and out of the wind. Then bring it in.\nLeave it out a little longer each day, for 14 days in all.\nIt can stay outside from around 12\u00a0Jan.",
+     "catalogue_version": "unpublished",
+     "success_criterion": "The plants look just as they did when they went out."
+    },
+    {
+     "id": "58cac99b-2468-4f1d-968a-2f9ed77ff53b",
+     "status": "released",
+     "wording": "Water the basil",
+     "plant_id": "basil",
+     "card_body": "Water slowly until water runs from the bottom of the pot or tray, then tip out what collects in the saucer.",
+     "action_name": "How to water",
+     "instructions": "Water the potting mix at the base of the basil until water runs out of the drainage holes.\nEmpty the saucer after a few minutes so the roots don't sit in water.\nFeel the mix first. If it still feels damp, wait a day and water then.",
+     "catalogue_version": "unpublished",
+     "success_criterion": "The mix is damp right through."
+    }
+   ],
+   "local_date": "2026-12-29",
+   "weather_word": "sunny",
+   "temperature_c": 9
+  }
+ },
+ "ben": {
+  "garden": {
+   "person": {
+    "id": "d2a17aae-c1d6-4d90-b00b-7f0b2106f3be",
+    "admin1": "Victoria",
+    "latitude": -37.814,
+    "timezone": "Australia/Melbourne",
+    "longitude": 144.96332,
+    "time_unit": "hour",
+    "length_unit": null,
+    "lookup_name": "Melbourne, Victoria",
+    "time_amount": 1,
+    "time_period": "day",
+    "auth_user_id": "2e48331d-6d59-4bc8-a90e-f05911cca279",
+    "country_code": "AU",
+    "trellis_role": null,
+    "already_growing": false,
+    "location_source": "manual",
+    "climate_cell_key": null,
+    "temperature_unit": null,
+    "garden_description": null,
+    "notifications_enabled": null
+   },
+   "spaces": [
+    {
+     "id": "573312cf-465e-4346-9b85-9937d4b4eb3b",
+     "name": null,
+     "setting": "outdoors",
+     "outdoor_kind": "backyard",
+     "greenhouse_kind": null
+    }
+   ],
+   "add_ons": {
+    "plan": "free",
+    "other": {},
+    "plants": 10,
+    "spaces": 1,
+    "credits": null
+   },
+   "plantings": [
+    {
+     "id": "cfcbcd60-8f6d-4e83-8d09-971b667ef3d7",
+     "plant_id": "basil",
+     "space_id": "573312cf-465e-4346-9b85-9937d4b4eb3b",
+     "started_as": "young_plant",
+     "container_id": "27e98ead-8be7-43ca-93df-5f3aa22fe730",
+     "started_as_note": null,
+     "catalogue_version": "unpublished",
+     "name": "Basil"
+    },
+    {
+     "id": "47023be4-9ffe-40b3-8b08-23727e52562c",
+     "plant_id": "mint",
+     "space_id": "573312cf-465e-4346-9b85-9937d4b4eb3b",
+     "started_as": "young_plant",
+     "container_id": "27e98ead-8be7-43ca-93df-5f3aa22fe730",
+     "started_as_note": null,
+     "catalogue_version": "unpublished",
+     "name": "Mint"
+    }
+   ],
+   "containers": [
+    {
+     "id": "27e98ead-8be7-43ca-93df-5f3aa22fe730",
+     "name": null,
+     "place": "raised_bed",
+     "shape": "long",
+     "width": null,
+     "height": null,
+     "material": "terracotta",
+     "space_id": "573312cf-465e-4346-9b85-9937d4b4eb3b",
+     "size_unit": null
+    }
+   ]
+  },
+  "limits": {
+   "trellis_role": null,
+   "unlimited_garden": false,
+   "add_ons": {
+    "plan": "free",
+    "plants": 10,
+    "spaces": 1,
+    "credits": null,
+    "other": {}
+   }
+  }
+ }
+}
