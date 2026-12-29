@@ -3,9 +3,13 @@ package app.trellis.android.screens
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import app.trellis.COVER_ACTION_SEED
 import app.trellis.COVER_CREATE
@@ -43,13 +47,16 @@ import app.trellis.android.journal.CoverStrokeRoundRect
 import app.trellis.android.journal.CoverTrellisLeaf
 import app.trellis.android.journal.CoverUnderline
 import app.trellis.android.journal.JournalScaffold
+import app.trellis.android.journal.aboveKeyboard
 import app.trellis.android.journal.coverAt
 import app.trellis.android.journal.coverBox
+import app.trellis.android.journal.heightPx
 import app.trellis.android.journal.journalColors
 import app.trellis.android.journal.placed
 import app.trellis.coverDrop
 import app.trellis.coverNoticeBox
 import app.trellis.coverPaperBox
+import app.trellis.coverPaperHeight
 import app.trellis.coverPaperLength
 
 data class CoverForm(
@@ -74,6 +81,11 @@ fun CoverScreen(
     form: CoverForm,
     actions: CoverActions,
 ) {
+    val focus = LocalFocusManager.current
+    val submitAndPutKeyboardAway = {
+        focus.clearFocus()
+        actions.onSubmit()
+    }
     JournalScaffold(
         scroll = false,
         foot = false,
@@ -81,7 +93,7 @@ fun CoverScreen(
         contentInset = false,
         paperAspect = COVER_DRAWING_PAPER_HEIGHT / COVER_DRAWING_PAPER_WIDTH,
     ) {
-        CoverPaperPage(form = form, actions = actions)
+        CoverPaperPage(form = form, actions = actions.copy(onSubmit = submitAndPutKeyboardAway))
     }
 }
 
@@ -93,7 +105,14 @@ private fun CoverPaperPage(
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val place = CoverPlace(paperWidth = constraints.maxWidth.toFloat())
         val drop = coverPaperLength(coverDrop(form.offersEmail), place.paperWidth)
-        Box(modifier = Modifier.fillMaxSize().coverAt(left = 0f, top = drop)) {
+        Box(
+            modifier =
+                Modifier
+                    .verticalScroll(rememberScrollState())
+                    .fillMaxWidth()
+                    .heightPx(coverPaperHeight(place.paperWidth))
+                    .coverAt(left = 0f, top = drop),
+        ) {
             CoverTrellisLeaf(paperWidth = place.paperWidth)
             CoverMasthead(place)
             when (form.state.step) {
@@ -224,7 +243,7 @@ private fun CoverAction(
         paperWidth = place.paperWidth,
         seed = COVER_ACTION_SEED,
         onClick = actions.onSubmit,
-        modifier = Modifier.coverBox(place.placed(if (creating) COVER_CREATE else COVER_SIGN_IN)),
+        modifier = Modifier.coverBox(place.placed(if (creating) COVER_CREATE else COVER_SIGN_IN)).aboveKeyboard(),
     )
 }
 

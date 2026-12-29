@@ -2,9 +2,9 @@ package app.trellis.android.screens
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -12,8 +12,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -22,6 +25,7 @@ import app.trellis.COVER_EMAIL_SEED
 import app.trellis.COVER_FIELD_CORNER
 import app.trellis.COVER_FIELD_INSET
 import app.trellis.COVER_PASSWORD_SEED
+import app.trellis.CoverStep
 import app.trellis.android.R
 import app.trellis.android.journal.CoverHandLabel
 import app.trellis.android.journal.CoverStrokeRoundRect
@@ -34,7 +38,9 @@ internal data class CoverFieldInput(
     val placeholder: String,
     val keyboard: KeyboardType,
     val seed: Float,
+    val imeAction: ImeAction,
     val onValue: (String) -> Unit,
+    val onDone: () -> Unit,
 )
 
 @Composable
@@ -47,7 +53,9 @@ internal fun emailField(
         placeholder = stringResource(R.string.sign_in_email),
         keyboard = KeyboardType.Email,
         seed = COVER_EMAIL_SEED,
+        imeAction = if (form.state.step == CoverStep.ForgotPassword) ImeAction.Done else ImeAction.Next,
         onValue = actions.onEmail,
+        onDone = actions.onSubmit,
     )
 
 internal fun passwordField(
@@ -60,7 +68,9 @@ internal fun passwordField(
         placeholder = placeholder,
         keyboard = KeyboardType.Password,
         seed = COVER_PASSWORD_SEED,
+        imeAction = ImeAction.Done,
         onValue = actions.onPassword,
+        onDone = actions.onSubmit,
     )
 
 @Composable
@@ -93,12 +103,13 @@ internal fun CoverField(
                 ),
             cursorBrush = SolidColor(colors.ink),
             visualTransformation = if (hidden) PasswordVisualTransformation() else VisualTransformation.None,
-            keyboardOptions = KeyboardOptions(keyboardType = field.keyboard),
+            keyboardOptions = KeyboardOptions(keyboardType = field.keyboard, imeAction = field.imeAction),
+            keyboardActions = KeyboardActions(onDone = { field.onDone() }),
             singleLine = true,
             modifier =
                 Modifier
-                    .align(Alignment.CenterStart)
-                    .fillMaxWidth()
+                    .fillMaxSize()
+                    .semantics { contentDescription = field.placeholder }
                     .padding(
                         horizontal =
                             with(LocalDensity.current) {
@@ -106,7 +117,7 @@ internal fun CoverField(
                             },
                     ),
             decorationBox = { inner ->
-                Box {
+                Box(contentAlignment = Alignment.CenterStart) {
                     if (field.value.isEmpty()) {
                         CoverHandLabel(field.placeholder, sizePx = fontPx, color = colors.mute)
                     }

@@ -11,6 +11,9 @@ enum class CoverStep {
 
 enum class CoverNotice {
     SignInFailed,
+    LoginMismatch,
+    AddressInUse,
+    EmailNotSent,
     TryAgain,
     Unreachable,
     AddressNeeded,
@@ -102,6 +105,9 @@ private fun noticeFor(
 ): CoverNotice =
     when (outcome) {
         EmailOutcome.Unreachable -> CoverNotice.Unreachable
+        EmailOutcome.LoginMismatch -> CoverNotice.LoginMismatch
+        EmailOutcome.AddressInUse -> CoverNotice.AddressInUse
+        EmailOutcome.EmailNotSent -> CoverNotice.EmailNotSent
         EmailOutcome.AddressMissing, EmailOutcome.AddressRefused -> CoverNotice.AddressNeeded
         EmailOutcome.PasswordMissing -> CoverNotice.PasswordNeeded
         EmailOutcome.PasswordTooWeak -> CoverNotice.PasswordTooWeak

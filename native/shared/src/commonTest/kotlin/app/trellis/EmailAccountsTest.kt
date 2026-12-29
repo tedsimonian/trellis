@@ -29,17 +29,32 @@ class EmailAccountsTest {
     }
 
     @Test
-    fun aSignUpLooksTheSameWhetherOrNotTheAddressHasAnAccount() {
+    fun aSignUpSaysWhatHappenedToTheConfirmation() {
         val replies =
-            listOf(
-                HttpResponse(200, """{"id":"user-1","email":"fern@example.com"}"""),
-                refusal(422, "user_already_exists"),
-                refusal(429, "over_email_send_rate_limit"),
-                refusal(400, "email_address_not_authorized"),
-                refusal(500, "unexpected_failure"),
+            mapOf(
+                HttpResponse(200, """{"id":"user-1","identities":[{"id":"1"}]}""") to EmailOutcome.ConfirmationSent,
+                HttpResponse(200, """{"id":"stand-in","identities":[]}""") to EmailOutcome.AddressInUse,
+                refusal(422, "user_already_exists") to EmailOutcome.AddressInUse,
+                refusal(429, "over_email_send_rate_limit") to EmailOutcome.EmailNotSent,
+                refusal(400, "email_address_not_authorized") to EmailOutcome.EmailNotSent,
+                refusal(500, "unexpected_failure") to EmailOutcome.EmailNotSent,
             )
-        for (reply in replies) {
-            assertEquals(EmailOutcome.ConfirmationSent, phone(reply).accounts.createAccount(LOGIN, NOW).outcome)
+        for ((reply, outcome) in replies) {
+            assertEquals(outcome, phone(reply).accounts.createAccount(LOGIN, NOW).outcome, reply.body)
+        }
+    }
+
+    @Test
+    fun aFailedSignInNamesItsOwnReason() {
+        val replies =
+            mapOf(
+                refusal(400, "invalid_credentials") to CoverNotice.LoginMismatch,
+                refusal(500, "unexpected_failure") to CoverNotice.SignInFailed,
+                null to CoverNotice.Unreachable,
+            )
+        for ((reply, notice) in replies) {
+            val outcome = phone(reply).accounts.signIn(LOGIN, NOW).outcome
+            assertEquals(notice, coverAfter(CoverStep.SignIn, outcome).notice)
         }
     }
 

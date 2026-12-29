@@ -13,6 +13,9 @@ private val SUCCESS_STATUSES = 200..299
 private val SERVER_FAULT_STATUSES = 500..599
 private val SESSION_REFUSED_STATUSES = setOf(401, 403)
 
+private val ADDRESS_IN_USE_CODES = setOf("user_already_exists", "email_exists")
+private val MAIL_REFUSED_CODES = setOf("over_email_send_rate_limit", "email_address_not_authorized")
+
 private val REFUSED_FOR_ANY_ADDRESS =
     mapOf(
         "validation_failed" to EmailOutcome.AddressRefused,
@@ -60,8 +63,11 @@ enum class EmailOutcome {
     ResetSent,
     ChooseNewPassword,
     AskedTooSoon,
+    EmailNotSent,
+    LoginMismatch,
     AddressMissing,
     AddressRefused,
+    AddressInUse,
     PasswordMissing,
     PasswordTooWeak,
     PasswordUnchanged,
@@ -102,13 +108,12 @@ class EmailAccounts(
         missingFrom(login)?.let { return answer(it) }
         val response =
             post(PASSWORD_GRANT_PATH, loginFields(login)) ?: return answer(EmailOutcome.Unreachable)
-        if (errorCodeOf(response) == "email_not_confirmed") return answer(EmailOutcome.ConfirmationSent)
-        return signedInFrom(response, nowEpochMs)
+        sessionFrom(response, nowEpochMs)?.let { return EmailAnswer(EmailOutcome.SignedIn, it) }
+        return answer(signInRefusal(response))
     }
 
     /**
-     * Creates an account, or sends its confirmation again. The answer is the same when the address
-     * already has an account.
+     * Creates an account, or sends its confirmation again.
      */
     fun createAccount(
         login: EmailLogin,
@@ -120,9 +125,8 @@ class EmailAccounts(
         val response =
             post(withRedirect(SIGNUP_PATH), loginFields(login) + proofFields(email.purpose))
                 ?: return answer(EmailOutcome.Unreachable)
-        refusalForAnyAddress(response)?.let { return answer(it) }
-        val session = sessionFrom(response, nowEpochMs)
-        if (session != null) return EmailAnswer(EmailOutcome.SignedIn, session)
+        sessionFrom(response, nowEpochMs)?.let { return EmailAnswer(EmailOutcome.SignedIn, it) }
+        signUpRefusal(response)?.let { return answer(it) }
         remember(email)
         return answer(EmailOutcome.ConfirmationSent)
     }
@@ -260,12 +264,33 @@ private fun openedOutcome(purpose: EmailPurpose): EmailOutcome =
         EmailPurpose.ResetPassword -> EmailOutcome.ChooseNewPassword
     }
 
-private fun signedInFrom(
-    response: HttpResponse,
-    nowEpochMs: Long,
-): EmailAnswer {
-    val session = sessionFrom(response, nowEpochMs) ?: return answer(EmailOutcome.Failed)
-    return EmailAnswer(EmailOutcome.SignedIn, session)
+private fun signInRefusal(response: HttpResponse): EmailOutcome =
+    when (errorCodeOf(response)) {
+        "email_not_confirmed" -> EmailOutcome.ConfirmationSent
+        "invalid_credentials" -> EmailOutcome.LoginMismatch
+        else -> EmailOutcome.Failed
+    }
+
+/**
+ * Names why no confirmation went out, or null when one did.
+ */
+private fun signUpRefusal(response: HttpResponse): EmailOutcome? {
+    if (isAddressInUse(response)) return EmailOutcome.AddressInUse
+    if (response.status in SUCCESS_STATUSES) return null
+    if (response.status in SERVER_FAULT_STATUSES) return EmailOutcome.EmailNotSent
+    val code = errorCodeOf(response)
+    if (code in MAIL_REFUSED_CODES) return EmailOutcome.EmailNotSent
+    return REFUSED_FOR_ANY_ADDRESS[code] ?: EmailOutcome.Failed
+}
+
+/**
+ * Tells whether a sign-up met a confirmed account. With confirmation emails on, the server answers
+ * 200 with a stand-in user who has no identities, and sends nothing.
+ */
+private fun isAddressInUse(response: HttpResponse): Boolean {
+    if (errorCodeOf(response) in ADDRESS_IN_USE_CODES) return true
+    val user = parseJson(response.body)?.asObject()
+    return response.status in SUCCESS_STATUSES && user?.arrayField("identities")?.isEmpty() == true
 }
 
 private fun sessionFrom(

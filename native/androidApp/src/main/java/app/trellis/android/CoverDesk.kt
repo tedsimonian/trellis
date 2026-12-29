@@ -63,6 +63,16 @@ class CoverDesk(
         state = CoverState(step, notice = null)
     }
 
+    /**
+     * Turns back to a blank first page, so the next person at this phone does not meet the last
+     * one's email.
+     */
+    fun startOver() {
+        email = ""
+        password = ""
+        turnTo(CoverStep.SignIn)
+    }
+
     fun clearArrived() {
         arrived = null
     }
@@ -111,8 +121,7 @@ class CoverDesk(
         state = coverAfter(state.step, answer.outcome)
         when (answer.outcome) {
             EmailOutcome.SignedIn -> {
-                password = ""
-                recovered = null
+                startOver()
                 arrived = answer.session
             }
 

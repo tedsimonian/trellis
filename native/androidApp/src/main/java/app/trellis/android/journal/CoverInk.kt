@@ -12,12 +12,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -139,7 +144,7 @@ fun CoverInkButton(
 ) {
     val colors = journalColors()
     Box(
-        modifier = modifier.clickable(onClick = onClick),
+        modifier = modifier.clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         CoverStrokeOval(paperWidth = paperWidth, seed = seed, color = colors.ink)
@@ -258,7 +263,7 @@ fun CoverAccountLink(
         text = text,
         sizePx = coverPaperLength(COVER_LINK_FONT, paperWidth),
         color = journalColors().mute,
-        modifier = modifier.clickable(onClick = onClick),
+        modifier = modifier.clickable(role = Role.Button, onClick = onClick),
     )
 }
 
@@ -344,6 +349,19 @@ fun Modifier.coverBox(placed: CoverBox): Modifier =
         width = placed.width,
         height = placed.height,
     )
+
+/**
+ * Scrolls this mark into view whenever the keyboard moves. It must sit inside a scrolling page.
+ */
+@Composable
+internal fun Modifier.aboveKeyboard(): Modifier {
+    val view = remember { BringIntoViewRequester() }
+    val keyboardHeight = WindowInsets.ime.getBottom(LocalDensity.current)
+    LaunchedEffect(keyboardHeight) {
+        if (keyboardHeight > 0) view.bringIntoView()
+    }
+    return bringIntoViewRequester(view)
+}
 
 fun Modifier.coverAt(
     left: Float,

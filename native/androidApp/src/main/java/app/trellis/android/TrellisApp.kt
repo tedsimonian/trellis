@@ -121,26 +121,21 @@ fun TrellisApp(
 
     LaunchedEffect(Unit) {
         store.online = phoneOnline(context)
+        val held = (store.sessionState as? SessionState.SignedIn)?.session
+        if (held != null) {
+            val refreshed = withContext(Dispatchers.IO) { refreshHeldSession(services, held, nowMs()) }
+            store.settleRefresh(held, refreshed)
+        }
         if (store.book.gardenSaved) {
             withContext(Dispatchers.IO) { store.refreshGarden(day) }
             store.online = phoneOnline(context)
         }
     }
 
-    LaunchedEffect(Unit) {
-        val held = (store.sessionState as? SessionState.SignedIn)?.session ?: return@LaunchedEffect
-        val restored = withContext(Dispatchers.IO) { refreshHeldSession(services, held, nowMs()) }
-        if (restored != null) {
-            store.keepIfSignedIn(SignInOutcome.SignedIn, restored)
-        } else {
-            store.signOut()
-        }
-    }
-
     LaunchedEffect(desk.arrived) {
         val session = desk.arrived ?: return@LaunchedEffect
         store.keepIfSignedIn(SignInOutcome.SignedIn, session)
-        withContext(Dispatchers.IO) { store.askProductGarden() }
+        store.askProductGarden()
         desk.clearArrived()
     }
 
@@ -204,9 +199,7 @@ fun TrellisApp(
             }
         }
         when (val dest = store.destination) {
-            Destination.Cover -> {
-                Unit
-            }
+            Destination.Cover -> {}
 
             Destination.SetupLocation -> {
                 LocationAskScreen(
@@ -431,7 +424,7 @@ fun TrellisApp(
                         DeleteAccountScreen(
                             onDelete = {
                                 settingsPane = "main"
-                                desk.turnTo(CoverStep.SignIn)
+                                desk.startOver()
                                 scope.launch {
                                     withContext(Dispatchers.IO) { store.deleteAccount() }
                                 }
@@ -448,7 +441,7 @@ fun TrellisApp(
                             onGarden = { settingsPane = "garden" },
                             onDeleteAccount = { settingsPane = "delete" },
                             onSignOut = {
-                                desk.turnTo(CoverStep.SignIn)
+                                desk.startOver()
                                 store.signOut()
                             },
                             onBack = { store.go(Destination.Today) },

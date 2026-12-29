@@ -25,6 +25,7 @@ import app.trellis.android.journal.CoverHandNote
 import app.trellis.android.journal.CoverInkButton
 import app.trellis.android.journal.CoverInkLink
 import app.trellis.android.journal.CoverPlace
+import app.trellis.android.journal.aboveKeyboard
 import app.trellis.android.journal.coverBox
 import app.trellis.android.journal.heightPx
 import app.trellis.android.journal.journalColors
@@ -64,6 +65,7 @@ internal fun CoverNotePage(
             onClick = actions.onSubmit,
             modifier =
                 Modifier
+                    .aboveKeyboard()
                     .widthPx(coverPaperLength(COVER_GOOGLE_WIDTH, paperWidth))
                     .heightPx(coverPaperLength(COVER_GOOGLE_HEIGHT, paperWidth)),
         )
@@ -142,6 +144,9 @@ private fun noticeText(notice: CoverNotice): String =
     stringResource(
         when (notice) {
             CoverNotice.SignInFailed -> R.string.sign_in_failed
+            CoverNotice.LoginMismatch -> R.string.notice_login_mismatch
+            CoverNotice.AddressInUse -> R.string.notice_address_in_use
+            CoverNotice.EmailNotSent -> R.string.notice_email_not_sent
             CoverNotice.TryAgain -> R.string.notice_try_again
             CoverNotice.Unreachable -> R.string.notice_unreachable
             CoverNotice.AddressNeeded -> R.string.notice_address_needed
