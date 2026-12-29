@@ -55,3 +55,11 @@ export const timeWriteSchema = z.strictObject({
   period: nullableText,
 });
 export type TimeWrite = z.infer<typeof timeWriteSchema>;
+
+export const journalAnswerWriteSchema = z.strictObject({
+  task_id: z.uuid(),
+  outcome: z.enum(['done', 'declined', 'not-today', 'not-yet']),
+  reason: nullableText,
+  note: nullableText,
+});
+export type JournalAnswerWrite = z.infer<typeof journalAnswerWriteSchema>;
