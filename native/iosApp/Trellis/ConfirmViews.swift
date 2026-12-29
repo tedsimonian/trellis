@@ -10,33 +10,66 @@ struct GardenBookView: View {
     @State private var pendingGarden = false
 
     var body: some View {
-        JournalScaffold(
-            theme: session.theme,
-            weather: session.weather,
-            cornerLabel: JournalCopy.garden,
-            showsLeaf: true,
-            onLeaf: { session.settingsPane = "main" },
-            content: {
-                VStack(alignment: .leading, spacing: 14) {
-                    Text(JournalCopy.thisGarden)
-                        .font(JournalFont.hand(JournalMeasure.handwrittenTitle))
-                    ForEach(session.currentSpace.plants, id: \.self) { plant in
-                        WrittenLink(title: plant, theme: session.theme) {
-                            pendingPlant = plant
-                        }
-                    }
-                    WrittenLink(title: JournalCopy.deleteGarden, theme: session.theme) {
-                        pendingGarden = true
-                    }
-                    gardenConfirms
-                    CircledButton(title: JournalCopy.back, theme: session.theme) {
-                        session.settingsPane = "main"
-                    }
-                    Spacer()
-                }
-                .foregroundStyle(session.theme.ink)
+        VStack(alignment: .leading, spacing: 14) {
+            Text(JournalCopy.thisGarden)
+                .font(JournalFont.hand(JournalMeasure.handwrittenTitle))
+            ForEach(session.garden.spaces) { space in
+                spaceLines(space)
             }
-        )
+            WrittenLink(title: JournalCopy.addAPlant, theme: session.theme) {
+                guard session.gardenPlantCount() < FreeAccount.plantLimit else { return }
+                session.garden.addingFromBook = true
+                session.persistGarden()
+                session.open(.gardenAddPlant)
+            }
+            WrittenLink(title: JournalCopy.addAContainer, theme: session.theme) {
+                session.garden.pendingContainer = .blank()
+                session.garden.addingFromBook = true
+                session.persistGarden()
+                session.open(.gardenAddContainer)
+            }
+            WrittenLink(title: JournalCopy.addASpace, theme: session.theme) {
+                if session.garden.spaces.count >= FreeAccount.spaceLimit {
+                    return
+                }
+            }
+            if session.gardenPlantCount() >= FreeAccount.plantLimit {
+                Text(JournalCopy.plantLimit)
+                    .font(JournalFont.hand(JournalMeasure.handwrittenSmall))
+                    .foregroundStyle(session.theme.muted)
+            }
+            if session.garden.spaces.count >= FreeAccount.spaceLimit {
+                Text(JournalCopy.oneSpaceOnly)
+                    .font(JournalFont.hand(JournalMeasure.handwrittenSmall))
+                    .foregroundStyle(session.theme.muted)
+            }
+            WrittenLink(title: JournalCopy.deleteGarden, theme: session.theme) {
+                pendingGarden = true
+            }
+            gardenConfirms
+            CircledButton(title: JournalCopy.back, theme: session.theme) {
+                session.open(.settings)
+            }
+            Spacer()
+        }
+        .foregroundStyle(session.theme.ink)
+    }
+
+    private func spaceLines(_ space: JournalSpace) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(space.heading)
+                .font(JournalFont.hand(JournalMeasure.handwrittenBody, bold: true))
+            ForEach(Array(space.containers.enumerated()), id: \.offset) { _, pot in
+                Text(pot.summary(lengthUnit: session.settings.length))
+                    .font(JournalFont.hand(JournalMeasure.handwrittenBody))
+                    .foregroundStyle(session.theme.muted)
+            }
+            ForEach(space.plants, id: \.self) { plant in
+                WrittenLink(title: plant, theme: session.theme) {
+                    pendingPlant = plant
+                }
+            }
+        }
     }
 
     @ViewBuilder

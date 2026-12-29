@@ -48,11 +48,17 @@ enum JournalBridge {
         return SetupDraft(
             location: garden.place.flatMap(sharedPlace),
             usedTypedLocation: garden.usedTypedLocation,
+            alreadyGrowing: garden.alreadyGrowing.map { KotlinBoolean(bool: $0) },
+            existingDescription: garden.existingDescription.isEmpty ? nil : garden.existingDescription,
             exposure: exposure(space.kind),
             outdoorsPlace: space.outdoorPlace?.rawValue,
             greenhouseKind: space.greenhousePlace?.rawValue,
-            plants: space.plants.map { DraftPlant(cropSlug: cropSlug($0), name: $0) },
+            plants: space.plants.map {
+                DraftPlant(cropSlug: cropSlug($0), name: $0, startMethod: garden.startMethod, containerIndex: 0)
+            },
+            startMethod: garden.startMethod,
             container: draftContainer(space.container),
+            extraContainers: space.extraContainers.compactMap(draftContainer),
             spacesSeen: garden.spacesSeen,
             timeAmount: time.amount,
             timeUnit: time.unit,

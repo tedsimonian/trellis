@@ -8,10 +8,13 @@ struct JournalRootView: View {
             switch session.route {
             case .cover:
                 CoverView()
-            case .setupLocation, .setupLocationTyped, .setupSpace, .setupSpaceOutdoors,
-                 .setupSpaceGreenhouse, .setupPlants, .setupPlantsAdd, .setupPlantsCatalogue,
-                 .setupContainer, .setupSpaces, .setupTime, .setupReview, .setupLoading:
+            case .setupLocation, .setupLocationTyped, .setupStart, .setupDescribe, .setupSpace,
+                 .setupSpaceOutdoors, .setupSpaceGreenhouse, .setupPlants, .setupPlantsAdd,
+                 .setupPlantsCatalogue, .setupPlantsStart, .setupContainer, .setupSpaces, .setupTime,
+                 .setupReview, .setupLoading:
                 SetupFlowView()
+            case .garden, .gardenAddPlant, .gardenAddContainer, .gardenMoreContainers:
+                GardenBookFlowView()
             case .today:
                 TodayPageView()
             case .diary:
@@ -20,8 +23,6 @@ struct JournalRootView: View {
                 PastDayView(dayId: dayId)
             case .settings:
                 switch session.settingsPane {
-                case "garden":
-                    GardenBookView()
                 case "delete":
                     DeleteAccountView()
                 default:

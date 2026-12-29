@@ -41,6 +41,25 @@ enum JournalCopy {
     static let placePlaceholder = String(localized: "Vancouver, British Columbia")
     static let matchingPlaces = String(localized: "Matching places")
     static let noMatchingPlace = String(localized: "No matching place, try again.")
+    static let alreadyGrowingAsk = String(localized: "Is this garden already growing?")
+    static let alreadyGrowingHint = String(localized: "A new garden, or one that is already underway.")
+    static let newGarden = String(localized: "A new garden")
+    static let alreadyGrowing = String(localized: "Already growing")
+    static let describeThisGarden = String(localized: "Describe this garden")
+    static let describeGardenHint = String(
+        localized: "Write or speak what is already growing, and the space it is in."
+    )
+    static let speakTheGarden = String(localized: "Speak")
+    static let seedsOrYoungPlants = String(localized: "Seeds or young plants?")
+    static let seedsOrYoungHint = String(localized: "Say how these plants start.")
+    static let seeds = String(localized: "Seeds")
+    static let youngPlants = String(localized: "Young plants")
+    static let addAContainer = String(localized: "Add a container")
+    static let needAnotherContainer = String(localized: "Do the plants need another container?")
+    static let needAnotherContainerHint = String(
+        localized: "Setup starts with one container. Another can be added here."
+    )
+    static let notNow = String(localized: "Not now")
     static let whatIsThisSpace = String(localized: "What is this space?")
     static let spaceStart = String(localized: "Start with outdoors, indoors, or a greenhouse.")
     static let outdoors = String(localized: "Outdoors")

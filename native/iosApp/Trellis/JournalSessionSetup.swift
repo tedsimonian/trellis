@@ -1,4 +1,5 @@
 import Foundation
+import Shared
 
 extension JournalSession {
     func usePhoneLocation() async {
@@ -9,6 +10,11 @@ extension JournalSession {
             if let place = await places.reverse(latitude: fix.latitude, longitude: fix.longitude) {
                 garden.place = place
                 locationDenied = false
+                persist()
+            } else {
+                locationDenied = true
+                garden.usedTypedLocation = true
+                route = .setupLocationTyped
                 persist()
             }
         } catch {
@@ -50,7 +56,7 @@ extension JournalSession {
         updateSpace { space in
             if let index = space.plants.firstIndex(of: name) {
                 space.plants.remove(at: index)
-            } else if space.plants.count < FreeAccount.plantLimit {
+            } else if gardenPlantCount() < FreeAccount.plantLimit {
                 space.plants.append(name)
             }
         }
@@ -58,28 +64,74 @@ extension JournalSession {
 
     func addPlant(_ name: String) {
         updateSpace { space in
-            guard !space.plants.contains(name), space.plants.count < FreeAccount.plantLimit else { return }
+            guard !space.plants.contains(name), gardenPlantCount() < FreeAccount.plantLimit else { return }
             space.plants.append(name)
         }
+    }
+
+    func gardenPlantCount() -> Int {
+        garden.spaces.reduce(0) { $0 + $1.plants.count }
     }
 
     func saveGarden() async {
         garden.reviewAccepted = true
         route = .setupLoading
-        for stage in 0..<7 {
-            loadingStage = stage
-            try? await Task.sleep(nanoseconds: 450_000_000)
+        persist()
+        loadingStage = 0
+        let draft = JournalBridge.setupDraft(from: garden)
+        guard SetupDraftKt.localGardenReady(draft: draft) else {
+            garden.setupComplete = false
+            persist()
+            route = .setupReview
+            return
         }
+        loadingStage = 2
         garden.setupComplete = true
         persist()
-        await loadAccount()
+        guard gardenWritten() else {
+            garden.setupComplete = false
+            persist()
+            route = .setupReview
+            return
+        }
+        loadingStage = 6
         await refreshWeather()
         route = .today
+    }
+
+    func gardenWritten() -> Bool {
+        persist()
+        guard let stored: GardenDraft = decode(gardenKey) else { return false }
+        return stored.setupComplete && stored.place != nil && stored.timeChosen
     }
 
     func updateSpace(_ edit: (inout JournalSpace) -> Void) {
         let index = garden.currentSpaceIndex
         edit(&garden.spaces[index])
         persist()
+    }
+
+    var editingPot: JournalPot {
+        garden.addingFromBook ? garden.pendingContainer : currentSpace.container
+    }
+
+    func setPot(_ edit: (inout JournalPot) -> Void) {
+        if garden.addingFromBook {
+            edit(&garden.pendingContainer)
+        } else {
+            let index = garden.currentSpaceIndex
+            edit(&garden.spaces[index].container)
+        }
+        persist()
+    }
+
+    func savePendingContainer() {
+        guard garden.pendingContainer.isReady else { return }
+        let index = garden.currentSpaceIndex
+        garden.spaces[index].extraContainers.append(garden.pendingContainer)
+        garden.pendingContainer = .blank()
+        garden.addingFromBook = false
+        persist()
+        route = .garden
     }
 }

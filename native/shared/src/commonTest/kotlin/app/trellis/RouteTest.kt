@@ -52,7 +52,7 @@ class RouteTest {
                         source = LOCATION_SOURCE_MANUAL,
                     ),
             )
-        assertEquals(Destination.SetupSpace, openingDestination(session, placed, gardenSaved = false))
+        assertEquals(Destination.SetupStart, openingDestination(session, placed, gardenSaved = false))
     }
 
     @Test

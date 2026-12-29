@@ -6,6 +6,10 @@ const val ROUTE_SETUP_LOCATION = "setup.location"
 
 const val ROUTE_SETUP_LOCATION_TYPED = "setup.location.typed"
 
+const val ROUTE_SETUP_START = "setup.start"
+
+const val ROUTE_SETUP_DESCRIBE = "setup.describe"
+
 const val ROUTE_SETUP_SPACE = "setup.space"
 
 const val ROUTE_SETUP_SPACE_OUTDOORS = "setup.space.outdoors"
@@ -17,6 +21,8 @@ const val ROUTE_SETUP_PLANTS = "setup.plants"
 const val ROUTE_SETUP_PLANTS_ADD = "setup.plants.add"
 
 const val ROUTE_SETUP_PLANTS_CATALOGUE = "setup.plants.catalogue"
+
+const val ROUTE_SETUP_PLANTS_START = "setup.plants.start"
 
 const val ROUTE_SETUP_CONTAINER = "setup.container"
 
@@ -42,17 +48,28 @@ const val ROUTE_SETTINGS_UNITS = "settings.units"
 
 const val ROUTE_SETTINGS_NOTIFICATIONS = "settings.notifications"
 
+const val ROUTE_GARDEN = "garden"
+
+const val ROUTE_GARDEN_ADD_PLANT = "garden.add.plant"
+
+const val ROUTE_GARDEN_ADD_CONTAINER = "garden.add.container"
+
+const val ROUTE_GARDEN_MORE_CONTAINERS = "garden.more.containers"
+
 val JOURNAL_ROUTE_IDS: List<String> =
     listOf(
         ROUTE_COVER,
         ROUTE_SETUP_LOCATION,
         ROUTE_SETUP_LOCATION_TYPED,
+        ROUTE_SETUP_START,
+        ROUTE_SETUP_DESCRIBE,
         ROUTE_SETUP_SPACE,
         ROUTE_SETUP_SPACE_OUTDOORS,
         ROUTE_SETUP_SPACE_GREENHOUSE,
         ROUTE_SETUP_PLANTS,
         ROUTE_SETUP_PLANTS_ADD,
         ROUTE_SETUP_PLANTS_CATALOGUE,
+        ROUTE_SETUP_PLANTS_START,
         ROUTE_SETUP_CONTAINER,
         ROUTE_SETUP_SPACES,
         ROUTE_SETUP_TIME,
@@ -65,6 +82,10 @@ val JOURNAL_ROUTE_IDS: List<String> =
         ROUTE_SETTINGS_THEMES,
         ROUTE_SETTINGS_UNITS,
         ROUTE_SETTINGS_NOTIFICATIONS,
+        ROUTE_GARDEN,
+        ROUTE_GARDEN_ADD_PLANT,
+        ROUTE_GARDEN_ADD_CONTAINER,
+        ROUTE_GARDEN_MORE_CONTAINERS,
     )
 
 sealed class Destination {
@@ -80,6 +101,14 @@ sealed class Destination {
 
     data object SetupLocationTyped : Destination() {
         override val routeId: String = ROUTE_SETUP_LOCATION_TYPED
+    }
+
+    data object SetupStart : Destination() {
+        override val routeId: String = ROUTE_SETUP_START
+    }
+
+    data object SetupDescribe : Destination() {
+        override val routeId: String = ROUTE_SETUP_DESCRIBE
     }
 
     data object SetupSpace : Destination() {
@@ -104,6 +133,10 @@ sealed class Destination {
 
     data object SetupPlantsCatalogue : Destination() {
         override val routeId: String = ROUTE_SETUP_PLANTS_CATALOGUE
+    }
+
+    data object SetupPlantsStart : Destination() {
+        override val routeId: String = ROUTE_SETUP_PLANTS_START
     }
 
     data object SetupContainer : Destination() {
@@ -155,6 +188,22 @@ sealed class Destination {
     data object SettingsNotifications : Destination() {
         override val routeId: String = ROUTE_SETTINGS_NOTIFICATIONS
     }
+
+    data object GardenBook : Destination() {
+        override val routeId: String = ROUTE_GARDEN
+    }
+
+    data object GardenAddPlant : Destination() {
+        override val routeId: String = ROUTE_GARDEN_ADD_PLANT
+    }
+
+    data object GardenAddContainer : Destination() {
+        override val routeId: String = ROUTE_GARDEN_ADD_CONTAINER
+    }
+
+    data object GardenMoreContainers : Destination() {
+        override val routeId: String = ROUTE_GARDEN_MORE_CONTAINERS
+    }
 }
 
 /**
@@ -170,12 +219,15 @@ fun destinationFrom(
         ROUTE_COVER -> Destination.Cover
         ROUTE_SETUP_LOCATION -> Destination.SetupLocation
         ROUTE_SETUP_LOCATION_TYPED -> Destination.SetupLocationTyped
+        ROUTE_SETUP_START -> Destination.SetupStart
+        ROUTE_SETUP_DESCRIBE -> Destination.SetupDescribe
         ROUTE_SETUP_SPACE -> Destination.SetupSpace
         ROUTE_SETUP_SPACE_OUTDOORS -> Destination.SetupSpaceOutdoors
         ROUTE_SETUP_SPACE_GREENHOUSE -> Destination.SetupSpaceGreenhouse
         ROUTE_SETUP_PLANTS -> Destination.SetupPlants
         ROUTE_SETUP_PLANTS_ADD -> Destination.SetupPlantsAdd
         ROUTE_SETUP_PLANTS_CATALOGUE -> Destination.SetupPlantsCatalogue
+        ROUTE_SETUP_PLANTS_START -> Destination.SetupPlantsStart
         ROUTE_SETUP_CONTAINER -> Destination.SetupContainer
         ROUTE_SETUP_SPACES -> Destination.SetupSpaces
         ROUTE_SETUP_TIME -> Destination.SetupTime
@@ -188,6 +240,10 @@ fun destinationFrom(
         ROUTE_SETTINGS_THEMES -> Destination.SettingsThemes
         ROUTE_SETTINGS_UNITS -> Destination.SettingsUnits
         ROUTE_SETTINGS_NOTIFICATIONS -> Destination.SettingsNotifications
+        ROUTE_GARDEN -> Destination.GardenBook
+        ROUTE_GARDEN_ADD_PLANT -> Destination.GardenAddPlant
+        ROUTE_GARDEN_ADD_CONTAINER -> Destination.GardenAddContainer
+        ROUTE_GARDEN_MORE_CONTAINERS -> Destination.GardenMoreContainers
         else -> null
     }
 

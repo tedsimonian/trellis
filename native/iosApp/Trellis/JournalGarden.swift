@@ -37,9 +37,15 @@ struct GardenDraft: Codable, Equatable {
     var time: JournalTime
     var setupComplete: Bool
     var usedTypedLocation: Bool
+    var alreadyGrowing: Bool?
+    var existingDescription: String
+    var startMethod: String?
     var spacesSeen: Bool
     var timeChosen: Bool
     var reviewAccepted: Bool
+    var askedMoreContainers: Bool
+    var addingFromBook: Bool
+    var pendingContainer: JournalPot
 
     static func empty() -> GardenDraft {
         GardenDraft(
@@ -48,9 +54,15 @@ struct GardenDraft: Codable, Equatable {
             time: .starting(),
             setupComplete: false,
             usedTypedLocation: false,
+            alreadyGrowing: nil,
+            existingDescription: "",
+            startMethod: nil,
             spacesSeen: false,
             timeChosen: false,
-            reviewAccepted: false
+            reviewAccepted: false,
+            askedMoreContainers: false,
+            addingFromBook: false,
+            pendingContainer: .blank()
         )
     }
 
@@ -62,18 +74,30 @@ struct GardenDraft: Codable, Equatable {
         time: JournalTime,
         setupComplete: Bool,
         usedTypedLocation: Bool,
+        alreadyGrowing: Bool?,
+        existingDescription: String,
+        startMethod: String?,
         spacesSeen: Bool,
         timeChosen: Bool,
-        reviewAccepted: Bool
+        reviewAccepted: Bool,
+        askedMoreContainers: Bool,
+        addingFromBook: Bool,
+        pendingContainer: JournalPot
     ) {
         self.place = place
         self.spaces = spaces
         self.time = time
         self.setupComplete = setupComplete
         self.usedTypedLocation = usedTypedLocation
+        self.alreadyGrowing = alreadyGrowing
+        self.existingDescription = existingDescription
+        self.startMethod = startMethod
         self.spacesSeen = spacesSeen
         self.timeChosen = timeChosen
         self.reviewAccepted = reviewAccepted
+        self.askedMoreContainers = askedMoreContainers
+        self.addingFromBook = addingFromBook
+        self.pendingContainer = pendingContainer
     }
 
     init(from decoder: Decoder) throws {
@@ -83,9 +107,15 @@ struct GardenDraft: Codable, Equatable {
         time = try container.decodeIfPresent(JournalTime.self, forKey: .time) ?? .starting()
         setupComplete = try container.decodeIfPresent(Bool.self, forKey: .setupComplete) ?? false
         usedTypedLocation = try container.decodeIfPresent(Bool.self, forKey: .usedTypedLocation) ?? false
+        alreadyGrowing = try container.decodeIfPresent(Bool.self, forKey: .alreadyGrowing)
+        existingDescription = try container.decodeIfPresent(String.self, forKey: .existingDescription) ?? ""
+        startMethod = try container.decodeIfPresent(String.self, forKey: .startMethod)
         spacesSeen = try container.decodeIfPresent(Bool.self, forKey: .spacesSeen) ?? false
         timeChosen = try container.decodeIfPresent(Bool.self, forKey: .timeChosen) ?? false
         reviewAccepted = try container.decodeIfPresent(Bool.self, forKey: .reviewAccepted) ?? false
+        askedMoreContainers = try container.decodeIfPresent(Bool.self, forKey: .askedMoreContainers) ?? false
+        addingFromBook = try container.decodeIfPresent(Bool.self, forKey: .addingFromBook) ?? false
+        pendingContainer = try container.decodeIfPresent(JournalPot.self, forKey: .pendingContainer) ?? .blank()
     }
 }
 
