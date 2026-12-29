@@ -1,4 +1,4 @@
-import { gardenStoreConnected, readGardenRows, rebuildGardenReady } from './persist.mjs';
+import { gardenStoreConnected, readGardenRows, rebuildGardenReady, rebuildRpc } from './persist.mjs';
 import { searchGardeners } from './lookup.mjs';
 import { readEnv } from './env.mjs';
 
@@ -134,23 +134,17 @@ async function loadGardens() {
 }
 
 async function loadRebuildGardens() {
-  const people = await readGardenRows(
-    '/rest/v1/people?select=id,auth_user_id,country_code,deleted_at',
-    'rebuild',
-  );
-  const spaces = await readGardenRows('/rest/v1/spaces?select=id,person_id', 'rebuild');
-  const containers = await readGardenRows('/rest/v1/containers?select=id,person_id', 'rebuild');
-  const plantings = await readGardenRows('/rest/v1/plantings?select=id,person_id', 'rebuild');
+  const people = await rebuildRpc('rebuild_list_people');
   const byAuth = {};
-  for (const person of people) {
-    if (person.deleted_at || person.auth_user_id == null) continue;
+  for (const person of Array.isArray(people) ? people : []) {
+    if (person.auth_user_id == null) continue;
     byAuth[person.auth_user_id] = {
       personId: person.id,
       authUserId: person.auth_user_id,
       country: person.country_code ?? '',
-      spaces: countFor(spaces, person.id),
-      containers: countFor(containers, person.id),
-      plantings: countFor(plantings, person.id),
+      spaces: Number(person.spaces ?? 0),
+      containers: Number(person.containers ?? 0),
+      plantings: Number(person.plantings ?? 0),
       source: 'rebuild',
     };
   }
@@ -226,10 +220,6 @@ async function authAdmin(path) {
 
 function authAdminReady() {
   return readEnv('SUPABASE_URL') !== '' && readEnv('SUPABASE_SECRET_KEY') !== '';
-}
-
-function countFor(rows, id, key = 'person_id') {
-  return rows.filter((row) => row[key] === id).length;
 }
 
 function countryFromLocale(locale) {

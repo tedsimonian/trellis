@@ -147,6 +147,34 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION public.rebuild_list_people()
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = rebuild, public, pg_temp
+AS $$
+BEGIN
+  RETURN COALESCE((
+    SELECT jsonb_agg(jsonb_build_object(
+      'id', person.id,
+      'auth_user_id', person.auth_user_id,
+      'country_code', person.country_code,
+      'spaces', (
+        SELECT count(*) FROM rebuild.spaces AS space WHERE space.person_id = person.id
+      ),
+      'containers', (
+        SELECT count(*) FROM rebuild.containers AS container WHERE container.person_id = person.id
+      ),
+      'plantings', (
+        SELECT count(*) FROM rebuild.plantings AS planting WHERE planting.person_id = person.id
+      )
+    ) ORDER BY person.created_at)
+    FROM rebuild.people AS person
+    WHERE person.deleted_at IS NULL
+  ), '[]'::jsonb);
+END;
+$$;
+
 REVOKE ALL ON FUNCTION public.rebuild_ensure_auth_person(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.rebuild_ensure_auth_person(uuid) TO service_role;
 REVOKE ALL ON FUNCTION public.rebuild_ensure_person(text) FROM service_role;

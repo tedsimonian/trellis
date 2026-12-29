@@ -147,6 +147,11 @@ fun TrellisApp(
 
     LaunchedEffect(Unit) {
         store.online = phoneOnline(context)
+        val held = (store.sessionState as? SessionState.SignedIn)?.session
+        if (held != null) {
+            val refreshed = withContext(Dispatchers.IO) { refreshHeldSession(services, held, nowMs()) }
+            store.settleRefresh(held, refreshed)
+        }
         if (store.book.gardenSaved) {
             withContext(Dispatchers.IO) { store.refreshGarden(day) }
             store.online = phoneOnline(context)
@@ -158,23 +163,21 @@ fun TrellisApp(
             watchPhoneNetwork(context) { online ->
                 val cameBack = online && !store.online
                 store.online = online
-                if (cameBack && store.book.gardenSaved) {
+                if (cameBack) {
                     scope.launch {
-                        withContext(Dispatchers.IO) { store.refreshGarden(store.gardenDay()) }
+                        val held = (store.sessionState as? SessionState.SignedIn)?.session
+                        if (held != null) {
+                            val refreshed =
+                                withContext(Dispatchers.IO) { refreshHeldSession(services, held, nowMs()) }
+                            store.settleRefresh(held, refreshed)
+                        }
+                        if (store.book.gardenSaved) {
+                            withContext(Dispatchers.IO) { store.refreshGarden(store.gardenDay()) }
+                        }
                     }
                 }
             }
         onDispose { stop() }
-    }
-
-    LaunchedEffect(Unit) {
-        val held = (store.sessionState as? SessionState.SignedIn)?.session ?: return@LaunchedEffect
-        val restored = withContext(Dispatchers.IO) { refreshHeldSession(services, held, nowMs()) }
-        if (restored != null) {
-            store.keepIfSignedIn(SignInOutcome.SignedIn, restored)
-        } else {
-            store.signOut()
-        }
     }
 
     LaunchedEffect(oauthCallback) {
