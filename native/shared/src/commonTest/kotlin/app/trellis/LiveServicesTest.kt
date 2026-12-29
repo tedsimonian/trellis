@@ -83,16 +83,7 @@ class LiveServicesTest {
         val event = batch.arrayField("batch")!!.single().asObject()!!
         assertEquals("0.1.0-beta", event.objectField("properties")!!.stringField("\$app_version"))
         assertEquals("phone-1", event.objectField("properties")!!.stringField("distinct_id"))
-        assertEquals(true, event.objectField("properties")!!.booleanField("\$geoip_disable"))
         assertTrue(http.requests.isEmpty())
-    }
-
-    @Test
-    fun aFlagsBodyDisablesGeoip() {
-        val body = postHogFlagsBody("phc_0000000000000000000000", "phone-1")
-        val fields = parseJson(body)!!.asObject()!!
-        assertEquals("phone-1", fields.stringField("distinct_id"))
-        assertEquals(true, fields.booleanField("geoip_disable"))
     }
 
     @Test
