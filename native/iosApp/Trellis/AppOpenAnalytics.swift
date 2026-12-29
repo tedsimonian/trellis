@@ -55,7 +55,7 @@ private func sendIosAppOpens(
         let services = LiveServices(
             env: publicEnvFromBundle(),
             http: HttpCallKt.sharedHttpCall(),
-            appVersion: iosAppVersion() ?? ""
+            appVersion: installedAppVersion()
         )
         var pending = AppOpenCaptureKt.sendPendingAppOpens(
             services: services,

@@ -11,7 +11,7 @@ import Testing
         ],
         origin: "a test"
     )
-    let services = LiveServices(env: env, http: http)
+    let services = LiveServices(env: env, http: http, appVersion: "")
     let installation = AppOpenCaptureKt.mintInstallationId(
         epochMs: 1_704_067_200_000,
         draw: { KotlinDouble(double: 0) }
