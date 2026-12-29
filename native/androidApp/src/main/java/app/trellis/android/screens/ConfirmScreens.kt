@@ -1,5 +1,6 @@
 package app.trellis.android.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -24,10 +26,12 @@ import app.trellis.android.journal.HandText
 import app.trellis.android.journal.Handwritten
 import app.trellis.android.journal.HoldCircledButton
 import app.trellis.android.journal.JournalScaffold
+import app.trellis.android.journal.SmallPlantLoader
 import app.trellis.android.journal.StickyNote
 import app.trellis.android.journal.TitleSize
 import app.trellis.android.journal.UnderlinedLink
 import app.trellis.android.journal.journalColors
+import kotlinx.coroutines.launch
 
 private const val AGREE_PHRASE = "I agree"
 
@@ -78,11 +82,19 @@ fun GardenBookScreen(
     }
 }
 
+/**
+ * Asks before an account is deleted, and stays here with a note when the deletion did not finish.
+ *
+ * @param deleteAccount - answers whether the server confirmed the deletion
+ */
 @Composable
 fun DeleteAccountScreen(
-    onDelete: () -> Unit,
+    deleteAccount: suspend () -> Boolean,
     onBack: () -> Unit,
 ) {
+    val scope = rememberCoroutineScope()
+    var deleting by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
     var typed by remember { mutableStateOf("") }
     val agreed = typed.trim() == AGREE_PHRASE
     val colors = journalColors()
@@ -110,10 +122,25 @@ fun DeleteAccountScreen(
             )
         }
         Spacer(Modifier.height(20.dp))
+        if (deleting) {
+            BackHandler {}
+            SmallPlantLoader()
+            return@JournalScaffold
+        }
+        if (failed) {
+            StickyNote { HandText(stringResource(R.string.delete_account_failed)) }
+            Spacer(Modifier.height(20.dp))
+        }
         HoldCircledButton(
             label = stringResource(R.string.hold_to_delete),
             enabled = agreed,
-            onHeld = onDelete,
+            onHeld = {
+                deleting = true
+                scope.launch {
+                    failed = !deleteAccount()
+                    deleting = false
+                }
+            },
         )
         Spacer(Modifier.height(12.dp))
         CircledButton(stringResource(R.string.keep_account), onClick = onBack)

@@ -70,13 +70,15 @@ struct GardenBookView: View {
 struct DeleteAccountView: View {
     @EnvironmentObject private var session: JournalSession
     @State private var typed = ""
+    @State private var deleting = false
+    @State private var failed = false
 
     var body: some View {
         JournalScaffold(
             theme: session.theme,
             weather: session.weather,
             cornerLabel: JournalCopy.thisBook,
-            showsLeaf: true,
+            showsLeaf: !deleting,
             onLeaf: { session.settingsPane = "main" },
             content: {
                 VStack(alignment: .leading, spacing: 14) {
@@ -93,20 +95,41 @@ struct DeleteAccountView: View {
                         .overlay(alignment: .bottom) {
                             Rectangle().fill(session.theme.ink).frame(height: 1)
                         }
-                    HoldCircledButton(
-                        title: JournalCopy.holdToDelete,
-                        theme: session.theme,
-                        enabled: typed.trimmingCharacters(in: .whitespacesAndNewlines) == agreePhrase,
-                        onHeld: session.deleteAccount
-                    )
-                    CircledButton(title: JournalCopy.keepAccount, theme: session.theme) {
-                        session.settingsPane = "main"
+                    if deleting {
+                        PlantLoader(theme: session.theme)
+                    } else {
+                        choices
                     }
                     Spacer()
                 }
                 .foregroundStyle(session.theme.ink)
             }
         )
+    }
+
+    @ViewBuilder
+    private var choices: some View {
+        if failed {
+            StickyNote(theme: session.theme) {
+                Text(JournalCopy.deleteAccountFailed)
+                    .font(JournalFont.hand(JournalMeasure.handwrittenBody))
+            }
+        }
+        HoldCircledButton(
+            title: JournalCopy.holdToDelete,
+            theme: session.theme,
+            enabled: typed.trimmingCharacters(in: .whitespacesAndNewlines) == agreePhrase,
+            onHeld: { Task { await delete() } }
+        )
+        CircledButton(title: JournalCopy.keepAccount, theme: session.theme) {
+            session.settingsPane = "main"
+        }
+    }
+
+    private func delete() async {
+        deleting = true
+        failed = await !session.deleteAccount()
+        deleting = false
     }
 }
 

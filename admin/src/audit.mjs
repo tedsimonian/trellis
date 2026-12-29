@@ -2,7 +2,8 @@ import { persistAudit, readAuditTrail } from './persist.mjs';
 import { nextId } from './store.mjs';
 
 /**
- * Appends one staff action to the audit trail. Rows are never edited later.
+ * Appends one staff action to the audit trail. Rows are never edited later, except that deleting an
+ * account takes that person's details out of the rows about them.
  *
  * @param state - Dashboard state
  * @param entry - Actor, action, target, before, after, and reason

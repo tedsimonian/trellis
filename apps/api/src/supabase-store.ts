@@ -132,7 +132,8 @@ export function createSupabaseStore(env: ApiEnv): GardenStore {
       ),
     recordJournalAnswer: async (personId, answer) =>
       recordedAnswerId(await recordJournalAnswer(client, personId, answer)),
-    deletePerson: (personId) => rpc(client, 'rebuild_delete_person', { p_person_id: personId }),
+    deleteAccount: (authUserId) =>
+      rpc(client, 'rebuild_delete_account', { p_auth_user_id: authUserId }),
   };
 }
 

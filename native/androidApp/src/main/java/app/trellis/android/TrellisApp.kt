@@ -475,11 +475,15 @@ fun TrellisApp(
 
                     "delete" -> {
                         DeleteAccountScreen(
-                            onDelete = {
-                                settingsPane = "main"
-                                scope.launch {
-                                    withContext(Dispatchers.IO) { store.deleteAccount() }
+                            deleteAccount = {
+                                val deleted = withContext(Dispatchers.IO) { store.deleteAccount(nowMs()) }
+                                if (deleted) {
+                                    settingsPane = "main"
+                                    coverEmail = ""
+                                    coverPassword = ""
+                                    store.forgetAccount()
                                 }
+                                deleted
                             },
                             onBack = { settingsPane = "main" },
                         )
