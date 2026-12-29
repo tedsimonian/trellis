@@ -8,8 +8,9 @@ extension JournalSession {
     }
 
     func keepNotDone(reason: String) {
-        guard let task = todayTask else { return }
-        record(task: task, outcome: .notDone, reason: reason)
+        let kept = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let task = todayTask, !kept.isEmpty else { return }
+        record(task: task, outcome: .notDone, reason: kept)
         showsNotDone = false
         writtenReason = ""
         shortNote = ""
@@ -44,26 +45,32 @@ extension JournalSession {
     }
 
     func addPhoto(_ data: Data) {
+        guard let taskId = todayTask?.id else { return }
         let tilts = [-7.0, 4.0, -3.0, 6.0]
-        let photo = TapedPhoto(id: UUID(), jpeg: data, tiltDegrees: tilts[photos.count % tilts.count])
+        let tapedForTask = photos.filter { $0.taskId == taskId }.count
+        let photo = TapedPhoto(
+            id: UUID(),
+            jpeg: data,
+            tiltDegrees: tilts[tapedForTask % tilts.count],
+            taskId: taskId
+        )
         photos.append(photo)
         persist()
     }
 
     func refreshWeather() async {
         guard let place = garden.place else { return }
-        if let reading = await weatherService.reading(for: place, day: JournalDayFormat.key(Date())) {
-            weather = reading
-            persist()
-        }
+        let reading = await weatherService.reading(for: place, day: gardenDayKey)
+        weather = reading
+        persist()
     }
 
     func showPending(_ tasks: [JournalTask]) {
-        releasedTasks = tasks
+        releasedTasks = JournalPageKt.withoutSampleCoaching(tasks: tasks)
         let page = JournalBridge.todayPage(
-            day: JournalDayFormat.key(Date()),
+            day: gardenDayKey,
             weather: weather,
-            pending: tasks,
+            pending: releasedTasks,
             offline: offline
         )
         var cards: [JournalCard] = []
@@ -71,16 +78,16 @@ extension JournalSession {
             cards.append(JournalBridge.card(from: task))
         }
         if page.anotherTaskWaiting {
-            cards.append(contentsOf: tasks.dropFirst().map(JournalBridge.card))
+            cards.append(contentsOf: releasedTasks.dropFirst().map(JournalBridge.card))
         }
         pendingTasks = cards
     }
 
     func record(task: JournalCard, outcome: TaskOutcome, reason: String?) {
+        let taped = photos.filter { $0.taskId == task.id || $0.taskId.isEmpty }
         pendingTasks.removeAll { $0.id == task.id }
         releasedTasks.removeAll { $0.id == task.id }
-        let today = Date()
-        let key = JournalDayFormat.key(today)
+        let key = gardenDayKey
         let line = DiaryLine(
             id: UUID(),
             taskId: task.id,
@@ -88,7 +95,7 @@ extension JournalSession {
             outcome: outcome,
             reason: reason,
             note: shortNote.isEmpty ? nil : shortNote,
-            photoJPEG: photos.last?.jpeg
+            photoJPEG: taped.last?.jpeg
         )
         if let index = diaryDays.firstIndex(where: { $0.id == key }) {
             diaryDays[index].lines.append(line)
@@ -96,8 +103,8 @@ extension JournalSession {
             diaryDays.append(
                 JournalDiaryDay(
                     id: key,
-                    date: today,
-                    weather: weather ?? WeatherReading(kind: .overcast, celsius: 0),
+                    date: JournalDayFormat.date(from: key, timezone: gardenTimezone),
+                    weather: weather,
                     lines: [line]
                 )
             )

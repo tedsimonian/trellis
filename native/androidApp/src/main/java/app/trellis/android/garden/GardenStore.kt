@@ -29,9 +29,10 @@ import app.trellis.clerkAccessToken
 import app.trellis.destinationAllowed
 import app.trellis.openingDestination
 import app.trellis.sessionStateFrom
+import app.trellis.withoutSampleCoaching
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
+import java.time.ZoneId
 
 private const val PLANT_LIMIT = 10
 
@@ -42,7 +43,7 @@ class GardenStore(
     private val forecast: DayForecast,
     private val services: LiveServices,
 ) {
-    var book by mutableStateOf(disk.read())
+    var book by mutableStateOf(disk.read().withoutSampleCoaching())
         private set
 
     var sessionState by mutableStateOf(sessionStateFrom(sessions))
@@ -248,7 +249,7 @@ class GardenStore(
 
     fun refreshWeather(day: String) {
         val place = book.setup.location ?: return
-        val weather = forecast.today(place, day) ?: return
+        val weather = forecast.today(place, day)
         update { it.copy(weather = weather, todayIso = day) }
     }
 
@@ -259,8 +260,7 @@ class GardenStore(
         if (account != null) {
             saveGardenOnce(account, drafts, day)
         }
-        val released = account?.readReleasedTasks().orEmpty()
-        val pending = released.ifEmpty { sampleJournalTasks() }
+        val pending = withoutSampleCoaching(account?.readReleasedTasks().orEmpty())
         write(
             book.copy(
                 gardenSaved = true,
@@ -291,10 +291,16 @@ class GardenStore(
         mark(taskId, ANSWER_DECLINED, TASK_STATUS_CANCELLED, reason, note.ifBlank { null }, day, nowIso)
     }
 
-    fun addPhoto(uri: String) {
-        val tilt = if (book.photos.size % 2 == 0) -6f else 5f
-        update { it.copy(photos = it.photos + TapedPhoto(uri, tilt)) }
+    fun addPhoto(
+        uri: String,
+        taskId: String,
+    ) {
+        val tapedForTask = book.photos.count { it.taskId == taskId }
+        val tilt = PHOTO_TILTS[tapedForTask % PHOTO_TILTS.size]
+        update { it.copy(photos = it.photos + TapedPhoto(uri, tilt, taskId)) }
     }
+
+    fun photosFor(taskId: String): List<TapedPhoto> = book.photos.filter { photo -> photo.taskId == taskId || photo.taskId.isEmpty() }
 
     fun changePast(
         day: String,
@@ -315,6 +321,8 @@ class GardenStore(
             }
         update { it.copy(diary = diary) }
     }
+
+    fun gardenDay(): String = gardenDayIso(book.setup.location?.timezone)
 
     private fun mark(
         taskId: String,
@@ -356,7 +364,7 @@ class GardenStore(
                 answer = answer,
                 answeredOn = day,
                 note = note,
-                photoPath = book.photos.lastOrNull()?.uri,
+                photoPath = photosFor(taskId).lastOrNull()?.uri,
                 synced = false,
             )
         queue.enqueue(mark)
@@ -404,6 +412,22 @@ class GardenStore(
     private fun liveAccount(): GardenAccount? = null
 }
 
-fun todayIso(): String = LocalDate.now(ZoneOffset.UTC).toString()
+private val PHOTO_TILTS = listOf(-7f, 4f, -3f, 6f)
+
+private fun PhoneBook.withoutSampleCoaching(): PhoneBook = copy(pending = withoutSampleCoaching(pending))
+
+/**
+ * The garden's local calendar day. A missing or unknown timezone uses the phone's zone.
+ */
+fun gardenDayIso(
+    timezone: String?,
+    now: Instant = Instant.now(),
+): String {
+    val zone =
+        timezone
+            ?.let { id -> runCatching { ZoneId.of(id) }.getOrNull() }
+            ?: ZoneId.systemDefault()
+    return now.atZone(zone).toLocalDate().toString()
+}
 
 fun nowIso(): String = Instant.now().toString()

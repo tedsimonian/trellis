@@ -11,10 +11,18 @@ Each box ends with its proof:
 
 The rebuild keeps each account's plants, garden spaces, credits, and any other offering limit in `rebuild.add_ons`. A signed-up account starts on the free tier: one garden space and up to 10 plants. Friends and family, a Trellis Clerk role, hold unlimited garden spaces and plants. An admin can raise a free account's limits from the admin dashboard with no payment and no plan upgrade. An upgrade keeps the higher of the new plan and the limit the account already holds.
 
+The native journal opens on today's page after setup. That page shows one pending task, the garden's local day, and the weather only when a reading is present. Sample frost and watering lines are not today's coaching. An unfamiliar word uses a dotted underline and opens a note. Not done opens a sticky-note dialog. A swipe or a button can mark Did it or Not done. The how-to link and copy come from the task. Photos are taped to that task. Settings opens from today's page. Changing a past page warns that later tasks may be redone, then rewrites the diary line.
+
 ```mermaid
 flowchart LR
   classDef unproven fill:#fff3e6,stroke:#e8730c,stroke-dasharray:4 3,color:#1c1c1c
   open([You open Trellis])
+
+  journal_today["Today's journal page: one pending task, the garden day, weather only when known<br/>✓ JournalTaskTest.kt<br/>✓ TodayPlanTest.kt<br/>✓ JournalPageTest.kt<br/>✓ GardenDayTest.kt"]
+  journal_note["An unfamiliar word: dotted underline opens a note<br/>✓ JournalPageTest.kt"]
+  journal_not_done["Not done: a sticky-note dialog asks why<br/>✗ unproven"]:::unproven
+  journal_settings["Settings from today's page<br/>✗ unproven"]:::unproven
+  journal_past["A past page: Change warns that later tasks may be redone<br/>✗ unproven"]:::unproven
 
   subgraph start [Getting started]
     setup_place["Where is your garden?<br/>✓ verify-trellis › first-setup › Place<br/>✓ verify-trellis › first-setup › Choose the place<br/>✓ derive.test.ts<br/>✓ frost-date-guard.test.ts<br/>✓ southern-season.test.ts"]
@@ -34,6 +42,11 @@ flowchart LR
     kept_note["Your account already had a garden: a note says your new answers were set aside<br/>✗ unproven"]:::unproven
   end
 
+  open -->|setup finished| journal_today
+  journal_today -->|tap an underlined word| journal_note
+  journal_today -->|Not done| journal_not_done
+  journal_today -->|Settings| journal_settings
+  journal_today -->|tap the date, then a past day| journal_past
   open -->|first time on this phone| setup_place
   open -->|you signed out on this phone| sign_in
   open -->|you signed out on this phone| google_sign_in

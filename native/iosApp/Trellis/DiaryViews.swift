@@ -24,7 +24,7 @@ struct DiaryView: View {
                     ForEach(days) { day in
                         Button(action: { session.open(.past(day.id)) }, label: {
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(JournalDayFormat.written(day.date))
+                                Text(JournalDayFormat.written(day.date, timezone: session.gardenTimezone))
                                     .font(JournalFont.hand(JournalMeasure.handwrittenBody, bold: true))
                                 Text(day.lines.first?.title ?? JournalCopy.writtenTasksDone)
                                     .font(JournalFont.hand(JournalMeasure.handwrittenBody))
@@ -35,9 +35,6 @@ struct DiaryView: View {
                         .foregroundStyle(session.theme.ink)
                     }
                     Spacer()
-                    WrittenLink(title: JournalCopy.settings, theme: session.theme) {
-                        session.open(.settings)
-                    }
                     SetupFooter(
                         theme: session.theme,
                         nextTitle: JournalCopy.todayWord,
@@ -95,7 +92,7 @@ struct PastDayView: View {
                 }
             }
             if let day {
-                Text(JournalDayFormat.written(day.date))
+                Text(JournalDayFormat.written(day.date, timezone: session.gardenTimezone))
                     .font(JournalFont.hand(JournalMeasure.handwrittenSmall))
                     .foregroundStyle(session.theme.muted)
                     .frame(maxWidth: .infinity)

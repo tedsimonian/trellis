@@ -101,8 +101,35 @@ struct JournalCard: Codable, Equatable, Identifiable {
     var id: String
     var title: String
     var detail: String
+    var instructions: String
     var actionName: String
     var footnotes: [Footnote]
+
+    init(
+        id: String,
+        title: String,
+        detail: String,
+        instructions: String,
+        actionName: String,
+        footnotes: [Footnote]
+    ) {
+        self.id = id
+        self.title = title
+        self.detail = detail
+        self.instructions = instructions
+        self.actionName = actionName
+        self.footnotes = footnotes
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        title = try container.decode(String.self, forKey: .title)
+        detail = try container.decode(String.self, forKey: .detail)
+        instructions = try container.decodeIfPresent(String.self, forKey: .instructions) ?? detail
+        actionName = try container.decode(String.self, forKey: .actionName)
+        footnotes = try container.decode([Footnote].self, forKey: .footnotes)
+    }
 }
 
 enum TaskOutcome: String, Codable {
@@ -123,7 +150,7 @@ struct DiaryLine: Codable, Equatable, Identifiable {
 struct JournalDiaryDay: Codable, Equatable, Identifiable {
     var id: String
     var date: Date
-    var weather: WeatherReading
+    var weather: WeatherReading?
     var lines: [DiaryLine]
 }
 
@@ -148,6 +175,22 @@ struct TapedPhoto: Codable, Equatable, Identifiable {
     var id: UUID
     var jpeg: Data
     var tiltDegrees: Double
+    var taskId: String
+
+    init(id: UUID, jpeg: Data, tiltDegrees: Double, taskId: String) {
+        self.id = id
+        self.jpeg = jpeg
+        self.tiltDegrees = tiltDegrees
+        self.taskId = taskId
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        jpeg = try container.decode(Data.self, forKey: .jpeg)
+        tiltDegrees = try container.decode(Double.self, forKey: .tiltDegrees)
+        taskId = try container.decodeIfPresent(String.self, forKey: .taskId) ?? ""
+    }
 }
 
 enum FreeAccount {
@@ -156,18 +199,33 @@ enum FreeAccount {
 }
 
 enum JournalDayFormat {
-    static func written(_ date: Date) -> String {
+    static func written(_ date: Date, timezone: String?) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_GB")
+        formatter.timeZone = zone(timezone)
         formatter.dateFormat = "EEEE, d MMMM yyyy"
         return formatter.string(from: date)
     }
 
-    static func key(_ date: Date) -> String {
+    static func key(_ date: Date, timezone: String?) -> String {
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)
         formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = zone(timezone)
         formatter.dateFormat = "yyyy-MM-dd"
         return formatter.string(from: date)
+    }
+
+    static func date(from key: String, timezone: String?) -> Date {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = zone(timezone)
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.date(from: key) ?? Date()
+    }
+
+    private static func zone(_ timezone: String?) -> TimeZone {
+        timezone.flatMap(TimeZone.init(identifier:)) ?? .current
     }
 }

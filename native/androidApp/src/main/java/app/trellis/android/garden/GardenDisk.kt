@@ -215,9 +215,18 @@ private fun diaryFromJson(json: JSONObject): CachedDiaryDay =
         answers = json.optJSONArray("answers").strings(),
     )
 
-private fun photoToJson(photo: TapedPhoto): JSONObject = JSONObject().put("uri", photo.uri).put("tiltDegrees", photo.tiltDegrees.toDouble())
+private fun photoToJson(photo: TapedPhoto): JSONObject =
+    JSONObject()
+        .put("uri", photo.uri)
+        .put("tiltDegrees", photo.tiltDegrees.toDouble())
+        .put("taskId", photo.taskId)
 
-private fun photoFromJson(json: JSONObject): TapedPhoto = TapedPhoto(json.optString("uri"), json.optDouble("tiltDegrees").toFloat())
+private fun photoFromJson(json: JSONObject): TapedPhoto =
+    TapedPhoto(
+        uri = json.optString("uri"),
+        tiltDegrees = json.optDouble("tiltDegrees").toFloat(),
+        taskId = json.optString("taskId"),
+    )
 
 private fun markToJson(mark: OfflineMark): JSONObject =
     JSONObject()

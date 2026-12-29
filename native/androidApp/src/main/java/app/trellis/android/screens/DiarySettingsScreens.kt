@@ -47,7 +47,6 @@ import app.trellis.android.schedulePendingTaskNotice
 fun DiaryScreen(
     pages: List<CachedDiaryDay>,
     onOpen: (String) -> Unit,
-    onSettings: () -> Unit,
     onToday: () -> Unit,
 ) {
     JournalScaffold {
@@ -61,8 +60,6 @@ fun DiaryScreen(
                 ColumnPage(page, onOpen)
             }
         }
-        Spacer(Modifier.height(16.dp))
-        UnderlinedLink(stringResource(R.string.settings), onClick = onSettings)
         Spacer(Modifier.height(16.dp))
         CircledButton(stringResource(R.string.back), onClick = onToday)
     }
