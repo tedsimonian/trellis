@@ -1,64 +1,110 @@
-import ts from 'typescript';
+const ROUTE_FILE = 'native/shared/src/commonMain/kotlin/app/trellis/Route.kt';
 
-const SCREEN_TAG = 'Screen';
+const API_HANDLER = 'apps/api/src/handler.ts';
 
-const NAME_ATTRIBUTE = 'name';
+const API_SIGNED = 'apps/api/src/signed-routes.ts';
 
-function unwrapped(initializer: ts.JsxAttributeValue | undefined): ts.Node | undefined {
-  return initializer !== undefined && ts.isJsxExpression(initializer)
-    ? initializer.expression
-    : initializer;
+const ADMIN_NAV = 'admin/public/app.js';
+
+const ROUTE_CONST = /const val ROUTE_\w+ = "([^"]+)"/g;
+
+const SIGNED_ROUTE = /routeKey\('([A-Z]+)', '([^']+)'\)/g;
+
+const ADMIN_VIEW = /\['([a-z]+)', '[^']+', '[^']+'\]/g;
+
+export interface NamedRoute {
+  readonly id: string;
+  readonly box: string;
 }
 
-function literalText(initializer: ts.JsxAttributeValue | undefined): string | null {
-  const value = unwrapped(initializer);
-  return value !== undefined && ts.isStringLiteralLike(value) ? value.text : null;
+/** Turns a journal route id into the Mermaid box id that stands for it. */
+function journalBoxId(routeId: string): string {
+  return routeId.replaceAll('.', '_');
 }
 
-function screenTag(element: ts.JsxOpeningLikeElement): ts.PropertyAccessExpression | null {
-  const tag = element.tagName;
-  return ts.isPropertyAccessExpression(tag) && tag.name.text === SCREEN_TAG ? tag : null;
+/** Turns an HTTP method and path into the Mermaid box id that stands for that API route. */
+function apiBoxId(method: string, path: string): string {
+  const slug = path.replaceAll('/', '_').replaceAll(':', '').replace(/^_/, '');
+  return `api_${method.toLowerCase()}_${slug}`;
 }
 
-function nameAttribute(element: ts.JsxOpeningLikeElement): ts.JsxAttribute | undefined {
-  return element.attributes.properties.find(
-    (property): property is ts.JsxAttribute =>
-      ts.isJsxAttribute(property) &&
-      ts.isIdentifier(property.name) &&
-      property.name.text === NAME_ATTRIBUTE,
+/** Turns an admin dashboard view name into the Mermaid box id that stands for it. */
+function adminBoxId(view: string): string {
+  return `admin_${view}`;
+}
+
+function unique(routes: readonly NamedRoute[]): readonly NamedRoute[] {
+  const seen = new Set<string>();
+  return routes.filter((route) => {
+    if (seen.has(route.box)) return false;
+    seen.add(route.box);
+    return true;
+  });
+}
+
+/** Lists the journal route ids declared in Route.kt, each with the box id the feature map must hold. */
+export function journalRoutesIn(source: string): readonly NamedRoute[] {
+  const ids = [...source.matchAll(ROUTE_CONST)].map((match) => match[1] ?? '');
+  return unique(
+    ids
+      .filter((id) => id !== '')
+      .map((id) => ({
+        id,
+        box: journalBoxId(id),
+      })),
   );
 }
 
-/** Returns the route a `<Navigator.Screen name="Route">` element declares, as `Navigator_Route`, or null for any other element. */
-function screenRoute(element: ts.JsxOpeningLikeElement, fileName: string): string | null {
-  const tag = screenTag(element);
-  if (tag === null) return null;
-  const navigator = tag.expression.getText();
-  const name = literalText(nameAttribute(element)?.initializer);
-  if (name === null)
-    throw new Error(
-      `${fileName}: a ${navigator}.Screen has a name the feature map check cannot read. Give it a string literal.`,
-    );
-  return `${navigator}_${name}`;
-}
-
-/** Lists the navigation routes a source file declares, each as `Navigator_Route`. */
-export function routesIn(fileName: string, source: string): readonly string[] {
-  const file = ts.createSourceFile(
-    fileName,
-    source,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TSX,
-  );
-  const routes: string[] = [];
-  const visit = (node: ts.Node): void => {
-    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
-      const route = screenRoute(node, fileName);
-      if (route !== null) routes.push(route);
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(file);
+function publicApiRoutes(handler: string): readonly NamedRoute[] {
+  const routes: NamedRoute[] = [];
+  if (handler.includes("url.pathname === '/health'")) {
+    routes.push({ id: 'GET /health', box: apiBoxId('GET', '/health') });
+  }
+  if (handler.includes("matchesPrefix(url.pathname, '/catalogue')")) {
+    routes.push({ id: 'GET /catalogue', box: apiBoxId('GET', '/catalogue') });
+    routes.push({ id: 'GET /catalogue/:id', box: apiBoxId('GET', '/catalogue/id') });
+  }
+  if (handler.includes("call.url.pathname !== '/places'")) {
+    routes.push({ id: 'GET /places', box: apiBoxId('GET', '/places') });
+  }
   return routes;
 }
+
+function signedApiRoutes(signed: string): readonly NamedRoute[] {
+  const routes = [...signed.matchAll(SIGNED_ROUTE)].map((match) => {
+    const method = match[1] ?? '';
+    const path = match[2] ?? '';
+    return { id: `${method} ${path}`, box: apiBoxId(method, path) };
+  });
+  if (signed.includes("pathname.startsWith('/flags/')")) {
+    routes.push({ id: 'GET /flags/:key', box: apiBoxId('GET', '/flags/key') });
+  }
+  return routes;
+}
+
+/** Lists the product API routes the handler and signed-route table declare. */
+export function apiRoutesIn(handler: string, signed: string): readonly NamedRoute[] {
+  return unique([...publicApiRoutes(handler), ...signedApiRoutes(signed)]);
+}
+
+/** Lists the admin dashboard views named in the public navigation table. */
+export function adminViewsIn(source: string): readonly NamedRoute[] {
+  const views = [...source.matchAll(ADMIN_VIEW)].map((match) => match[1] ?? '');
+  const named = views
+    .filter((view) => view !== '')
+    .map((view) => ({
+      id: view,
+      box: adminBoxId(view),
+    }));
+  if (source.includes("state.view === 'user'")) {
+    named.push({ id: 'user', box: adminBoxId('user') });
+  }
+  return unique(named);
+}
+
+export const ROUTE_SOURCES = {
+  journal: ROUTE_FILE,
+  apiHandler: API_HANDLER,
+  apiSigned: API_SIGNED,
+  adminNav: ADMIN_NAV,
+} as const;
