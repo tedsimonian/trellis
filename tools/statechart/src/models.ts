@@ -31,6 +31,8 @@ const GARDENER_JOURNEY: StateModel = {
     'Every screen inside the tabs. FEATURE-MAP.md has them.',
     'A sign-in that fails or that you cancel. You stay where you were.',
     'A sign-out or an account deletion that fails part way.',
+    'A build whose journal cover offers Google only. It has no email steps.',
+    'Asking for the email again, and a link that is spent or belongs to another phone. You stay on the cover and it says so.',
     'The crash screen, and the blank moment while the phone reads what it stored.',
   ],
 };

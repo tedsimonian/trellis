@@ -25,7 +25,10 @@ flowchart LR
     setup_planters["Planters and their size<br/>✓ verify-trellis › first-setup › Planters<br/>✓ containers/planter-size.test.ts"]
     setup_time["Your time each week<br/>✓ verify-trellis › first-setup › Time"]
     setup_save["Save your garden<br/>✓ verify-trellis › first-setup › Save prompt<br/>✓ verify-trellis › first-setup › Back out<br/>✓ publish-garden.test.ts<br/>✓ built-space.test.ts"]
-    sign_in["Welcome back: email and password on the journal cover. Sign-in stores a Supabase session. With no signal you stay signed in, and only a refusal from Supabase signs you out.<br/>✓ SessionTest.kt<br/>✓ AuthSessionTest.kt"]
+    sign_in["Welcome back: email and password on the journal cover, in builds where EMAIL_SIGN_IN is on. The first beta offers Google only. A wrong password, an address in use and no connection each have their own message. Sign-in stores a Supabase session. With no signal you stay signed in, and only a refusal from Supabase signs you out.<br/>✓ SessionTest.kt<br/>✓ AuthSessionTest.kt<br/>✓ EmailAccountsTest.kt<br/>✓ PublicEnvTest.kt"]
+    confirm_email["Check your email: confirm a new account, or send the email again<br/>✓ EmailAccountsTest.kt"]
+    reset_password["Reset your password: ask for a link by email. The answer is the same for every address<br/>✓ EmailAccountsTest.kt"]
+    new_password["Choose a new password<br/>✓ EmailAccountsTest.kt"]
     google_sign_in["Sign in with Google on the journal cover. Sign-in stores a Supabase session.<br/>✗ unproven"]:::unproven
     garden_token["Phone garden reads still need a rebuild snapshot parser. Sign-in stores a Supabase session and asks GET /garden with that token. A signed-in phone may also talk to Supabase with the same session.<br/>✓ SessionTest.kt<br/>✓ LiveServicesTest.kt"]
     out_of_reach["Can't load your garden: Try again<br/>✗ unproven"]:::unproven
@@ -54,6 +57,14 @@ flowchart LR
   kept_note --> RootStack_Tabs
   sign_in -->|sign in with email and password| garden_token
   google_sign_in -->|sign in with Google| garden_token
+  sign_in -->|Create an account on the journal cover| confirm_email
+  confirm_email -->|open the link in the email| garden_token
+  confirm_email -->|Back to sign in| sign_in
+  sign_in -->|Forgot password?| reset_password
+  reset_password -->|open the link in the email| new_password
+  reset_password -->|Back to sign in| sign_in
+  new_password -->|Save password| garden_token
+  new_password -->|Back to sign in| sign_in
   garden_token --> RootStack_Tabs
   sign_in -->|the account has no garden| account_setup
   google_sign_in -->|the account has no garden| account_setup

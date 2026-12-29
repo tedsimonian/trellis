@@ -62,6 +62,42 @@ YouSignInWithGoogle ==
     /\ setup' = IF screen = "save" THEN "held" ELSE setup
     /\ UNCHANGED <<phoneGarden, told>>
 
+YouMustConfirmYourEmail ==
+    /\ screen = "signIn"
+    /\ screen' = "confirmEmail"
+    /\ UNCHANGED <<Account, setup, told>>
+
+YouOpenTheConfirmationLink ==
+    /\ screen = "confirmEmail"
+    /\ screen' = "reading"
+    /\ signedIn' = TRUE
+    /\ signedOutHere' = FALSE
+    /\ accountGarden' \in BOOLEAN
+    /\ UNCHANGED <<phoneGarden, setup, told>>
+
+YouForgetYourPassword ==
+    /\ screen = "signIn"
+    /\ screen' = "resetEmail"
+    /\ UNCHANGED <<Account, setup, told>>
+
+YouOpenTheResetLink ==
+    /\ screen = "resetEmail"
+    /\ screen' = "newPassword"
+    /\ UNCHANGED <<Account, setup, told>>
+
+YouSaveANewPassword ==
+    /\ screen = "newPassword"
+    /\ screen' = "reading"
+    /\ signedIn' = TRUE
+    /\ signedOutHere' = FALSE
+    /\ accountGarden' \in BOOLEAN
+    /\ UNCHANGED <<phoneGarden, setup, told>>
+
+YouGoBackToSignIn ==
+    /\ screen \in {"confirmEmail", "resetEmail", "newPassword"}
+    /\ screen' = "signIn"
+    /\ UNCHANGED <<Account, setup, told>>
+
 YourGardenComesBack ==
     /\ screen = "reading"
     /\ accountGarden
@@ -135,6 +171,12 @@ Next ==
     \/ YouStartANewGarden
     \/ YouSignInWithEmail
     \/ YouSignInWithGoogle
+    \/ YouMustConfirmYourEmail
+    \/ YouOpenTheConfirmationLink
+    \/ YouForgetYourPassword
+    \/ YouOpenTheResetLink
+    \/ YouSaveANewPassword
+    \/ YouGoBackToSignIn
     \/ YourGardenComesBack
     \/ YourAccountHasNoGarden
     \/ TheReadFails
