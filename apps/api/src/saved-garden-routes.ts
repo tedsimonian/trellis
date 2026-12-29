@@ -6,8 +6,8 @@ import { CATALOGUE_VERSION } from './catalogue-view.js';
 import type { ApiDependencies } from './dependencies.js';
 import {
   captureGardenWrite,
+  lookedUpPlace,
   NO_MATCHING_PLACE,
-  placeIsReal,
   type SignedCall,
 } from './garden-routes.js';
 import { answerJson, readJson } from './http.js';
@@ -31,11 +31,12 @@ export async function readSavedGarden(call: SignedCall): Promise<void> {
  */
 export async function saveWholeGarden(call: SignedCall): Promise<void> {
   const garden = gardenWriteSchema.parse(await readJson(call.request));
-  if (!(await placeIsReal(garden.place))) {
+  const place = await lookedUpPlace(garden.place);
+  if (place === null) {
     answerJson(call.response, 400, { error: NO_MATCHING_PLACE });
     return;
   }
-  const { listed, unknownPlantIds } = splitByCatalogue(call.deps.catalogue, garden);
+  const { listed, unknownPlantIds } = splitByCatalogue(call.deps.catalogue, { ...garden, place });
   const created = await call.deps.store.saveGarden(call.caller.personId, listed, CATALOGUE_VERSION);
   if (created) await captureGardenWrite(call, 'garden_saved');
   answerJson(call.response, created ? 201 : 200, {

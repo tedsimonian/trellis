@@ -25,3 +25,7 @@ await test('a timezone that is not the city timezone is refused', () => {
   const wrongZone = { ...FLAGSTAFF, timezone: 'America/Denver' };
   assert.equal(placeMatchesLookup([FLAGSTAFF], wrongZone), undefined);
 });
+
+await test('a place stored without its country still finds the city', () => {
+  assert.equal(placeMatchesLookup([FLAGSTAFF], { ...FLAGSTAFF, country_code: null }), FLAGSTAFF);
+});
