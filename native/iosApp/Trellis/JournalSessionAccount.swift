@@ -7,7 +7,7 @@ extension JournalSession {
         case let .signedIn(session):
             keepSession(session)
         case .failed:
-            cover = CoverState(step: cover.step, notice: .signInFailed)
+            cover = CoverState(step: cover.step, notice: .signinfailed)
             route = .cover
         }
     }

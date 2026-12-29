@@ -65,7 +65,7 @@ struct CoverPage: View {
     private func coverContents(paperWidth: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
             coverMasthead(paperWidth: paperWidth)
-            if session.cover.step == CoverStep.signIn || session.creatingAccount {
+            if session.cover.step == CoverStep.signin || session.creatingAccount {
                 CoverSignInPage(paperWidth: paperWidth)
             } else {
                 CoverNotePage(paperWidth: paperWidth)
