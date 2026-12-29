@@ -128,7 +128,7 @@ fun TodayScreen(
                             UnderlinedLink(stringResource(R.string.see_more)) { seeMore = !seeMore }
                         }
                         if (task.instructions.isNotBlank()) {
-                            UnderlinedLink(howToLink(task.headline)) { howTo = !howTo }
+                            UnderlinedLink(howToLink(task)) { howTo = !howTo }
                         }
                     }
                     if (seeMore) {

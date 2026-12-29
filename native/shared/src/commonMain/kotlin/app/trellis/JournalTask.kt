@@ -25,6 +25,7 @@ data class JournalTask(
     val weatherDependent: Boolean,
     val diaryHeadline: String?,
     val diaryNote: String?,
+    val actionName: String? = null,
 )
 
 enum class TodayPageKind {

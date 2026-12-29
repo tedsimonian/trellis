@@ -94,6 +94,7 @@ private fun pageTaskIn(
         weatherDependent = false,
         diaryHeadline = null,
         diaryNote = null,
+        actionName = fields.stringField("action_name"),
     )
 }
 

@@ -80,6 +80,7 @@ private fun heldTaskJson(task: JournalTask): JsonValue =
             "weatherDependent" to jsonBoolValue(task.weatherDependent),
             "diaryHeadline" to jsonTextOrNull(task.diaryHeadline),
             "diaryNote" to jsonTextOrNull(task.diaryNote),
+            "actionName" to jsonTextOrNull(task.actionName),
         ),
     )
 
@@ -99,5 +100,6 @@ private fun heldTaskIn(fields: Map<String, JsonValue>): JournalTask? {
         weatherDependent = fields.booleanField("weatherDependent") ?: false,
         diaryHeadline = fields.stringField("diaryHeadline"),
         diaryNote = fields.stringField("diaryNote"),
+        actionName = fields.stringField("actionName"),
     )
 }

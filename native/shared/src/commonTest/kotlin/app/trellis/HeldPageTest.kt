@@ -12,7 +12,11 @@ class HeldPageTest {
             HeldPage(
                 askedFor = TODAY,
                 writtenFor = TODAY,
-                tasks = listOf(sampleJournalTask("cover"), sampleJournalTask("water").copy(plantingId = null, headline = "Say \"done\"")),
+                tasks =
+                    listOf(
+                        sampleJournalTask("cover").copy(actionName = "How to cover"),
+                        sampleJournalTask("water").copy(plantingId = null, headline = "Say \"done\""),
+                    ),
             )
         assertEquals(held, heldPageIn(heldPageText(held)))
         assertEquals(HeldPage(), heldPageIn(heldPageText(HeldPage())))

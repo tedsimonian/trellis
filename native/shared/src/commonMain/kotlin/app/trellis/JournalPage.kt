@@ -52,11 +52,13 @@ private fun wordAppears(
 ): Boolean = Regex("\\b${Regex.escape(word)}\\b").containsMatchIn(text)
 
 /**
- * Names the how-to link from the task headline. An empty headline falls back to a plain how-to.
+ * Names the how-to link. The account names the job. Without a name, the headline's first word stands
+ * for it.
  */
-fun howToLink(headline: String): String {
+fun howToLink(task: JournalTask): String {
+    task.actionName?.ifBlank { null }?.let { return it }
     val verb =
-        headline
+        task.headline
             .trim()
             .split(Regex("\\s+"))
             .firstOrNull()

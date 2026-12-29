@@ -33,8 +33,10 @@ class JournalPageTest {
     }
 
     @Test
-    fun howToLinkNamesTheTaskVerb() {
-        assertEquals("How to pinch", howToLink("Pinch the basil"))
-        assertEquals("How to do this", howToLink("   "))
+    fun howToLinkNamesTheJob() {
+        val task = sampleJournalTask("harden").copy(headline = "Start hardening off the basil", actionName = "How to harden off")
+        assertEquals("How to harden off", howToLink(task))
+        assertEquals("How to pinch", howToLink(task.copy(headline = "Pinch the basil", actionName = null)))
+        assertEquals("How to do this", howToLink(task.copy(headline = "   ", actionName = null)))
     }
 }
