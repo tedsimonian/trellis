@@ -31,9 +31,8 @@ enum class TodayPageKind {
     TaskOpen,
     WrittenTasksDone,
     NotWrittenYet,
-    NotReadYet,
-    OfflineMoreTasks,
-    OfflineNoPage,
+    AskingAccount,
+    CouldNotLoad,
 }
 
 data class DayWeather(
@@ -45,6 +44,7 @@ data class GardenToday(
     val day: String,
     val weather: DayWeather?,
     val offline: Boolean,
+    val askedAccount: Boolean,
 )
 
 data class TodayPage(
@@ -90,22 +90,21 @@ fun todayPageFrom(
 /**
  * True when a later read can still bring today's first page, so the phone should ask again.
  */
-fun awaitsPage(kind: TodayPageKind): Boolean = kind == TodayPageKind.NotWrittenYet || kind == TodayPageKind.NotReadYet
+fun awaitsPage(kind: TodayPageKind): Boolean = kind == TodayPageKind.NotWrittenYet || kind == TodayPageKind.CouldNotLoad
 
 /**
- * Names why today's page holds no task. Only a page written for today can say its tasks are done, and
- * only the account can say that today's page is not written yet.
+ * Names why today's page holds no task. Only a page written for today can say its tasks are done.
+ * Only the account can say that nothing is written yet, and that answer is not trusted offline,
+ * because the page can have been written since.
  */
 private fun emptyPageKind(
     today: GardenToday,
     held: HeldPage,
-): TodayPageKind {
-    val written = held.writtenFor == today.day
-    return when {
-        today.offline && written -> TodayPageKind.OfflineMoreTasks
-        today.offline -> TodayPageKind.OfflineNoPage
-        written -> TodayPageKind.WrittenTasksDone
+): TodayPageKind =
+    when {
+        held.writtenFor == today.day -> TodayPageKind.WrittenTasksDone
+        today.offline -> TodayPageKind.CouldNotLoad
         held.askedFor == today.day -> TodayPageKind.NotWrittenYet
-        else -> TodayPageKind.NotReadYet
+        today.askedAccount -> TodayPageKind.CouldNotLoad
+        else -> TodayPageKind.AskingAccount
     }
-}

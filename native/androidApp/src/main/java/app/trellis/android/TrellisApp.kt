@@ -29,9 +29,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import app.trellis.ANSWER_DONE
 import app.trellis.AccountCheck
 import app.trellis.CatalogueReading
 import app.trellis.DayForecast
@@ -51,7 +49,6 @@ import app.trellis.android.garden.EmailAccountAttempt
 import app.trellis.android.garden.EmailPasswordSignIn
 import app.trellis.android.garden.GardenDisk
 import app.trellis.android.garden.GardenStore
-import app.trellis.android.garden.GivenAnswer
 import app.trellis.android.garden.GooglePkce
 import app.trellis.android.garden.PhoneBook
 import app.trellis.android.garden.SignInOutcome
@@ -105,7 +102,6 @@ import app.trellis.android.screens.spaceKicker
 import app.trellis.canAddPlant
 import app.trellis.canAddSpace
 import app.trellis.matchingCatalogueNames
-import app.trellis.notDoneOutcome
 import app.trellis.pendingTaskNoticeHeadline
 import app.trellis.platformHttpCall
 import app.trellis.recommendedCatalogueNames
@@ -138,6 +134,7 @@ fun TrellisApp(
                 places = PlaceLookup(http),
                 forecast = DayForecast(http),
                 services = services,
+                notEnoughTime = context.getString(R.string.not_enough_time),
             )
         }
     val emailSignIn = remember { EmailPasswordSignIn(services.env, http) }
@@ -158,7 +155,6 @@ fun TrellisApp(
     var loadingStage by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     val day = store.day
-    val notEnoughTime = stringResource(R.string.not_enough_time)
 
     LaunchedEffect(Unit) {
         if (store.book.gardenSaved) withContext(Dispatchers.IO) { store.refreshWeather(day) }
@@ -573,12 +569,8 @@ fun TrellisApp(
                     onDiary = { store.go(Destination.Diary) },
                     onSettings = { store.go(Destination.Settings) },
                     onGarden = { store.go(Destination.GardenBook) },
-                    onDidIt = { id -> store.mark(GivenAnswer(id, ANSWER_DONE, reason = null, note = null, page.day, nowIso())) },
-                    onNotDone = { id, reason, note ->
-                        store.mark(
-                            GivenAnswer(id, notDoneOutcome(reason, notEnoughTime), reason, note.ifBlank { null }, page.day, nowIso()),
-                        )
-                    },
+                    onDidIt = { id -> store.markDone(id, page.day, nowIso()) },
+                    onNotDone = { id, reason, note -> store.markNotDone(id, reason, note, page.day, nowIso()) },
                     onAddPhoto = {
                         photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     },

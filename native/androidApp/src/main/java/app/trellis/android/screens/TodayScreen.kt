@@ -106,7 +106,7 @@ fun TodayScreen(
             )
             Spacer(Modifier.height(18.dp))
             if (task == null) {
-                EmptyToday(page.kind)
+                EmptyToday(page)
             } else {
                 Column(
                     modifier =
@@ -199,27 +199,24 @@ fun TodayScreen(
     }
 }
 
+/**
+ * Writes why today's page holds no task. Nothing is written while the account is still being asked.
+ */
 @Composable
-private fun EmptyToday(kind: TodayPageKind) {
-    val (headline, line) = emptyTodayWords(kind)
-    HandText(stringResource(headline), size = TitleSize)
-    if (line != null) {
+private fun EmptyToday(page: TodayPage) {
+    val title =
+        when (page.kind) {
+            TodayPageKind.TaskOpen, TodayPageKind.AskingAccount -> return
+            TodayPageKind.WrittenTasksDone -> R.string.written_tasks_done
+            TodayPageKind.NotWrittenYet -> R.string.no_tasks_today
+            TodayPageKind.CouldNotLoad -> R.string.could_not_load_today
+        }
+    HandText(stringResource(title), size = TitleSize)
+    if (page.offline) {
         Spacer(Modifier.height(18.dp))
-        HandText(stringResource(line), color = journalColors().mute)
+        HandText(stringResource(R.string.offline_more_tasks), color = journalColors().mute)
     }
 }
-
-/**
- * Picks the strings for a page with no task on it: what the page says, and what comes next.
- */
-private fun emptyTodayWords(kind: TodayPageKind): Pair<Int, Int?> =
-    when (kind) {
-        TodayPageKind.TaskOpen, TodayPageKind.WrittenTasksDone -> R.string.written_tasks_done to null
-        TodayPageKind.OfflineMoreTasks -> R.string.written_tasks_done to R.string.offline_more_tasks
-        TodayPageKind.OfflineNoPage -> R.string.today_needs_connection to R.string.today_needs_connection_hint
-        TodayPageKind.NotWrittenYet -> R.string.today_not_written to R.string.today_not_written_hint
-        TodayPageKind.NotReadYet -> R.string.today_not_here to R.string.today_not_here_hint
-    }
 
 @Composable
 fun PastScreen(

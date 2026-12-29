@@ -13,7 +13,7 @@ private const val YESTERDAY = "2026-12-21"
 class JournalTaskTest {
     @Test
     fun todayShowsOneTaskAndSaysWhenAnotherWaits() {
-        val today = GardenToday(TODAY, DayWeather(WEATHER_SUNNY, 18.0), offline = false)
+        val today = GardenToday(TODAY, DayWeather(WEATHER_SUNNY, 18.0), offline = false, askedAccount = true)
         val page = todayPageFrom(today, pageWrittenFor(TODAY, "cover", "water"))
         assertEquals(TodayPageKind.TaskOpen, page.kind)
         assertEquals("cover", page.task?.id)
@@ -42,31 +42,38 @@ class JournalTaskTest {
     }
 
     @Test
-    fun anUnwrittenPageIsNotADoneOne() {
+    fun tasksAreDoneOnlyWhenTodaysPageWasWritten() {
         val notWritten = heldPageFrom(TodayRead(day = null, weather = null, tasks = emptyList()), TODAY, marks = emptyList())
+        assertEquals(TodayPageKind.WrittenTasksDone, todayPageFrom(online(), pageWrittenFor(TODAY)).kind)
         assertEquals(TodayPageKind.NotWrittenYet, todayPageFrom(online(), notWritten).kind)
-        assertEquals(TodayPageKind.NotReadYet, todayPageFrom(online(), HeldPage()).kind)
-        assertEquals(TodayPageKind.NotReadYet, todayPageFrom(online(), pageWrittenFor(YESTERDAY)).kind)
+        assertEquals(TodayPageKind.CouldNotLoad, todayPageFrom(online(), pageWrittenFor(YESTERDAY)).kind)
+        assertEquals(TodayPageKind.CouldNotLoad, todayPageFrom(offline(), notWritten).kind)
     }
 
     @Test
-    fun offlineSaysWhetherTodaysPageWasEverHere() {
-        assertEquals(TodayPageKind.OfflineMoreTasks, todayPageFrom(offline(), pageWrittenFor(TODAY)).kind)
-        assertEquals(TodayPageKind.OfflineNoPage, todayPageFrom(offline(), HeldPage()).kind)
+    fun aFailureIsNamedOnlyAfterTheAccountWasAsked() {
+        assertEquals(TodayPageKind.AskingAccount, todayPageFrom(online().copy(askedAccount = false), HeldPage()).kind)
+        assertEquals(TodayPageKind.CouldNotLoad, todayPageFrom(online(), HeldPage()).kind)
+    }
+
+    @Test
+    fun todaysPageStillWorksOffline() {
         assertEquals("cover", todayPageFrom(offline(), pageWrittenFor(TODAY, "cover")).task?.id)
+        assertEquals(TodayPageKind.WrittenTasksDone, todayPageFrom(offline(), pageWrittenFor(TODAY)).kind)
+        assertEquals(TodayPageKind.CouldNotLoad, todayPageFrom(offline(), HeldPage()).kind)
     }
 
     @Test
     fun onlyAMissingPageIsAskedForAgain() {
         assertEquals(
-            listOf(TodayPageKind.NotWrittenYet, TodayPageKind.NotReadYet),
+            listOf(TodayPageKind.NotWrittenYet, TodayPageKind.CouldNotLoad),
             TodayPageKind.entries.filter(::awaitsPage),
         )
     }
 
-    private fun online(day: String = TODAY): GardenToday = GardenToday(day, weather = null, offline = false)
+    private fun online(day: String = TODAY): GardenToday = GardenToday(day, weather = null, offline = false, askedAccount = true)
 
-    private fun offline(): GardenToday = GardenToday(TODAY, weather = null, offline = true)
+    private fun offline(): GardenToday = online().copy(offline = true)
 }
 
 internal fun pageWrittenFor(

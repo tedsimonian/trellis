@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.trellis.ANSWER_DONE
 import app.trellis.AccountApi
 import app.trellis.AccountCheck
 import app.trellis.ApiClient
@@ -52,6 +53,7 @@ import app.trellis.isLocalSession
 import app.trellis.ledgerAfterGardenDeleted
 import app.trellis.ledgerOwnedBy
 import app.trellis.matchingPlaceForCity
+import app.trellis.notDoneOutcome
 import app.trellis.openingDestination
 import app.trellis.prepareGarden
 import app.trellis.sendAnswers
@@ -72,6 +74,7 @@ class GardenStore(
     private val places: PlaceLookup,
     private val forecast: DayForecast,
     private val services: LiveServices,
+    private val notEnoughTime: String,
 ) {
     var book by mutableStateOf(disk.read())
         private set
@@ -99,6 +102,8 @@ class GardenStore(
     private var checkedAt by mutableStateOf(Instant.now())
 
     val day by derivedStateOf { gardenDayIso(book.setup.location?.timezone, checkedAt) }
+
+    private var askedAccountOn by mutableStateOf("")
 
     private var pageAskedAt = Instant.EPOCH
 
@@ -437,7 +442,11 @@ class GardenStore(
         requestSync()
     }
 
-    fun todayPage(): TodayPage = todayPageFrom(GardenToday(day, book.weatherOn(day), offline = !online), book.today)
+    fun todayPage(): TodayPage =
+        todayPageFrom(
+            GardenToday(day, book.weatherOn(day), offline = !online, askedAccount = askedAccountOn == day),
+            book.today,
+        )
 
     /**
      * Writes the local garden. Today opens only when that write holds a complete garden. The account
@@ -462,6 +471,24 @@ class GardenStore(
         refreshWeather(day)
         destination = Destination.Today
         return true
+    }
+
+    fun markDone(
+        taskId: String,
+        day: String,
+        nowIso: String,
+    ) {
+        mark(GivenAnswer(taskId, ANSWER_DONE, reason = null, note = null, day, nowIso))
+    }
+
+    fun markNotDone(
+        taskId: String,
+        reason: String,
+        note: String,
+        day: String,
+        nowIso: String,
+    ) {
+        mark(GivenAnswer(taskId, notDoneOutcome(reason, notEnoughTime), reason, note.ifBlank { null }, day, nowIso))
     }
 
     fun addPhoto(
@@ -495,11 +522,7 @@ class GardenStore(
         update { it.copy(diary = diary) }
     }
 
-    /**
-     * Keeps the gardener's answer and sends it when it can. The next task takes the answered one's
-     * place.
-     */
-    fun mark(given: GivenAnswer) {
+    private fun mark(given: GivenAnswer) {
         val task = book.today.tasks.find { it.id == given.taskId } ?: return
         val mark =
             OfflineMark(
@@ -527,6 +550,7 @@ class GardenStore(
         val askedBefore = syncRequest
         val sync = syncWithAccount()
         val today = gardenDayIso(book.setup.location?.timezone)
+        askedAccountOn = today
         if (book.gardenSaved && book.weatherOn(today) == null) refreshWeather(today)
         val anotherSyncFollows = syncRequest != askedBefore
         if (anotherSyncFollows || sessionState !is SessionState.SignedIn) return
