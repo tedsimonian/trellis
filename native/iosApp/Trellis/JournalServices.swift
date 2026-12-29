@@ -187,8 +187,7 @@ final class LivePlantCatalogue: PlantCatalogueServing {
     init(api: ApiClient?) {
         self.api = api
         if let saved = UserDefaults.standard.string(forKey: savedKey),
-           let reading = CatalogueKt.catalogueFrom(body: saved)
-        {
+           let reading = CatalogueKt.catalogueFrom(body: saved) {
             plants = reading.plants
             isReady = true
         }
