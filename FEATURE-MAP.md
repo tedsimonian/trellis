@@ -15,7 +15,9 @@ The rebuild keeps each account's plants, garden spaces, credits, and any other o
 
 Today's page shows one pending task, the garden's local day, and the weather only when a reading is present. Sample frost and watering lines are not today's coaching. An unanswered setup fact stays unanswered, and today opens only after the garden is saved on the phone.
 
-The rebuild API keeps a signed-in gardener's journal photos in a private bucket. Each photo belongs to one day's page and, when it has one, to a task on that page. Only its owner can read or delete it, and the place it was taken is dropped before it is stored. Deleting the account deletes its photos. The phones do not send photos yet. Proof: `photo-routes.test.ts` and `photo-image.test.ts`.
+The rebuild API keeps a signed-in gardener's journal photos in a private bucket. Each photo belongs to one day's page and, when it has one, to a task on that page. Only its owner can read or delete it, and the place it was taken is dropped before it is stored. Deleting the account deletes its photos. Proof: `photo-routes.test.ts` and `photo-image.test.ts`.
+
+Both phones copy a picked photo into the app the moment it is added, without the place it was taken, so it is still there after a restart or with no signal. A photo waits on the phone until the API has it, and is sent when the connection returns. It stays with its task on today's page, then moves to the page its answer is written on. A small photo sits taped at a slight angle, and a tap opens it full size. Photos are not brought down to a new phone. Proof: `JournalPhotoTest.kt`, `PhotoClientTest.kt`, `StoredPhotosTest.kt` and `TapedPhotoTests.swift`.
 
 ```mermaid
 flowchart LR
@@ -87,10 +89,10 @@ flowchart LR
     did_it["Did it, by a swipe or a button<br/>✓ JournalTaskTest.kt"]
     not_done["Not done: a sticky-note dialog asks why<br/>✗ unproven"]:::unproven
     next_task["The next task replaces the one just answered<br/>✓ JournalTaskTest.kt"]
-    photos["A photo taped to the task<br/>✗ unproven"]:::unproven
+    photos["A photo taped to the task, opened full size by a tap<br/>✓ JournalPhotoTest.kt<br/>✓ PhotoClientTest.kt<br/>✓ StoredPhotosTest.kt<br/>✓ TapedPhotoTests.swift"]
     offline["Offline: mark tasks already generated<br/>✓ OfflineQueueTest.kt<br/>✓ JournalTaskTest.kt"]
-    diary["Diary: every past day<br/>✗ unproven"]:::unproven
-    past["A past page, which can be changed<br/>✗ unproven"]:::unproven
+    diary["Diary: every past day, a day with only a photo included<br/>✓ StoredPhotosTest.kt"]
+    past["A past page with its taped photos, which can be changed<br/>✓ JournalPhotoTest.kt"]
     past_change["Changing a past page warns that later tasks may be redone<br/>✗ unproven"]:::unproven
   end
 

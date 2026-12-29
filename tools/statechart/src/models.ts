@@ -50,6 +50,7 @@ const JOURNAL_TASK: StateModel = {
   leftOut: [
     'See more, How to, footnotes, and a photo taped to the task. FEATURE-MAP.md has them.',
     'The reason dialog after Not done, and a note or a photo with that answer.',
+    'How a photo waits on the phone until the API has it. FEATURE-MAP.md says when it is sent.',
     'Changing a past page, and the warning that later tasks may be redone.',
     'A live coach rewrite after an answer. The phones still hold marks locally.',
   ],
