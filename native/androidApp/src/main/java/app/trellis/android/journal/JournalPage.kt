@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
@@ -44,6 +46,7 @@ const val ACCOUNT_HOLD_MS = 2000L
 
 private const val RULE_GAP_DP = 28
 private const val RULE_START_DP = 36
+private val LINK_TAP_HEIGHT = 48.dp
 
 @Composable
 fun JournalScaffold(
@@ -146,6 +149,7 @@ fun HandText(
     size: androidx.compose.ui.unit.TextUnit = BodySize,
     color: androidx.compose.ui.graphics.Color = journalColors().ink,
     align: TextAlign = TextAlign.Start,
+    maxLines: Int = Int.MAX_VALUE,
 ) {
     Text(
         text = text,
@@ -154,6 +158,8 @@ fun HandText(
         fontFamily = Handwritten,
         fontSize = size,
         textAlign = align,
+        maxLines = maxLines,
+        softWrap = maxLines > 1,
         style = TextStyle(lineHeight = size * 1.28f),
     )
 }
@@ -165,7 +171,14 @@ fun UnderlinedLink(
     onClick: () -> Unit,
 ) {
     val colors = journalColors()
-    Column(modifier = modifier.width(IntrinsicSize.Max).clickable(onClick = onClick)) {
+    Column(
+        modifier =
+            modifier
+                .width(IntrinsicSize.Max)
+                .heightIn(min = LINK_TAP_HEIGHT)
+                .clickable(onClick = onClick),
+        verticalArrangement = Arrangement.Center,
+    ) {
         HandText(text = text, size = SmallSize, color = colors.ink)
         Canvas(modifier = Modifier.fillMaxWidth().height(3.dp)) {
             drawLine(
@@ -214,6 +227,7 @@ fun CircledButton(
             text = label,
             size = ButtonSize,
             modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
+            maxLines = 1,
         )
     }
 }

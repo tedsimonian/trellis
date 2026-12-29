@@ -22,6 +22,15 @@ class CatalogueTest {
     }
 
     @Test
+    fun aSavedCatalogueCopyReadsBackTheSameNames() {
+        val reading = catalogueFrom(CATALOGUE_BODY)!!
+        val again = catalogueFrom(catalogueJson(reading))!!
+        assertEquals(reading.catalogueVersion, again.catalogueVersion)
+        assertEquals(reading.plants.map { it.name }, again.plants.map { it.name })
+        assertEquals(reading.plants[0].placeNeeds, again.plants[0].placeNeeds)
+    }
+
+    @Test
     fun searchMatchesACatalogueNameOrId() {
         val plants = catalogueFrom(CATALOGUE_BODY)!!.plants
         assertEquals(listOf("Basil"), matchingCatalogueNames(plants, "bas"))

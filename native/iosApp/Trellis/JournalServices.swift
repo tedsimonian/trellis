@@ -17,6 +17,7 @@ protocol PlantCatalogueServing: AnyObject {
     func prepare() async
     func recommended(place: JournalPlace?, space: JournalSpace) -> [String]
     func named(_ query: String) -> [String]
+    func knows(_ name: String) -> Bool
 }
 
 protocol GardenJournalServing: AnyObject {
@@ -181,19 +182,25 @@ final class LivePlantCatalogue: PlantCatalogueServing {
     private let api: ApiClient?
     private var plants: [CataloguePlant] = []
     private(set) var isReady = false
+    private let savedKey = "journal.catalogue"
 
     init(api: ApiClient?) {
         self.api = api
+        if let saved = UserDefaults.standard.string(forKey: savedKey),
+           let reading = CatalogueKt.catalogueFrom(body: saved) {
+            plants = reading.plants
+            isReady = true
+        }
     }
 
     func prepare() async {
-        guard !isReady else { return }
         let reading = await Task.detached { [api] in
             api?.readCatalogue(query: "")
         }.value
         guard let reading else { return }
         plants = reading.plants
         isReady = true
+        UserDefaults.standard.set(CatalogueKt.catalogueJson(reading: reading), forKey: savedKey)
     }
 
     func recommended(place: JournalPlace?, space: JournalSpace) -> [String] {
@@ -207,6 +214,10 @@ final class LivePlantCatalogue: PlantCatalogueServing {
 
     func named(_ query: String) -> [String] {
         CatalogueKt.matchingCatalogueNames(plants: plants, typed: query)
+    }
+
+    func knows(_ name: String) -> Bool {
+        PlantNamesKt.catalogueKnowsPlant(name: name, catalogue: plants)
     }
 
     private func exposure(for space: JournalSpace) -> String? {
@@ -237,12 +248,20 @@ final class PhoneLocation: NSObject, PhoneLocationServing, CLLocationManagerDele
     func requestFix() async throws -> (latitude: Double, longitude: Double) {
         try await withCheckedThrowingContinuation { continuation in
             self.continuation = continuation
-            manager.requestWhenInUseAuthorization()
-            manager.requestLocation()
+            switch manager.authorizationStatus {
+            case .notDetermined:
+                manager.requestWhenInUseAuthorization()
+            case .authorizedAlways, .authorizedWhenInUse:
+                manager.requestLocation()
+            default:
+                continuation.resume(throwing: SignInFailure.failed)
+                self.continuation = nil
+            }
         }
     }
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        guard continuation != nil else { return }
         switch manager.authorizationStatus {
         case .denied, .restricted:
             continuation?.resume(throwing: SignInFailure.failed)

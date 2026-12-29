@@ -36,7 +36,7 @@ flowchart LR
     setup_plants["Plants, written like a grocery list<br/>✗ unproven"]:::unproven
     setup_plants_add["Add a plant: recommended, then the catalogue<br/>✗ unproven"]:::unproven
     setup_plants_catalogue["The rest of the catalogue by name<br/>✓ pnpm catalogue:validate"]
-    setup_plants_start["Seeds or young plants<br/>✓ SetupDraftTest.kt"]
+    setup_plants_start["Seeds or young plants, or Other with the gardener's own words<br/>✓ SetupDraftTest.kt"]
     setup_container["One container: name, shape, material, place<br/>✓ writes.test.ts"]
     setup_spaces["Spaces, each with its containers and plants<br/>✗ unproven"]:::unproven
     setup_time["How much time, a number and a period, unanswered until chosen<br/>✓ writes.test.ts<br/>✓ SetupDraftTest.kt<br/>✓ SetupTruthTests.swift"]
@@ -123,6 +123,7 @@ flowchart LR
     settings_notifications["Notifications on or off<br/>✗ unproven"]:::unproven
     garden["This garden: spaces, containers, and plants, kept on the account<br/>✓ GardenSyncTest.kt"]
     garden_add_plant["Add a plant after setup<br/>✓ GardenSyncTest.kt"]
+    garden_add_plant_start["Seeds or young plants, or Other, for the plant just picked<br/>✓ SetupDraftTest.kt"]
     garden_add_container["Add a container after setup<br/>✓ GardenSyncTest.kt"]
     garden_waiting["What the account does not hold yet: an old plant name to choose again, a container to finish<br/>✓ GardenSyncTest.kt<br/>✓ SetupTruthTests.swift"]
     garden_more_containers["Any more containers? Asked once<br/>✗ unproven"]:::unproven
@@ -146,6 +147,10 @@ flowchart LR
   garden_waiting -->|choose the plant again| garden_add_plant
   garden_waiting -->|finish the container| garden_add_container
   garden_add_plant -->|the rest of the catalogue| setup_plants_catalogue
+  garden_add_plant -->|pick a plant| garden_add_plant_start
+  setup_plants_catalogue -->|pick a plant from the garden book| garden_add_plant_start
+  garden_add_plant_start -->|Next, after a start answer| garden
+  garden_add_plant_start -->|Back| garden_add_plant
   garden -->|past the free plan| free_ceiling
   settings -->|Delete account| delete_account
   settings -->|Privacy, help, licences| about_pages
@@ -247,6 +252,7 @@ flowchart LR
   click settings_notifications "native/androidApp/src/main/java/app/trellis/android/screens/DiarySettingsScreens.kt"
   click garden "native/androidApp/src/main/java/app/trellis/android/screens/ConfirmScreens.kt"
   click garden_add_plant "native/androidApp/src/main/java/app/trellis/android/screens/SetupScreens.kt"
+  click garden_add_plant_start "native/androidApp/src/main/java/app/trellis/android/screens/SetupBookScreens.kt"
   click garden_add_container "native/androidApp/src/main/java/app/trellis/android/screens/SetupLaterScreens.kt"
   click garden_more_containers "native/androidApp/src/main/java/app/trellis/android/screens/SetupBookScreens.kt"
 ```

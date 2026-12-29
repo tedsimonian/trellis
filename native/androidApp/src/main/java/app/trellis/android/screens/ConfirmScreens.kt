@@ -64,7 +64,9 @@ fun GardenBookScreen(
         Spacer(Modifier.height(8.dp))
         UnderlinedLink(stringResource(R.string.add_a_container), onClick = onAddContainer)
         Spacer(Modifier.height(8.dp))
-        UnderlinedLink(stringResource(R.string.add_a_space), onClick = onAddSpace)
+        if (canAddSpace(drafts)) {
+            UnderlinedLink(stringResource(R.string.add_a_space), onClick = onAddSpace)
+        }
         if (!canAddPlant(drafts)) {
             HandText(stringResource(R.string.plant_limit), color = journalColors().mute)
         }

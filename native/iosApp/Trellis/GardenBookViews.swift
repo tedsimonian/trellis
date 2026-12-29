@@ -16,6 +16,8 @@ struct GardenBookFlowView: View {
                     GardenBookView()
                 case .gardenAddPlant:
                     PlantAddView()
+                case .gardenAddPlantStart:
+                    PlantsStartView(forPendingPlant: true)
                 case .gardenAddContainer:
                     GardenAddContainerView()
                 case .gardenMoreContainers:

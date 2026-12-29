@@ -20,6 +20,19 @@ data class CatalogueReading(
 )
 
 /**
+ * Writes a catalogue reading back to the public catalogue body, so a phone can keep a saved copy.
+ */
+fun catalogueJson(reading: CatalogueReading): String =
+    encodeJson(
+        jsonObject(
+            mapOf(
+                "catalogue_version" to jsonStringValue(reading.catalogueVersion),
+                "plants" to JsonValue.Arr(reading.plants.map(::plantJson)),
+            ),
+        ),
+    )
+
+/**
  * Reads the public catalogue body. An unpublished version still yields names. A body that is not
  * that catalogue answers null.
  */
@@ -62,6 +75,26 @@ fun recommendedCatalogueNames(
         .filter { plant -> fitsPlace(plant, exposure, growingSeasonDays) }
         .map { plant -> plant.name }
 }
+
+private fun plantJson(plant: CataloguePlant): JsonValue =
+    jsonObject(
+        mapOf(
+            "id" to jsonStringValue(plant.id),
+            "name" to jsonStringValue(plant.name),
+            "advice_withheld" to jsonBoolValue(plant.adviceWithheld),
+            "place_needs" to (plant.placeNeeds?.let(::placeNeedsJson) ?: JsonValue.Null),
+        ),
+    )
+
+private fun placeNeedsJson(needs: CataloguePlaceNeeds): JsonValue =
+    jsonObject(
+        mapOf(
+            "grows_in_container" to (needs.growsInContainer?.let(::jsonBoolValue) ?: JsonValue.Null),
+            "grows_in_ground" to (needs.growsInGround?.let(::jsonBoolValue) ?: JsonValue.Null),
+            "grows_indoors" to (needs.growsIndoors?.let(::jsonBoolValue) ?: JsonValue.Null),
+            "season_length_days" to (needs.seasonLengthDays?.let { jsonNumberValue(it.toDouble()) } ?: JsonValue.Null),
+        ),
+    )
 
 private fun plantFrom(value: JsonValue): CataloguePlant? {
     val fields = value.asObject() ?: return null

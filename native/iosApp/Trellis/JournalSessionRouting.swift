@@ -41,6 +41,13 @@ extension JournalSession {
             persist()
             return
         }
+        if route == .gardenAddPlantStart {
+            if commitPendingPlant() {
+                route = .garden
+            }
+            persist()
+            return
+        }
         if let next = nextSetupRoute() {
             route = next
         }
@@ -50,6 +57,9 @@ extension JournalSession {
     private func routeBeforeBack() -> JournalRoute {
         if route.isSetup {
             return setupRouteBeforeBack()
+        }
+        if route == .gardenAddPlantStart {
+            return .gardenAddPlant
         }
         if route.isGardenBook {
             return gardenBookBack()
@@ -114,7 +124,7 @@ extension JournalSession {
         case .setupSpaceGreenhouse:
             return currentSpace.greenhousePlace == nil ? nil : .setupPlants
         case .setupPlants:
-            return currentSpace.plants.isEmpty ? nil : .setupPlantsStart
+            return plantsReadyToKeep ? .setupPlantsStart : nil
         default:
             return laterSetupRoute()
         }
@@ -141,7 +151,8 @@ extension JournalSession {
         case .setupPlantsAdd, .setupPlantsCatalogue:
             return garden.addingFromBook ? .garden : .setupPlants
         case .setupPlantsStart:
-            return garden.startMethod == nil ? nil : .setupContainer
+            return SetupDraftKt.startAnswerReady(startMethod: garden.startMethod, note: garden.startedAsNote)
+                ? .setupContainer : nil
         case .setupContainer:
             return currentSpace.container.isReady ? .setupSpaces : nil
         case .setupSpaces:

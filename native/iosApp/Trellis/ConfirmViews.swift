@@ -30,10 +30,8 @@ struct GardenBookView: View {
                 session.persistGarden()
                 session.open(.gardenAddContainer)
             }
-            WrittenLink(title: JournalCopy.addASpace, theme: session.theme) {
-                if session.garden.spaces.count >= FreeAccount.spaceLimit {
-                    return
-                }
+            if session.garden.spaces.count < FreeAccount.spaceLimit {
+                WrittenLink(title: JournalCopy.addASpace, theme: session.theme) {}
             }
             if session.gardenPlantCount() >= FreeAccount.plantLimit {
                 Text(JournalCopy.plantLimit)

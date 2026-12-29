@@ -157,12 +157,11 @@ struct SpacesView: View {
                         .foregroundStyle(session.theme.muted)
                 }
             }
-            CircledButton(title: JournalCopy.addASpace, theme: session.theme) {
-                if session.garden.spaces.count >= FreeAccount.spaceLimit {
+            if session.garden.spaces.count < FreeAccount.spaceLimit {
+                CircledButton(title: JournalCopy.addASpace, theme: session.theme) {
                     spaceLimitNote = true
                 }
-            }
-            if spaceLimitNote {
+            } else {
                 Text(JournalCopy.oneSpaceOnly)
                     .font(JournalFont.hand(JournalMeasure.handwrittenSmall))
                     .foregroundStyle(session.theme.muted)
@@ -190,6 +189,47 @@ private struct FlowWrap<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        HStack { content }
+        MaterialFlow(spacing: 8) { content }
+    }
+}
+
+private struct MaterialFlow: Layout {
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let limit = proposal.width ?? .infinity
+        var left: CGFloat = 0
+        var top: CGFloat = 0
+        var rowHeight: CGFloat = 0
+        var width: CGFloat = 0
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if left > 0, left + size.width > limit {
+                top += rowHeight + spacing
+                left = 0
+                rowHeight = 0
+            }
+            width = max(width, left + size.width)
+            rowHeight = max(rowHeight, size.height)
+            left += size.width + spacing
+        }
+        return CGSize(width: width, height: top + rowHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var left = bounds.minX
+        var top = bounds.minY
+        var rowHeight: CGFloat = 0
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if left > bounds.minX, left + size.width > bounds.maxX {
+                top += rowHeight + spacing
+                left = bounds.minX
+                rowHeight = 0
+            }
+            subview.place(at: CGPoint(x: left, y: top), proposal: ProposedViewSize(size))
+            rowHeight = max(rowHeight, size.height)
+            left += size.width + spacing
+        }
     }
 }

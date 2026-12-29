@@ -24,6 +24,10 @@ final class JournalSession: ObservableObject {
     @Published var plantQuery = ""
     @Published var catalogueReady = false
     @Published var catalogueLoading = false
+    @Published var catalogueFailed = false
+    @Published var pendingPlantName: String?
+    @Published var pendingStartMethod: String?
+    @Published var pendingStartedAsNote = ""
     @Published var locationDenied = false
     @Published var openedFootnote: Footnote?
     @Published var showsMore = false

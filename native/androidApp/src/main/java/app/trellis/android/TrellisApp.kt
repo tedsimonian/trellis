@@ -44,6 +44,7 @@ import app.trellis.LiveServices
 import app.trellis.PlaceLookup
 import app.trellis.SessionState
 import app.trellis.android.garden.AndroidSessionStore
+import app.trellis.android.garden.CatalogueDisk
 import app.trellis.android.garden.EmailAccountAction
 import app.trellis.android.garden.EmailAccountAttempt
 import app.trellis.android.garden.EmailPasswordSignIn
@@ -100,10 +101,13 @@ import app.trellis.android.screens.UnitsScreen
 import app.trellis.android.screens.spaceKicker
 import app.trellis.canAddPlant
 import app.trellis.canAddSpace
+import app.trellis.catalogueKnowsPlant
+import app.trellis.destinationAfterLocation
 import app.trellis.matchingCatalogueNames
 import app.trellis.pendingTaskNoticeHeadline
 import app.trellis.platformHttpCall
 import app.trellis.recommendedCatalogueNames
+import app.trellis.startAnswerReady
 import app.trellis.todayPageFrom
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -146,8 +150,11 @@ fun TrellisApp(
     var typedPlace by remember { mutableStateOf("") }
     var placeMatches by remember { mutableStateOf<List<GardenPlace>>(emptyList()) }
     var catalogueTyped by remember { mutableStateOf("") }
-    var catalogue by remember { mutableStateOf<CatalogueReading?>(null) }
+    val catalogueDisk = remember { CatalogueDisk(context) }
+    var catalogue by remember { mutableStateOf(catalogueDisk.read()) }
     var catalogueLoading by remember { mutableStateOf(false) }
+    var catalogueFailed by remember { mutableStateOf(false) }
+    var catalogueRetry by remember { mutableIntStateOf(0) }
     var shortWait by remember { mutableStateOf(false) }
     var loadingStage by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
@@ -197,14 +204,26 @@ fun TrellisApp(
         placeMatches = withContext(Dispatchers.IO) { store.searchPlaces(typedPlace) }
     }
 
-    LaunchedEffect(store.destination) {
+    LaunchedEffect(store.destination, catalogueRetry) {
         val onPlantLists =
-            store.destination == Destination.SetupPlantsAdd ||
+            store.destination == Destination.SetupPlants ||
+                store.destination == Destination.SetupPlantsAdd ||
                 store.destination == Destination.SetupPlantsCatalogue ||
                 store.destination == Destination.GardenAddPlant
-        if (!onPlantLists || catalogue != null) return@LaunchedEffect
-        catalogueLoading = true
-        catalogue = withContext(Dispatchers.IO) { services.api()?.readCatalogue() }
+        if (!onPlantLists) return@LaunchedEffect
+        if (catalogue == null) {
+            catalogue = catalogueDisk.read()
+        }
+        catalogueLoading = catalogue == null
+        catalogueFailed = false
+        val fresh = withContext(Dispatchers.IO) { services.api()?.readCatalogue() }
+        if (fresh != null) {
+            catalogue = fresh
+            catalogueDisk.write(fresh)
+            catalogueFailed = false
+        } else if (catalogue == null) {
+            catalogueFailed = true
+        }
         catalogueLoading = false
     }
 
@@ -326,15 +345,15 @@ fun TrellisApp(
 
             Destination.SetupLocation -> {
                 LocationAskScreen(
+                    place = book.setup.location,
                     onPhoneLocation = { locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
                     onBack = { },
                     onNext = {
-                        if (book.setup.location != null) {
-                            store.go(Destination.SetupStart)
-                        } else {
+                        val next = destinationAfterLocation(book.setup.location != null)
+                        if (next == Destination.SetupLocationTyped) {
                             store.update { it.copy(setup = it.setup.copy(usedTypedLocation = true)) }
-                            store.go(Destination.SetupLocationTyped)
                         }
+                        store.go(next)
                     },
                 )
             }
@@ -440,7 +459,14 @@ fun TrellisApp(
                             },
                         )
                     },
-                    onNext = { if (book.setup.plants.isNotEmpty()) store.go(Destination.SetupPlantsStart) },
+                    onNext = {
+                        val names = catalogue?.plants
+                        val known =
+                            names != null &&
+                                book.setup.plants.isNotEmpty() &&
+                                book.setup.plants.all { catalogueKnowsPlant(it.name, names) }
+                        if (known) store.go(Destination.SetupPlantsStart)
+                    },
                 )
             }
 
@@ -451,8 +477,12 @@ fun TrellisApp(
                     chosen = book.setup.plants.map { it.name },
                     recommended = recommendedFor(book, catalogue),
                     loading = catalogueLoading,
-                    onPick = { plant -> store.togglePlant(plant) },
+                    loadFailed = catalogueFailed,
+                    onPick = { plant ->
+                        if (catalogueNamesHold(catalogue, plant)) store.togglePlant(plant)
+                    },
                     onCatalogue = { store.go(Destination.SetupPlantsCatalogue) },
+                    onRetry = { catalogueRetry += 1 },
                     onBack = {
                         store.update { it.copy(addingFromBook = false) }
                         store.go(if (book.addingFromBook) Destination.GardenBook else Destination.SetupPlants)
@@ -468,8 +498,19 @@ fun TrellisApp(
                 CatalogueScreen(
                     typed = catalogueTyped,
                     matches = matchingCatalogueNames(catalogue?.plants.orEmpty(), catalogueTyped),
+                    loading = catalogueLoading,
+                    loadFailed = catalogueFailed,
                     onTyped = { catalogueTyped = it },
-                    onPick = { plant -> store.togglePlant(plant) },
+                    onPick = { plant ->
+                        if (!catalogueNamesHold(catalogue, plant)) return@CatalogueScreen
+                        if (book.addingFromBook) {
+                            store.holdPlantForStart(plant)
+                            if (store.pendingPlantName == plant) store.go(Destination.GardenAddPlantStart)
+                        } else {
+                            store.togglePlant(plant)
+                        }
+                    },
+                    onRetry = { catalogueRetry += 1 },
                     onBack = { store.go(if (book.addingFromBook) Destination.GardenAddPlant else Destination.SetupPlantsAdd) },
                     onNext = {
                         store.update { it.copy(addingFromBook = false) }
@@ -481,9 +522,22 @@ fun TrellisApp(
             Destination.SetupPlantsStart -> {
                 PlantsStartScreen(
                     startMethod = book.setup.startMethod,
-                    onChoose = { method -> store.updateSetup { it.copy(startMethod = method) } },
+                    startedAsNote = book.setup.startedAsNote.orEmpty(),
+                    onChoose = { method ->
+                        store.updateSetup {
+                            it.copy(
+                                startMethod = method,
+                                startedAsNote = if (method == app.trellis.START_OTHER) it.startedAsNote else null,
+                            )
+                        }
+                    },
+                    onNote = { note -> store.updateSetup { it.copy(startedAsNote = note) } },
                     onBack = { store.go(Destination.SetupPlants) },
-                    onNext = { if (book.setup.startMethod != null) store.go(Destination.SetupContainer) },
+                    onNext = {
+                        if (startAnswerReady(store.book.setup.startMethod, store.book.setup.startedAsNote)) {
+                            store.go(Destination.SetupContainer)
+                        }
+                    },
                 )
             }
 
@@ -727,8 +781,14 @@ fun TrellisApp(
                     chosen = book.setup.plants.map { it.name },
                     recommended = recommendedFor(book, catalogue),
                     loading = catalogueLoading,
-                    onPick = { plant -> store.togglePlant(plant) },
+                    loadFailed = catalogueFailed,
+                    onPick = { plant ->
+                        if (!catalogueNamesHold(catalogue, plant)) return@PlantsAddScreen
+                        store.holdPlantForStart(plant)
+                        if (store.pendingPlantName == plant) store.go(Destination.GardenAddPlantStart)
+                    },
                     onCatalogue = { store.go(Destination.SetupPlantsCatalogue) },
+                    onRetry = { catalogueRetry += 1 },
                     onBack = {
                         store.update { it.copy(addingFromBook = false) }
                         store.go(Destination.GardenBook)
@@ -736,6 +796,19 @@ fun TrellisApp(
                     onNext = {
                         store.update { it.copy(addingFromBook = false) }
                         store.go(Destination.GardenBook)
+                    },
+                )
+            }
+
+            Destination.GardenAddPlantStart -> {
+                PlantsStartScreen(
+                    startMethod = store.pendingStartMethod,
+                    startedAsNote = store.pendingStartedAsNote,
+                    onChoose = { method -> store.choosePendingStart(method) },
+                    onNote = { note -> store.notePendingStart(note) },
+                    onBack = { store.go(Destination.GardenAddPlant) },
+                    onNext = {
+                        if (store.commitPendingPlant()) store.go(Destination.GardenBook)
                     },
                 )
             }
@@ -823,6 +896,10 @@ private fun goBack(store: GardenStore) {
             store.go(Destination.SetupPlants)
         }
 
+        Destination.GardenAddPlantStart -> {
+            store.go(Destination.GardenAddPlant)
+        }
+
         Destination.SetupContainer -> {
             store.go(Destination.SetupPlantsStart)
         }
@@ -889,6 +966,14 @@ private fun readPhonePlace(
         longitude = location.longitude,
         city = address?.locality ?: address?.subAdminArea,
     )
+}
+
+private fun catalogueNamesHold(
+    catalogue: CatalogueReading?,
+    name: String,
+): Boolean {
+    val plants = catalogue?.plants ?: return false
+    return catalogueKnowsPlant(name, plants)
 }
 
 private fun recommendedFor(

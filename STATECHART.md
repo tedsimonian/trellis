@@ -78,6 +78,7 @@ TLC reached 11 states and 20 steps. The chart draws 8 states and 19 arrows.
 ### What the model leaves out
 
 - Every setup step, and every Settings page. FEATURE-MAP.md has them.
+- Adding a plant from the garden book asks how that one plant starts, including Other. FEATURE-MAP.md has the route.
 - Cover sign-in, which is in flight while Clerk is replaced.
 - A garden coming back on a new phone, which waits on a session the product API will accept.
 - The crash screen, and the blank moment while the phone reads what it stored.
@@ -176,5 +177,6 @@ These ids come from `native/shared/src/commonMain/kotlin/app/trellis/Route.kt`. 
 - `settings.notifications`
 - `garden`
 - `garden.add.plant`
+- `garden.add.plant.start`
 - `garden.add.container`
 - `garden.more.containers`

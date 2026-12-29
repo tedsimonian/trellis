@@ -28,6 +28,7 @@ enum JournalRoute: Equatable, Hashable {
     case settingsNotifications
     case garden
     case gardenAddPlant
+    case gardenAddPlantStart
     case gardenAddContainer
     case gardenMoreContainers
 
@@ -59,6 +60,7 @@ enum JournalRoute: Equatable, Hashable {
         case .settingsNotifications: RouteKt.ROUTE_SETTINGS_NOTIFICATIONS
         case .garden: RouteKt.ROUTE_GARDEN
         case .gardenAddPlant: RouteKt.ROUTE_GARDEN_ADD_PLANT
+        case .gardenAddPlantStart: RouteKt.ROUTE_GARDEN_ADD_PLANT_START
         case .gardenAddContainer: RouteKt.ROUTE_GARDEN_ADD_CONTAINER
         case .gardenMoreContainers: RouteKt.ROUTE_GARDEN_MORE_CONTAINERS
         }
@@ -115,6 +117,7 @@ enum JournalRoute: Equatable, Hashable {
         RouteKt.ROUTE_SETTINGS_NOTIFICATIONS: .settingsNotifications,
         RouteKt.ROUTE_GARDEN: .garden,
         RouteKt.ROUTE_GARDEN_ADD_PLANT: .gardenAddPlant,
+        RouteKt.ROUTE_GARDEN_ADD_PLANT_START: .gardenAddPlantStart,
         RouteKt.ROUTE_GARDEN_ADD_CONTAINER: .gardenAddContainer,
         RouteKt.ROUTE_GARDEN_MORE_CONTAINERS: .gardenMoreContainers
     ]

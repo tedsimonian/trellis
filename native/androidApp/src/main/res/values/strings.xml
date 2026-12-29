@@ -54,6 +54,10 @@
     <string name="seeds_or_young_plants">Seeds or young plants?</string>
     <string name="seeds">Seeds</string>
     <string name="young_plants">Young plants</string>
+    <string name="other_start">Other</string>
+    <string name="other_start_hint">A transplant, or another start</string>
+    <string name="could_not_load_plants">Couldn\'t load plant names.</string>
+    <string name="no_plant_matches">No plant matches.</string>
     <string name="add_a_container">Add a container</string>
     <string name="need_another_container">Do the plants need another container?</string>
     <string name="need_another_container_hint">Setup starts with one container. Another can be added here.</string>
