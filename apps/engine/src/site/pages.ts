@@ -1,5 +1,6 @@
 import { SITE_PAGES, type Operator } from '@trellis/domain';
 
+import { deleteAccountPage } from './delete-account/page.js';
 import { bullets, escapeHtml, heading, link, pageShell, paragraph, steps } from './html.js';
 
 export interface Licence {
@@ -79,7 +80,7 @@ function help(operator: Operator): string {
     heading('Common questions'),
     bullets([
       'No tasks today? That’s normal. I only ask for what the season and your time allow.',
-      'Want your data gone? Delete your account in Settings in the Trellis app.',
+      `Want your data gone? Delete your account in Settings in the Trellis app, or on the ${link(SITE_PAGES.deleteAccount, 'account deletion page')}.`,
       `What do I keep, and who sees it? See the ${link(SITE_PAGES.privacy, 'privacy policy')}.`,
     ]),
   ]);
@@ -104,5 +105,6 @@ export function sitePages(
     { file: 'privacy.html', html: privacy(operator) },
     { file: 'help.html', html: help(operator) },
     { file: 'licences.html', html: licencesPage(licences) },
+    { file: 'delete-account.html', html: deleteAccountPage(operator) },
   ];
 }

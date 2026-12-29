@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { REPO_ROOT } from '@trellis/config';
 import { build } from 'esbuild';
 
-import { writeSite } from './src/site/write-site.js';
+import { bundleDeletionScript } from './src/site/delete-account/bundle-script.js';
+import { SITE_DIR, writeSite } from './src/site/write-site.js';
 
 const ROUTES = [
   { entry: 'apps/engine/src/handler.ts', outfile: 'apps/engine/dist/inngest.js' },
@@ -73,6 +74,12 @@ async function bundleRoute(route: (typeof ROUTES)[number]): Promise<void> {
 
 for (const route of ROUTES) {
   await bundleRoute(route);
+}
+
+if (!(await bundleDeletionScript(SITE_DIR, process.env))) {
+  console.warn(
+    'SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY or API_URL is missing or wrong, so the account deletion page offers only the support email.',
+  );
 }
 
 console.log(`Wrote the public pages: ${(await writeSite()).join(', ')}.`);

@@ -683,6 +683,7 @@ const CONFIG_BLOCKS = tseslint.config(
       'native/.gradle/**',
       'native/.kotlin/**',
       'packages/db/src/generated/**',
+      'apps/engine/public/**',
       'admin/**',
     ],
   },

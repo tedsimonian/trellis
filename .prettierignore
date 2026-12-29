@@ -23,6 +23,7 @@ apps/app/assets/fonts/SourceSerif4-LICENSE.md
 apps/engine/public/privacy.html
 apps/engine/public/help.html
 apps/engine/public/licences.html
+apps/engine/public/delete-account.html
 
 # The generated native projects. `expo prebuild` writes them and continuous
 # native generation rebuilds them from `app.config.ts`, which is why

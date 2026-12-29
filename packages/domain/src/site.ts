@@ -14,6 +14,7 @@ export const SITE_PAGES = {
   privacy: '/privacy',
   help: '/help',
   licences: '/licences',
+  deleteAccount: '/delete-account',
 } as const;
 
 export type SitePage = keyof typeof SITE_PAGES;

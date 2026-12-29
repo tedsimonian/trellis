@@ -14,7 +14,7 @@
     "engine:dev": "INNGEST_DEV=1 tsx apps/engine/src/dev-server.ts",
     "engine:pass": "tsx apps/engine/src/run-once.ts",
     "engine:inngest": "npx inngest-cli@latest dev -u http://127.0.0.1:3010/api/inngest",
-    "typecheck": "tsc --build --force && tsc --noEmit -p apps/app/tsconfig.json && tsc --noEmit -p packages/task-engine/tsconfig.json",
+    "typecheck": "tsc --build --force && tsc --noEmit -p apps/app/tsconfig.json && tsc --noEmit -p packages/task-engine/tsconfig.json && tsc --noEmit -p apps/engine/src/site/delete-account/browser/tsconfig.json",
     "lint": "eslint .",
     "format": "prettier --check .",
     "format:fix": "prettier --write .",

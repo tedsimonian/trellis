@@ -208,12 +208,14 @@ flowchart LR
   TasksStack_Tasks -->|Settings| Journal_Settings
   Journal_Settings -->|Privacy policy, Help and feedback, Open-source licences| about_pages
   Journal_Settings -->|Delete account| journal_delete
+  about_pages -->|Help, account deletion page| web_delete
   YouStack_You -->|Share usage data| usage_sharing
 
   subgraph removing [Removing]
     RootStack_Remove["Remove a plant, container, space or your account<br/>✗ unproven"]:::unproven
     delete_account["Your account is deleted<br/>✓ remove.test.ts<br/>✓ engine-routes.test.ts<br/>✓ verify-trellis › engine-routes › Identity"]
     journal_delete["Type I agree and hold: your account is deleted on the server, then the phone is cleared. If the server does not confirm, a sticky note says so and you stay signed in.<br/>✓ account-deletion.test.ts<br/>✓ LiveServicesTest.kt"]
+    web_delete["The public web page, for someone without the app: sign in with Google, type I agree, and your account is deleted on the server. The phone keeps its own copy until the app is removed.<br/>✓ account-deletion.test.ts<br/>✓ request-deletion.test.ts"]
     start_over["You removed your last space: set a garden up again<br/>✗ unproven"]:::unproven
   end
 

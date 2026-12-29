@@ -55,7 +55,16 @@ table{border-collapse:collapse;width:100%}
 td,th{border-top:1px solid var(--line);padding:${String(tokens.space.xs)}px ${String(tokens.space.xs)}px ${String(tokens.space.xs)}px 0;text-align:left;vertical-align:top}
 `;
 
-export function pageShell(title: string, body: readonly string[]): string {
+/**
+ * Wraps one page in the look every site page shares.
+ *
+ * @param head - markup the page adds to its head, after the shared style
+ */
+export function pageShell(
+  title: string,
+  body: readonly string[],
+  head: readonly string[] = [],
+): string {
   return [
     '<!doctype html>',
     '<html lang="en-US">',
@@ -64,6 +73,7 @@ export function pageShell(title: string, body: readonly string[]): string {
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>${escapeHtml(title)} · Trellis</title>`,
     `<style>${STYLE}</style>`,
+    ...head,
     '</head>',
     '<body><main>',
     `<h1>${escapeHtml(title)}</h1>`,

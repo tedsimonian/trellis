@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delete your Trellis account · Trellis</title>
+<style>
+:root{--canvas:#F7F0E5;--ink:#191715;--line:#E0D6C6}
+@media (prefers-color-scheme:dark){:root{--canvas:#181511;--ink:#F1EADF;--line:#2D2923}}
+body{margin:0;background:var(--canvas);color:var(--ink);font-family:system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;line-height:1.5}
+main{max-width:460px;margin:0 auto;padding:24px 20px}
+h1{font-family:'Source Serif 4', 'Iowan Old Style', Georgia, serif;font-weight:600;line-height:1.2}
+h2{font-family:'Source Serif 4', 'Iowan Old Style', Georgia, serif;font-weight:600;margin-top:32px}
+a{color:var(--ink)}
+table{border-collapse:collapse;width:100%}
+td,th{border-top:1px solid var(--line);padding:8px 8px 8px 0;text-align:left;vertical-align:top}
+</style>
+<style>
+[hidden]{display:none}
+section{border:2px solid var(--line);border-radius:14px;padding:16px;margin:16px 0}
+button,input{box-sizing:border-box;width:100%;min-height:48px;font:inherit;color:inherit;background:none;border:2px solid;border-radius:14px;padding:8px 16px;margin:8px 0}
+button{cursor:pointer;font-weight:600}
+button:disabled{cursor:default;opacity:.5}
+</style>
+<script type="module" src="/delete-account.js"></script>
+</head>
+<body><main>
+<h1>Delete your Trellis account</h1>
+<p>Yudae Labs Inc. makes the Trellis app. You can delete your Trellis account here, even if you no longer have the app. You can also do it in the app, in Settings.</p>
+<ol><li>Sign in with Google. Use the account you use in Trellis.</li><li>Check the email, and read what is deleted.</li><li>Type I agree, then press “Delete my account”.</li></ol>
+<section id="signed-out" hidden><button type="button" id="sign-in">Sign in with Google</button></section>
+<section id="signed-in" hidden><p>You are signed in as <strong id="signed-in-email"></strong>.</p><p>This deletes your account, your garden, your diary and your answers. You can’t undo it.</p><label for="agree-phrase">Type I agree</label><input id="agree-phrase" autocomplete="off" autocapitalize="sentences"><button type="button" id="confirm-deletion">Delete my account</button><button type="button" id="switch-account">Use a different account</button></section>
+<section id="deleted" hidden><p><strong>Your account is deleted.</strong></p><p>Now remove the Trellis app from your phone, to clear the copy it keeps.</p></section>
+<p id="message" role="status"></p>
+<p>No button here, or can’t sign in? Email <a href="mailto:support@yudaelabs.com">support@yudaelabs.com</a> from the address you use in Trellis, and I’ll delete your account for you.</p>
+<h2>What is deleted</h2>
+<ul><li>Your sign-in, with your email, name and picture.</li><li>Your place, and your garden: spaces, containers and plants.</li><li>Your diary, your answers to tasks, and any photos saved to your account.</li><li>Notes about you in the admin dashboard.</li><li>Usage records saved under your account.</li></ul>
+<p>This happens as soon as you confirm. PostHog, which holds the usage records, removes them a little later. Its backups last about two weeks.</p>
+<h2>What stays, and why</h2>
+<ul><li>The copy on your phone. This page can’t reach your phone. Remove the app to clear it. If you back up your phone, the backup may have a copy too.</li><li>A record that someone at Trellis changed something on an account, and when. Your name, email and details are taken out. I keep it to check what staff did.</li><li>What it cost to run Trellis. Nothing in it points to you.</li><li>Crash reports, and counts of how often the app opens. They have a random ID for the phone, not your account. I use them to fix problems.</li><li>Records of past daily planning. They have ID numbers, a time zone and settings, but no name or email. They show whether planning worked.</li><li>Your email on the waitlist, if you joined it. I keep it to tell you about Trellis.</li></ul>
+<p>I haven’t set a date for removing these. Email <a href="mailto:support@yudaelabs.com">support@yudaelabs.com</a> to ask about them, or to leave the waitlist.</p>
+<p>To see everything Trellis uses, read the <a href="/privacy">privacy policy</a>.</p>
+</main></body>
+</html>

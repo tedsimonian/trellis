@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import { plantIn, searchCatalogue } from '@trellis/catalogue/pure';
 
-import { deleteAccount, isAccountDeletion } from './account-deletion.js';
+import { answerAccountRequest, isAccountRequest } from './account-deletion.js';
 import { CATALOGUE_VERSION, gardenerPlant } from './catalogue-view.js';
 import { requireCaller } from './caller.js';
 import type { ApiDependencies } from './dependencies.js';
@@ -66,8 +66,8 @@ async function dispatch(
 ): Promise<void> {
   const url = pathOf(request.url);
   if (await handleGet({ deps, request, response, url })) return;
-  if (isAccountDeletion(request.method, url.pathname)) {
-    await deleteAccount(deps, request, response);
+  if (isAccountRequest(request.method, url.pathname)) {
+    await answerAccountRequest(deps, request, response);
     return;
   }
   await handleSignedIn(deps, request, response);

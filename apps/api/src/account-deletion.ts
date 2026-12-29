@@ -5,8 +5,34 @@ import { answerJson, tokenIn } from './http.js';
 import { deletePostHogPerson } from './posthog-person.js';
 import { deleteAuthUser, deletedOrLiveAuthUser } from './session.js';
 
-export function isAccountDeletion(method: string | undefined, pathname: string): boolean {
-  return method === 'DELETE' && pathname === '/account';
+const NO_CONTENT = 204;
+
+export function isAccountRequest(method: string | undefined, pathname: string): boolean {
+  return pathname === '/account' && (method === 'DELETE' || method === 'OPTIONS');
+}
+
+/**
+ * Lets the public deletion page read the answer. Any site may ask, because the caller is known only
+ * by the token the request carries, and a browser never adds that token by itself.
+ */
+function allowBrowsers(response: ServerResponse): void {
+  response.setHeader('access-control-allow-origin', '*');
+  response.setHeader('access-control-allow-methods', 'DELETE');
+  response.setHeader('access-control-allow-headers', 'authorization');
+}
+
+/** Answers a browser's question before it deletes, or deletes the account. */
+export async function answerAccountRequest(
+  deps: ApiDependencies,
+  request: IncomingMessage,
+  response: ServerResponse,
+): Promise<void> {
+  allowBrowsers(response);
+  if (request.method === 'OPTIONS') {
+    response.writeHead(NO_CONTENT).end();
+    return;
+  }
+  await deleteAccount(deps, request, response);
 }
 
 /**
@@ -15,7 +41,7 @@ export function isAccountDeletion(method: string | undefined, pathname: string):
  * way can still sign in and ask again. It never opens an account for the caller, so a repeat request
  * leaves nothing behind.
  */
-export async function deleteAccount(
+async function deleteAccount(
   deps: ApiDependencies,
   request: IncomingMessage,
   response: ServerResponse,
