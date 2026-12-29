@@ -18,15 +18,14 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import app.trellis.GardenPlace
 import app.trellis.android.R
-import app.trellis.android.garden.CATALOGUE_PLANTS
 import app.trellis.android.garden.GreenhouseKind
 import app.trellis.android.garden.OutdoorPlace
-import app.trellis.android.garden.RECOMMENDED_PLANTS
 import app.trellis.android.garden.SpaceKind
 import app.trellis.android.journal.CircledButton
 import app.trellis.android.journal.HandText
 import app.trellis.android.journal.Handwritten
 import app.trellis.android.journal.JournalScaffold
+import app.trellis.android.journal.SmallPlantLoader
 import app.trellis.android.journal.SmallSize
 import app.trellis.android.journal.TitleSize
 import app.trellis.android.journal.UnderlinedLink
@@ -240,6 +239,8 @@ fun PlantsAddScreen(
     line: String,
     kicker: String,
     chosen: List<String>,
+    recommended: List<String>,
+    loading: Boolean,
     onPick: (String) -> Unit,
     onCatalogue: () -> Unit,
     onBack: () -> Unit,
@@ -254,13 +255,17 @@ fun PlantsAddScreen(
         HandText(stringResource(R.string.plants_for_this_place), size = TitleSize)
         HandText(line, color = journalColors().mute)
         Spacer(Modifier.height(12.dp))
-        RECOMMENDED_PLANTS.forEach { plant ->
-            CircledButton(
-                label = plant,
-                selected = chosen.contains(plant),
-                onClick = { onPick(plant) },
-                modifier = Modifier.padding(bottom = 4.dp),
-            )
+        if (loading) {
+            SmallPlantLoader()
+        } else {
+            recommended.forEach { plant ->
+                CircledButton(
+                    label = plant,
+                    selected = chosen.contains(plant),
+                    onClick = { onPick(plant) },
+                    modifier = Modifier.padding(bottom = 4.dp),
+                )
+            }
         }
         UnderlinedLink(stringResource(R.string.pick_another_plant), onClick = onCatalogue)
     }
@@ -292,7 +297,7 @@ fun CatalogueScreen(
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(12.dp))
-        val shown = if (typed.isBlank()) emptyList() else matches.ifEmpty { CATALOGUE_PLANTS.filter { it.contains(typed, true) } }
+        val shown = if (typed.isBlank()) emptyList() else matches
         shown.forEach { plant ->
             HandText("–  $plant", modifier = Modifier.padding(vertical = 2.dp))
             CircledButton(plant, onClick = { onPick(plant) })

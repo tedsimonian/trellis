@@ -28,3 +28,13 @@ export function gardenerPlant(record: PlantRecord) {
     catalogue_version: CATALOGUE_VERSION,
   };
 }
+
+export function gardenerCatalogueHit(record: PlantRecord) {
+  const plant = gardenerPlant(record);
+  return {
+    id: plant.id,
+    name: plant.names.en,
+    advice_withheld: plant.advice_withheld,
+    place_needs: plant.place_needs,
+  };
+}

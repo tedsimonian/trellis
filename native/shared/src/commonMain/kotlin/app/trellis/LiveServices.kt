@@ -235,6 +235,31 @@ class ApiClient(
     private val http: HttpCall,
 ) {
     /**
+     * Reads the public catalogue. This call needs no session. An unpublished catalogue version still
+     * yields names.
+     *
+     * @param query a plant name or id, or empty for the whole catalogue
+     */
+    fun readCatalogue(query: String = ""): CatalogueReading? {
+        val path =
+            if (query.isBlank()) {
+                "/catalogue"
+            } else {
+                "/catalogue?q=${encodeQueryValue(query)}"
+            }
+        val answer =
+            http.send(
+                HttpRequest(
+                    method = "GET",
+                    url = joinUrl(url, path),
+                    timeoutMs = SERVICE_TIMEOUT_MS,
+                ),
+            ) ?: return null
+        if (answer.status != HTTP_OK) return null
+        return catalogueFrom(answer.body)
+    }
+
+    /**
      * Reads the flags the product API evaluated for this person. Answers null without a session.
      *
      * @param accessToken the gardener's Supabase session, or null when nobody is signed in

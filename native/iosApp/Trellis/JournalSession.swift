@@ -18,6 +18,8 @@ final class JournalSession: ObservableObject {
     @Published var placeQuery = ""
     @Published var placeMatches: [JournalPlace] = []
     @Published var plantQuery = ""
+    @Published var catalogueReady = false
+    @Published var catalogueLoading = false
     @Published var locationDenied = false
     @Published var openedFootnote: Footnote?
     @Published var showsMore = false
@@ -57,14 +59,15 @@ final class JournalSession: ObservableObject {
 
     static func live() -> JournalSession {
         let http = HttpCallKt.sharedHttpCall()
+        let live = LiveServices(env: publicEnvFromBundle(), http: http, appVersion: installedAppVersion())
         return JournalSession(
             places: SharedPlaceLookup(http: http),
             weatherService: SharedDayWeather(http: http),
-            catalogue: CropFileCatalogue(),
+            catalogue: LivePlantCatalogue(api: live.api()),
             journal: EmptyGardenJournal(),
             phoneLocation: PhoneLocation(),
             sessionStore: KeychainSessionStore(),
-            live: LiveServices(env: publicEnvFromBundle(), http: http, appVersion: installedAppVersion())
+            live: live
         )
     }
 
