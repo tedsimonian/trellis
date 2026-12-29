@@ -24,16 +24,20 @@ import app.trellis.android.R
 import app.trellis.android.garden.CachedDiaryDay
 import app.trellis.android.garden.PhoneBook
 import app.trellis.android.journal.CircledButton
+import app.trellis.android.journal.FootSize
 import app.trellis.android.journal.HandText
 import app.trellis.android.journal.JournalScaffold
 import app.trellis.android.journal.TitleSize
 import app.trellis.android.journal.UnderlinedLink
 import app.trellis.android.journal.journalColors
 
+const val JOURNAL_APP_VERSION = "0.1.0-beta"
+
 @Composable
 fun DiaryScreen(
     pages: List<CachedDiaryDay>,
     onOpen: (String) -> Unit,
+    onSettings: () -> Unit,
     onToday: () -> Unit,
 ) {
     JournalScaffold {
@@ -47,6 +51,8 @@ fun DiaryScreen(
                 ColumnPage(page, onOpen)
             }
         }
+        Spacer(Modifier.height(16.dp))
+        UnderlinedLink(stringResource(R.string.settings), onClick = onSettings)
         Spacer(Modifier.height(16.dp))
         CircledButton(stringResource(R.string.back), onClick = onToday)
     }
@@ -71,6 +77,9 @@ fun SettingsScreen(
     onThemes: () -> Unit,
     onUnits: () -> Unit,
     onNotifications: () -> Unit,
+    onGarden: () -> Unit,
+    onDeleteAccount: () -> Unit,
+    onSignOut: () -> Unit,
     onBack: () -> Unit,
 ) {
     JournalScaffold {
@@ -82,6 +91,18 @@ fun SettingsScreen(
         UnderlinedLink(stringResource(R.string.units), onClick = onUnits)
         Spacer(Modifier.height(12.dp))
         UnderlinedLink(stringResource(R.string.notifications), onClick = onNotifications)
+        Spacer(Modifier.height(12.dp))
+        UnderlinedLink(stringResource(R.string.this_garden), onClick = onGarden)
+        Spacer(Modifier.height(12.dp))
+        UnderlinedLink(stringResource(R.string.delete_account), onClick = onDeleteAccount)
+        Spacer(Modifier.height(12.dp))
+        UnderlinedLink(stringResource(R.string.sign_out), onClick = onSignOut)
+        Spacer(Modifier.height(28.dp))
+        HandText(
+            stringResource(R.string.version_line, JOURNAL_APP_VERSION),
+            size = FootSize,
+            color = journalColors().mute,
+        )
         Spacer(Modifier.height(24.dp))
         CircledButton(stringResource(R.string.back), onClick = onBack)
     }

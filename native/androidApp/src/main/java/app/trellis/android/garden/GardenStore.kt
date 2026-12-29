@@ -21,11 +21,11 @@ import app.trellis.PlaceLookup
 import app.trellis.SessionState
 import app.trellis.SessionStore
 import app.trellis.SetupDraft
-import app.trellis.SignInProvider
 import app.trellis.TASK_STATUS_CANCELLED
 import app.trellis.TASK_STATUS_COMPLETED
 import app.trellis.TaskStatusChange
 import app.trellis.answerRecordJson
+import app.trellis.clerkAccessToken
 import app.trellis.destinationAllowed
 import app.trellis.openingDestination
 import app.trellis.recordRebuildAnswer
@@ -40,7 +40,6 @@ private const val PLANT_LIMIT = 10
 class GardenStore(
     private val disk: GardenDisk,
     private val sessions: SessionStore,
-    private val signIn: SignIn,
     private val places: PlaceLookup,
     private val forecast: DayForecast,
     private val services: LiveServices,
@@ -68,20 +67,23 @@ class GardenStore(
         if (next is Destination.Past) pastDay = next.day
     }
 
-    fun signInWith(provider: SignInProvider): SignInOutcome {
-        val now = Instant.now().toEpochMilli()
-        val (outcome, session) = signIn.signIn(provider, now)
+    fun keepIfSignedIn(
+        outcome: SignInOutcome,
+        session: GardenerSession?,
+    ): SignInOutcome {
         if (outcome != SignInOutcome.SignedIn || session == null) return outcome
         sessions.write(session)
         sessionState = SessionState.SignedIn(session)
         destination = openingDestination(sessionState, book.setup, book.gardenSaved)
-        record("gardener_signed_in", session.userId)
         return outcome
     }
 
+    fun recordSignedIn() {
+        record("gardener_signed_in", signedInId())
+    }
+
     fun recordOpened() {
-        val session = (sessionState as? SessionState.SignedIn)?.session
-        record("app_opened", session?.userId ?: "android-unsigned")
+        record("app_opened", signedInId())
     }
 
     fun searchPlaces(typed: String): List<GardenPlace> = places.search(typed).orEmpty()
@@ -200,15 +202,58 @@ class GardenStore(
         update { it.copy(settings = it.settings.copy(notificationsOn = on)) }
     }
 
+    fun signOut() {
+        sessions.clear()
+        sessionState = SessionState.SignedOut
+        destination = Destination.Cover
+    }
+
+    fun deleteAccount() {
+        val token = clerkAccessToken((sessionState as? SessionState.SignedIn)?.session)
+        if (token != null) {
+            services.api()?.deleteAccount(token)
+        }
+        sessions.clear()
+        sessionState = SessionState.SignedOut
+        write(PhoneBook(settings = book.settings))
+        destination = Destination.Cover
+    }
+
+    fun deleteGarden() {
+        write(
+            book.copy(
+                setup = SetupDraft(),
+                extraSetups = emptyList(),
+                gardenSaved = false,
+                pending = emptyList(),
+                diary = emptyList(),
+                photos = emptyList(),
+                weather = null,
+                todayIso = "",
+            ),
+        )
+        destination = Destination.SetupLocation
+    }
+
+    fun removeSavedPlant(name: String) {
+        updateSetup { draft ->
+            draft.copy(plants = draft.plants.filter { it.name != name })
+        }
+    }
+
     fun refreshGarden(day: String) {
         syncMarks()
-        val account = liveAccount()
-        if (account != null) {
-            account.readReleasedTasks()?.let { tasks ->
-                if (tasks.isNotEmpty()) update { it.copy(pending = tasks) }
-            }
-        }
+        askProductGarden()
         refreshWeather(day)
+    }
+
+    /**
+     * Asks the product API for this person's rebuild garden. The phone does not show the answer
+     * yet, so this call only proves the Clerk token reaches the API without sending it to Supabase.
+     */
+    fun askProductGarden() {
+        val token = clerkAccessToken((sessionState as? SessionState.SignedIn)?.session) ?: return
+        services.api()?.readGarden(token)
     }
 
     fun refreshWeather(day: String) {
@@ -240,7 +285,7 @@ class GardenStore(
         day: String,
         nowIso: String,
     ) {
-        mark(taskId, ANSWER_DONE, TASK_STATUS_COMPLETED, reason = "done", note = null, day, nowIso)
+        mark(taskId, ANSWER_DONE, reason = "done", note = null, day, nowIso)
     }
 
     fun markNotDone(
@@ -250,7 +295,7 @@ class GardenStore(
         day: String,
         nowIso: String,
     ) {
-        mark(taskId, ANSWER_DECLINED, TASK_STATUS_CANCELLED, reason, note.ifBlank { null }, day, nowIso)
+        mark(taskId, ANSWER_DECLINED, reason, note.ifBlank { null }, day, nowIso)
     }
 
     fun addPhoto(uri: String) {
@@ -281,7 +326,6 @@ class GardenStore(
     private fun mark(
         taskId: String,
         answer: String,
-        status: String,
         reason: String,
         note: String?,
         day: String,
@@ -330,16 +374,29 @@ class GardenStore(
                 offlineMarks = queue.snapshot(),
             ),
         )
-        record("journal_answer_marked", signedInId(), mapOf("outcome" to answer))
-        if (online) sendMark(mark, status, reason, note, nowIso)
     }
 
+    /**
+     * Sends the answer just marked on this phone. Android refuses network calls on the main thread,
+     * so call this off it.
+     */
+    fun sendAnswer(
+        taskId: String,
+        reason: String,
+    ) {
+        val mark = queue.pending().findLast { it.taskKey == taskId } ?: return
+        record("journal_answer_marked", signedInId(), mapOf("outcome" to mark.answer))
+        if (online) sendMark(mark, reason)
+    }
+
+    /**
+     * Sends one queued answer.
+     *
+     * @param reason null when the answer waited offline, because the queue holds no reason
+     */
     private fun sendMark(
         mark: OfflineMark,
-        status: String,
-        reason: String,
-        note: String?,
-        nowIso: String,
+        reason: String?,
     ) {
         if (sendRebuildMark(mark, reason)) return
         val account = liveAccount() ?: return
@@ -347,10 +404,10 @@ class GardenStore(
         account.setTaskStatus(
             TaskStatusChange(
                 taskId = mark.taskKey,
-                status = status,
-                reason = reason,
-                detail = note ?: "",
-                effectiveAt = nowIso,
+                status = if (mark.answer == ANSWER_DONE) TASK_STATUS_COMPLETED else TASK_STATUS_CANCELLED,
+                reason = reason ?: mark.answer,
+                detail = mark.note ?: "",
+                effectiveAt = mark.occurredAt,
             ),
         )
         queue.markSynced(mark.taskKey, mark.occurredAt)
@@ -361,11 +418,10 @@ class GardenStore(
         drafts: List<SetupDraft>,
         day: String,
     ) {
-        val session = clerkSession()
+        val token = productToken()
         val api = services.api()
-        if (session != null && api != null) {
-            saveRebuildGarden(api, session.accessToken, appVersion, drafts)
-            record("garden_saved", session.userId)
+        if (token != null && api != null) {
+            if (saveRebuildGarden(api, token, appVersion, drafts)) record("garden_saved", signedInId())
             return
         }
         val account = liveAccount() ?: return
@@ -374,22 +430,17 @@ class GardenStore(
 
     private fun sendRebuildMark(
         mark: OfflineMark,
-        reason: String,
+        reason: String?,
     ): Boolean {
-        val session = clerkSession() ?: return false
+        val token = productToken() ?: return false
         val api = services.api() ?: return false
-        if (!recordRebuildAnswer(api, session.accessToken, appVersion, mark, reason)) return false
+        if (!recordRebuildAnswer(api, token, appVersion, mark, reason)) return false
         queue.markSynced(mark.taskKey, mark.occurredAt)
         update { it.copy(offlineMarks = queue.snapshot()) }
         return true
     }
 
-    private fun clerkSession(): GardenerSession? {
-        val session = (sessionState as? SessionState.SignedIn)?.session ?: return null
-        if (isLocalSession(session)) return null
-        if (services.api() == null) return null
-        return session
-    }
+    private fun productToken(): String? = clerkAccessToken((sessionState as? SessionState.SignedIn)?.session)
 
     private fun signedInId(): String = (sessionState as? SessionState.SignedIn)?.session?.userId ?: "android-unsigned"
 
@@ -409,16 +460,11 @@ class GardenStore(
     private fun syncMarks() {
         if (!online) return
         for (mark in queue.pending()) {
-            val status = if (mark.answer == ANSWER_DONE) TASK_STATUS_COMPLETED else TASK_STATUS_CANCELLED
-            sendMark(mark, status, mark.answer, mark.note, mark.occurredAt)
+            sendMark(mark, reason = null)
         }
     }
 
-    private fun liveAccount(): GardenAccount? {
-        val session = (sessionState as? SessionState.SignedIn)?.session ?: return null
-        if (isLocalSession(session)) return null
-        return services.gardenAccount(session)
-    }
+    private fun liveAccount(): GardenAccount? = null
 }
 
 fun todayIso(): String = LocalDate.now(ZoneOffset.UTC).toString()

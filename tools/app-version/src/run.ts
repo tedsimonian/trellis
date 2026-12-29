@@ -213,10 +213,23 @@ function check(): number {
     faults,
     'A pull request declares its bump in a .changeset file. Notes in CHANGELOG.md are what a store listing can post.',
   );
-  if (status === SUCCESS) {
-    console.log(`App version ${version} matches the Android, iOS, admin and landing builds.`);
+  if (status !== SUCCESS) return status;
+  console.log(`App version ${version} matches the Android, iOS, admin and landing builds.`);
+  return pendingChangesetStatus();
+}
+
+/** Skips changeset status when this branch already bumped the app version. */
+function pendingChangesetStatus(): number {
+  if (versionChangedSinceBase()) return SUCCESS;
+  try {
+    execFileSync('pnpm', ['exec', 'changeset', 'status', '--since', 'origin/main'], {
+      cwd: REPO_ROOT,
+      stdio: 'inherit',
+    });
+    return SUCCESS;
+  } catch {
+    return FAILURE;
   }
-  return status;
 }
 
 function replaceOnce(edit: {

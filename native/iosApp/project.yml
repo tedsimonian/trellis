@@ -5,6 +5,9 @@ options:
     iOS: '17.0'
   createIntermediateGroups: true
 packages:
+  Clerk:
+    url: https://github.com/clerk/clerk-ios
+    from: 1.8.2
   Sentry:
     url: https://github.com/getsentry/sentry-cocoa
     from: 8.58.0
@@ -19,6 +22,8 @@ targets:
     sources:
       - Trellis
     dependencies:
+      - package: Clerk
+        product: ClerkKit
       - package: Sentry
         product: Sentry
     settings:
@@ -26,6 +31,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.yudaelabs.trellis
         INFOPLIST_FILE: Trellis/Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_ENTITLEMENTS: Trellis/Trellis.entitlements
         FRAMEWORK_SEARCH_PATHS:
           - $(inherited)
           - $(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)

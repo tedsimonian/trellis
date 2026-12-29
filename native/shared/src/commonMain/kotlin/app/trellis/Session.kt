@@ -3,6 +3,7 @@ package app.trellis
 enum class SignInProvider {
     Apple,
     Google,
+    Email,
 }
 
 data class GardenerSession(

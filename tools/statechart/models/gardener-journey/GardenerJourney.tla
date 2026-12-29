@@ -44,7 +44,16 @@ YouStartANewGarden ==
     /\ screen' = "questions"
     /\ UNCHANGED <<Account, setup, told>>
 
-YouSignIn ==
+YouSignInWithEmail ==
+    /\ screen \in {"save", "signIn"}
+    /\ screen' = "reading"
+    /\ signedIn' = TRUE
+    /\ signedOutHere' = FALSE
+    /\ accountGarden' \in BOOLEAN
+    /\ setup' = IF screen = "save" THEN "held" ELSE setup
+    /\ UNCHANGED <<phoneGarden, told>>
+
+YouSignInWithGoogle ==
     /\ screen \in {"save", "signIn"}
     /\ screen' = "reading"
     /\ signedIn' = TRUE
@@ -124,7 +133,8 @@ Next ==
     \/ YouTapBack
     \/ YouAskToSignIn
     \/ YouStartANewGarden
-    \/ YouSignIn
+    \/ YouSignInWithEmail
+    \/ YouSignInWithGoogle
     \/ YourGardenComesBack
     \/ YourAccountHasNoGarden
     \/ TheReadFails

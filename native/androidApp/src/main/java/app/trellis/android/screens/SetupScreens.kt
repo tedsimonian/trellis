@@ -1,11 +1,16 @@
 package app.trellis.android.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
@@ -33,14 +38,17 @@ fun LocationAskScreen(
     onBack: () -> Unit,
     onNext: () -> Unit,
 ) {
-    JournalScaffold {
+    JournalScaffold(
+        bottom = {
+            SetupNav(onBack, onNext)
+        },
+    ) {
         SetupHead(stringResource(R.string.garden_kicker))
         HandText(stringResource(R.string.where_is_the_garden), size = TitleSize)
         Spacer(Modifier.height(10.dp))
         HandText(stringResource(R.string.location_needs_place), color = journalColors().mute)
         Spacer(Modifier.height(18.dp))
         CircledButton(stringResource(R.string.use_phone_location), onClick = onPhoneLocation)
-        SetupNav(onBack, onNext)
     }
 }
 
@@ -55,7 +63,11 @@ fun LocationTypedScreen(
     onNext: () -> Unit,
 ) {
     val colors = journalColors()
-    JournalScaffold {
+    JournalScaffold(
+        bottom = {
+            SetupNav(onBack, onNext)
+        },
+    ) {
         SetupHead(stringResource(R.string.garden_kicker))
         HandText(stringResource(R.string.location_title), size = TitleSize)
         Spacer(Modifier.height(16.dp))
@@ -86,7 +98,6 @@ fun LocationTypedScreen(
                 )
             }
         }
-        SetupNav(onBack, onNext)
     }
 }
 
@@ -97,7 +108,11 @@ fun SpaceKindScreen(
     onBack: () -> Unit,
     onNext: () -> Unit,
 ) {
-    JournalScaffold {
+    JournalScaffold(
+        bottom = {
+            SetupNav(onBack, onNext)
+        },
+    ) {
         SetupHead(stringResource(R.string.garden_kicker))
         HandText(stringResource(R.string.what_is_this_space), size = TitleSize)
         Spacer(Modifier.height(8.dp))
@@ -112,7 +127,6 @@ fun SpaceKindScreen(
         ) { index ->
             onChoose(SpaceKind.entries[index])
         }
-        SetupNav(onBack, onNext)
     }
 }
 
@@ -132,7 +146,11 @@ fun OutdoorsScreen(
             stringResource(R.string.rooftop),
             stringResource(R.string.another_open_place),
         )
-    JournalScaffold {
+    JournalScaffold(
+        bottom = {
+            SetupNav(onBack, onNext)
+        },
+    ) {
         SetupHead(stringResource(R.string.outdoors))
         HandText(stringResource(R.string.where_outdoors), size = TitleSize)
         HandText(stringResource(R.string.outdoors_hint), color = journalColors().mute)
@@ -140,7 +158,6 @@ fun OutdoorsScreen(
         ChoiceColumn(labels.mapIndexed { index, label -> label to (chosen == OutdoorPlace.entries[index]) }) { index ->
             onChoose(OutdoorPlace.entries[index])
         }
-        SetupNav(onBack, onNext)
     }
 }
 
@@ -157,7 +174,11 @@ fun GreenhouseScreen(
             stringResource(R.string.lean_to),
             stringResource(R.string.polytunnel),
         )
-    JournalScaffold {
+    JournalScaffold(
+        bottom = {
+            SetupNav(onBack, onNext)
+        },
+    ) {
         SetupHead(stringResource(R.string.greenhouse))
         HandText(stringResource(R.string.where_greenhouse), size = TitleSize)
         HandText(stringResource(R.string.greenhouse_hint), color = journalColors().mute)
@@ -165,7 +186,6 @@ fun GreenhouseScreen(
         ChoiceColumn(labels.mapIndexed { index, label -> label to (chosen == GreenhouseKind.entries[index]) }) { index ->
             onChoose(GreenhouseKind.entries[index])
         }
-        SetupNav(onBack, onNext)
     }
 }
 
@@ -174,20 +194,41 @@ fun PlantsScreen(
     plants: List<String>,
     kicker: String,
     onAdd: () -> Unit,
+    onRemove: (String) -> Unit,
     onBack: () -> Unit,
     onNext: () -> Unit,
 ) {
-    JournalScaffold {
+    var pendingPlant by remember { mutableStateOf<String?>(null) }
+    JournalScaffold(
+        bottom = {
+            SetupNav(onBack, onNext)
+        },
+    ) {
         SetupHead(kicker)
         HandText(stringResource(R.string.what_will_grow), size = TitleSize)
         Spacer(Modifier.height(12.dp))
         plants.forEachIndexed { index, plant ->
             val mark = if (index < plants.lastIndex) "✓" else "–"
-            HandText("$mark  $plant")
+            HandText(
+                "$mark  $plant",
+                modifier = Modifier.clickable { pendingPlant = plant },
+            )
         }
         Spacer(Modifier.height(12.dp))
         UnderlinedLink(stringResource(R.string.add_a_plant), onClick = onAdd)
-        SetupNav(onBack, onNext)
+        pendingPlant?.let { name ->
+            Spacer(Modifier.height(16.dp))
+            ConfirmAsk(
+                ask = stringResource(R.string.remove_plant_ask, name),
+                keep = stringResource(R.string.keep_plant),
+                act = stringResource(R.string.remove_plant),
+                onKeep = { pendingPlant = null },
+                onAct = {
+                    onRemove(name)
+                    pendingPlant = null
+                },
+            )
+        }
     }
 }
 
@@ -201,7 +242,11 @@ fun PlantsAddScreen(
     onBack: () -> Unit,
     onNext: () -> Unit,
 ) {
-    JournalScaffold {
+    JournalScaffold(
+        bottom = {
+            SetupNav(onBack, onNext)
+        },
+    ) {
         SetupHead(kicker)
         HandText(stringResource(R.string.plants_for_this_place), size = TitleSize)
         HandText(line, color = journalColors().mute)
@@ -215,7 +260,6 @@ fun PlantsAddScreen(
             )
         }
         UnderlinedLink(stringResource(R.string.pick_another_plant), onClick = onCatalogue)
-        SetupNav(onBack, onNext)
     }
 }
 
@@ -229,7 +273,11 @@ fun CatalogueScreen(
     onNext: () -> Unit,
 ) {
     val colors = journalColors()
-    JournalScaffold {
+    JournalScaffold(
+        bottom = {
+            SetupNav(onBack, onNext)
+        },
+    ) {
         SetupHead(stringResource(R.string.catalogue_kicker))
         HandText(stringResource(R.string.name_a_plant), size = TitleSize)
         Spacer(Modifier.height(12.dp))
@@ -246,6 +294,5 @@ fun CatalogueScreen(
             HandText("–  $plant", modifier = Modifier.padding(vertical = 2.dp))
             CircledButton(plant, onClick = { onPick(plant) })
         }
-        SetupNav(onBack, onNext)
     }
 }

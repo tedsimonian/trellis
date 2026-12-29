@@ -227,10 +227,40 @@ class ApiClient(
     }
 
     /**
-     * Sends one product API call. Answers null without a Clerk session, or when the host cannot be
-     * reached.
+     * Reads the rebuild garden the product API holds for this person. Answers null without a Clerk
+     * session. The phone does not parse this body into the old public garden_spaces rows.
      *
      * @param accessToken the gardener's Clerk session, or null when nobody is signed in
+     */
+    fun readGarden(accessToken: String?): HttpResponse? = signedGet("/garden", accessToken)
+
+    /**
+     * Deletes the signed-in person and their Clerk user. Answers null without a Clerk session.
+     *
+     * @param accessToken the gardener's Clerk session, or null when nobody is signed in
+     */
+    fun deleteAccount(accessToken: String?): HttpResponse? {
+        val token = accessToken ?: return null
+        return http.send(
+            HttpRequest(
+                method = "DELETE",
+                url = joinUrl(url, "/account"),
+                headers = mapOf("Authorization" to "Bearer $token"),
+                timeoutMs = SERVICE_TIMEOUT_MS,
+            ),
+        )
+    }
+
+    private fun signedGet(
+        path: String,
+        accessToken: String?,
+    ): HttpResponse? = send("GET", path, accessToken, body = null, appVersion = null)
+
+    /**
+     * Sends one product API call. Answers null without a session, or when the host cannot be
+     * reached.
+     *
+     * @param accessToken the gardener's session, or null when nobody is signed in
      * @param appVersion the build that sent the call, stored with later analytics
      */
     fun send(
@@ -377,7 +407,7 @@ class LiveServices(
         return ServiceStatus(
             name = "API",
             state = ServiceState.Uncalled,
-            detail = "The product API is configured. Garden writes wait for a Clerk session.",
+            detail = "The product API is configured. Garden writes wait for a signed-in session.",
         )
     }
 
@@ -412,6 +442,7 @@ internal fun providerName(provider: SignInProvider): String =
     when (provider) {
         SignInProvider.Apple -> "apple"
         SignInProvider.Google -> "google"
+        SignInProvider.Email -> "email"
     }
 
 internal fun joinUrl(

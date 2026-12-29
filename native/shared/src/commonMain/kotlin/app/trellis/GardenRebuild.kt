@@ -4,8 +4,13 @@ private const val SUCCESS_MIN = 200
 
 private const val SUCCESS_MAX = 299
 
+private val REBUILD_TASK_ID = Regex("[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
+
 /**
- * Saves the first rebuild garden through the product API. Garden-object writes are sent once.
+ * Saves the first rebuild garden through the product API. Garden-object writes are sent once. A
+ * space or plant the API refuses does not hold back the rest.
+ *
+ * @returns true only when the API kept every space and plant
  */
 fun saveRebuildGarden(
     api: ApiClient,
@@ -17,26 +22,30 @@ fun saveRebuildGarden(
     if (!openRebuildSession(api, accessToken, appVersion)) return false
     if (!saveRebuildPlace(api, accessToken, appVersion, first)) return false
     if (!saveRebuildTime(api, accessToken, appVersion, first)) return false
-    return drafts.all { saveRebuildSpace(api, accessToken, appVersion, it) }
+    return drafts.map { saveRebuildSpace(api, accessToken, appVersion, it) }.all { it }
 }
 
 /**
- * Records one journal answer on the product API. A second send of the same task does nothing.
+ * Records one journal answer on the product API. A second send of the same task does nothing. A
+ * sample task has no rebuild id, so its answer stays on the phone.
+ *
+ * @param reason null when nobody gave one
  */
 fun recordRebuildAnswer(
     api: ApiClient,
     accessToken: String,
     appVersion: String,
     mark: OfflineMark,
-    reason: String,
+    reason: String?,
 ): Boolean {
+    if (!REBUILD_TASK_ID.matches(mark.taskKey)) return false
     val body =
         encodeJson(
             jsonObject(
                 mapOf(
                     "task_id" to jsonStringValue(mark.taskKey),
                     "outcome" to jsonStringValue(mark.answer),
-                    "reason" to jsonStringValue(reason),
+                    "reason" to (reason?.let(::jsonStringValue) ?: JsonValue.Null),
                     "note" to (mark.note?.let(::jsonStringValue) ?: JsonValue.Null),
                 ),
             ),
@@ -108,9 +117,9 @@ private fun saveRebuildSpace(
     val containerId =
         createRebuildContainer(api, accessToken, appVersion, spaceId, draft) ?: return false
     val version = catalogueVersion(api, accessToken, appVersion) ?: return false
-    return draft.plants.all { plant ->
-        addRebuildPlanting(api, accessToken, appVersion, containerId, plant.cropSlug, version)
-    }
+    return draft.plants
+        .map { addRebuildPlanting(api, accessToken, appVersion, containerId, it.cropSlug, version) }
+        .all { it }
 }
 
 private fun createRebuildSpace(

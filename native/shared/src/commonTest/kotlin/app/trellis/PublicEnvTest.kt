@@ -16,6 +16,7 @@ class PublicEnvTest {
         assertNull(env.posthogKey)
         assertNull(env.apiUrl)
         assertNull(env.sentryDsn)
+        assertNull(env.clerkGardenPublishableKey)
     }
 
     @Test
@@ -74,6 +75,28 @@ class PublicEnvTest {
     }
 
     @Test
+    fun aClerkSecretKeyIsRefused() {
+        val failure =
+            assertFailsWith<IllegalArgumentException> {
+                readPartialPublicEnv(
+                    mapOf("CLERK_GARDEN_PUBLISHABLE_KEY" to "sk_test_not_for_the_app"),
+                    "a test",
+                )
+            }
+        assertTrue(failure.message!!.contains("pk_test_"))
+    }
+
+    @Test
+    fun aClerkGardenPublishableKeyIsKept() {
+        val env =
+            readPartialPublicEnv(
+                mapOf("CLERK_GARDEN_PUBLISHABLE_KEY" to "pk_test_00000000000000000000000000000000"),
+                "a test",
+            )
+        assertEquals("pk_test_00000000000000000000000000000000", env.clerkGardenPublishableKey)
+    }
+
+    @Test
     fun publicEnvSourceDropsServerSecrets() {
         val kept =
             publicEnvSource(
@@ -81,11 +104,15 @@ class PublicEnvTest {
                     "ENGINE_URL" to "https://trellis-engine.example.vercel.app",
                     "EXPO_PUBLIC_ENGINE_URL" to "https://ignored.example.vercel.app",
                     "SUPABASE_SECRET_KEY" to "sb_secret_not_for_the_app",
+                    "CLERK_GARDEN_SECRET_KEY" to "sk_test_not_for_the_app",
+                    "CLERK_GARDEN_PUBLISHABLE_KEY" to "pk_test_00000000000000000000000000000000",
                 ),
             )
         assertEquals("https://trellis-engine.example.vercel.app", kept["ENGINE_URL"])
         assertNull(kept["EXPO_PUBLIC_ENGINE_URL"])
         assertNull(kept["SUPABASE_SECRET_KEY"])
+        assertNull(kept["CLERK_GARDEN_SECRET_KEY"])
+        assertEquals("pk_test_00000000000000000000000000000000", kept["CLERK_GARDEN_PUBLISHABLE_KEY"])
     }
 
     @Test
