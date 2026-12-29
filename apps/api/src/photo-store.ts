@@ -13,8 +13,8 @@ export interface JournalPhoto {
 
 export interface PhotoStore {
   /**
-   * Keeps a photo under the id the phone gave it. A second call with the same id keeps the first
-   * photo, so a phone may retry.
+   * Keeps a photo under the id the phone gave it, so a phone may retry. A second call with the same
+   * id keeps the first image and moves it to the page and task now named.
    *
    * @returns null when the photo or the task belongs to someone else, or the task is not on that
    * day's page.
