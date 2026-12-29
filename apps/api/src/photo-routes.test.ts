@@ -31,17 +31,20 @@ function ownedBy(personId: string, photoId: string): HeldPhoto | undefined {
   return found?.personId === personId ? found : undefined;
 }
 
+function heldByAnother(personId: string, photoId: string): boolean {
+  return held.has(photoId) && ownedBy(personId, photoId) === undefined;
+}
+
 const photos: PhotoStore = {
   keep: (personId, write, jpeg) => {
-    const found = held.get(write.photoId);
-    if (found !== undefined && found.personId !== personId) return Promise.resolve(null);
+    if (heldByAnother(personId, write.photoId)) return Promise.resolve(null);
     const photo = {
       id: write.photoId,
       local_date: write.localDate,
       task_id: write.taskId,
       taken_at: `${write.localDate}T09:00:00Z`,
     };
-    held.set(write.photoId, { personId, photo, jpeg: found?.jpeg ?? jpeg });
+    held.set(write.photoId, { personId, photo, jpeg: held.get(write.photoId)?.jpeg ?? jpeg });
     return Promise.resolve(photo);
   },
   list: (personId, localDate) =>
