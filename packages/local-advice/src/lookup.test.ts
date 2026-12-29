@@ -72,11 +72,13 @@ void test('gives a Flagstaff garden the high-elevation Arizona facts and not the
   assert.ok(!names(advice.wildlife).includes('White-tailed deer'));
 });
 
-void test('does not give a Phoenix garden the Flagstaff high-elevation facts', () => {
+void test('gives a Phoenix garden the Maricopa facts and not the Flagstaff high-elevation facts', () => {
   const advice = localAdviceAt(PHOENIX);
-  assert.equal(advice.sources_thin, true);
-  assert.equal(advice.insects.length, 0);
-  assert.equal(advice.wildlife.length, 0);
+  assert.equal(advice.sources_thin, false);
+  assert.ok(names(advice.insects).includes('Whitefly'));
+  assert.ok(names(advice.diseases).includes('Verticillium wilt'));
+  assert.ok(!names(advice.wildlife).includes('Elk'));
+  assert.ok(!names(advice.insects).includes('Grasshopper'));
 });
 
 void test('gives a Seville garden the Andalucía facts curated for that climate cell', () => {
@@ -102,8 +104,85 @@ void test('gives another Korean garden the nationwide facts and not the Seoul ci
   assert.ok(!names(advice.wildlife).includes('Wild boar'));
 });
 
-void test('returns thin sources for a place with no curated record', () => {
+void test('gives a Vancouver garden the city facts and the British Columbia facts', () => {
   const advice = localAdviceAt(VANCOUVER);
+  assert.equal(advice.sources_thin, false);
+  assert.ok(names(advice.insects).includes('Japanese beetle'));
+  assert.ok(names(advice.insects).includes('Aphid'));
+  assert.ok(names(advice.diseases).includes('Clubroot'));
+  assert.ok(names(advice.wildlife).includes('Eastern cottontail'));
+  assert.ok(names(advice.wildlife).includes('Deer'));
+});
+
+void test('gives another British Columbia garden the provincial facts and not the Vancouver city facts', () => {
+  const advice = localAdviceAt({
+    latitude: 49.89,
+    longitude: -119.5,
+    country: 'CA',
+    admin1: 'British Columbia',
+  });
+  assert.equal(advice.sources_thin, false);
+  assert.ok(names(advice.insects).includes('Aphid'));
+  assert.ok(!names(advice.insects).includes('Japanese beetle'));
+  assert.ok(!names(advice.wildlife).includes('Eastern cottontail'));
+});
+
+void test('gives an Atlanta garden the Georgia facts', () => {
+  const advice = localAdviceAt({
+    latitude: 33.75,
+    longitude: -84.39,
+    country: 'US',
+    admin1: 'Georgia',
+  });
+  assert.equal(advice.sources_thin, false);
+  assert.ok(names(advice.insects).includes('Squash vine borer'));
+  assert.ok(names(advice.wildlife).includes('White-tailed deer'));
+});
+
+void test('gives a Boston garden the Massachusetts facts', () => {
+  const advice = localAdviceAt({
+    latitude: 42.36,
+    longitude: -71.06,
+    country: 'US',
+    admin1: 'Massachusetts',
+  });
+  assert.equal(advice.sources_thin, false);
+  assert.ok(names(advice.insects).includes('Colorado potato beetle'));
+  assert.ok(names(advice.wildlife).includes('Woodchuck'));
+});
+
+void test('gives a Portland garden the Oregon facts', () => {
+  const advice = localAdviceAt({
+    latitude: 45.52,
+    longitude: -122.68,
+    country: 'US',
+    admin1: 'Oregon',
+  });
+  assert.equal(advice.sources_thin, false);
+  assert.ok(names(advice.insects).includes('Cabbage maggot'));
+  assert.ok(names(advice.wildlife).includes('Deer'));
+});
+
+void test('gives a Denver garden the Colorado facts', () => {
+  const advice = localAdviceAt({
+    latitude: 39.74,
+    longitude: -104.99,
+    country: 'US',
+    admin1: 'Colorado',
+  });
+  assert.equal(advice.sources_thin, false);
+  assert.ok(names(advice.insects).includes('Flea beetle'));
+  assert.ok(names(advice.diseases).includes('Tomato blight'));
+  assert.ok(names(advice.wildlife).includes('Deer'));
+});
+
+void test('returns thin sources for a place with no curated record', () => {
+  const advice = localAdviceAt({
+    latitude: 51.51,
+    longitude: -0.13,
+    country: 'GB',
+    admin1: 'England',
+  });
   assert.equal(advice.sources_thin, true);
   assert.equal(advice.insects.length, 0);
   assert.equal(advice.diseases.length, 0);

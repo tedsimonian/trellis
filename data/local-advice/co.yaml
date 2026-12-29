@@ -1,0 +1,88 @@
+# Colorado facts from Colorado State University Extension.
+# Match is admin1 Colorado because those pages write for Colorado gardens.
+
+id: co
+label: Colorado
+country: US
+admin1: Colorado
+match:
+  admin1: Colorado
+facts:
+  - kind: insect
+    name: Flea beetle
+    standing: present
+    fact: Colorado State University Extension writes that dozens of flea beetle species are found in Colorado. Adults chew small shotholes in foliage. Injury is most important when seedlings are becoming established or when leafy vegetables are grown. Hosts include tomatoes, cabbage, broccoli, beans, radishes, beets and lettuce.
+    crops: [cherry-tomato, cabbage, broccoli, bush-bean, radish, beetroot, lettuce]
+    sources:
+      - tier: 1
+        publisher: Colorado State University Extension
+        title: Flea Beetles
+        url: https://extension.colostate.edu/resource/flea-beetles/
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Quick facts, Colorado species, and vegetable hosts
+  - kind: insect
+    name: Tomato hornworm
+    standing: present
+    fact: The Colorado Vegetable Guide, written for backyard vegetable gardeners in all regions of Colorado, names tomato hornworms as insects whose size and appetite alarm home gardeners.
+    crops: [cherry-tomato]
+    sources:
+      - tier: 1
+        publisher: Colorado State University Extension
+        title: Colorado Vegetable Guide
+        url: https://growgive.extension.colostate.edu/wp-content/uploads/sites/63/2022/12/CO-Vegetable-Guide-Updated-for-Print-Dec-2022.pdf
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Insects, tomato hornworms in Colorado home vegetable gardens
+  - kind: disease
+    name: Powdery mildew
+    standing: present
+    fact: Colorado State University Extension writes that powdery mildew can show up on squash, cucumber, beans, peas and carrots in Colorado vegetable gardens, typically from mid to late season. Closely planted gardens and overhead watering favour it.
+    crops: [courgette, squash, cucumber, bush-bean, pea, carrot]
+    sources:
+      - tier: 1
+        publisher: Colorado State University Extension
+        title: What's going on with my veggies?
+        url: https://extension.colostate.edu/resource/whats-going-on-with-my-veggies/
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Biotic problems, powdery mildew in Colorado vegetable gardens
+  - kind: disease
+    name: Tomato blight
+    standing: present
+    fact: Colorado State University Extension writes that tomato blight shows up regularly in Colorado tomatoes. Symptoms include brown spots on older leaves, brown concentric rings on stems, and leathery or black spots on fruit.
+    crops: [cherry-tomato]
+    sources:
+      - tier: 1
+        publisher: Colorado State University Extension
+        title: What's going on with my veggies?
+        url: https://extension.colostate.edu/resource/whats-going-on-with-my-veggies/
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Biotic problems, tomato blight
+  - kind: disease
+    name: Tomato spotted wilt virus
+    standing: present
+    fact: Colorado State University Extension writes that tomato spotted wilt virus is a common disease of Colorado home gardens. Thrips transmit it while feeding. Leaves may cup and bronze, and fruit may show concentric rings.
+    crops: [cherry-tomato]
+    sources:
+      - tier: 1
+        publisher: Colorado State University Extension
+        title: What's going on with my veggies?
+        url: https://extension.colostate.edu/resource/whats-going-on-with-my-veggies/
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Biotic problems, tomato spotted wilt virus
+  - kind: wildlife
+    name: Deer
+    standing: present
+    fact: Colorado State University Extension writes that browsing deer can cause extensive damage by feeding on plants. In urban areas, home landscapes may become the major source of food. Because deer lack upper incisors, browsed twigs and stems show a rough, shredded surface.
+    crops: []
+    sources:
+      - tier: 1
+        publisher: Colorado State University Extension
+        title: Preventing Deer Damage
+        url: https://extension.colostate.edu/resource/preventing-deer-damage/
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Introduction, browsing damage and urban home landscapes
