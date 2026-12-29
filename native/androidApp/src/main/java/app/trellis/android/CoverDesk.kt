@@ -50,7 +50,7 @@ class CoverDesk(
     private var recovered: GardenerSession? = null
     private var asking = false
 
-    val choosingPassword: Boolean get() = state.step == CoverStep.NewPassword
+    val choosingPassword: Boolean get() = state.step == CoverStep.ChoosePassword
 
     val onFirstPage: Boolean get() = state.step == CoverStep.SignIn
 
@@ -98,13 +98,15 @@ class CoverDesk(
     }
 
     /**
-     * Opens a sign-in callback. An email link is tried first, and what it leaves belongs to Google.
+     * Opens a sign-in callback. An email link is tried first, and what it leaves belongs to Google
+     * when Google was asked.
      */
     fun openCallback(callback: String) {
         if (!google.isCallback(callback)) return
         ask {
             val opened = accounts?.openLink(callback, nowMs())
-            if (opened == null || opened.outcome == EmailOutcome.NotAnEmailLink) finishGoogle(callback) else opened
+            val forGoogle = opened?.outcome == EmailOutcome.NotAnEmailLink && google.asked
+            if (opened == null || forGoogle) finishGoogle(callback) else opened
         }
     }
 
@@ -152,7 +154,7 @@ fun coverDesk(
     env: PartialPublicEnv,
 ): CoverDesk {
     val http = platformHttpCall()
-    val build = if (BuildConfig.DEBUG) BuildKind.Test else BuildKind.Release
+    val build = if (BuildConfig.DEBUG) BuildKind.Test else BuildKind.Shipped
     val accounts =
         if (offersEmailSignIn(env, build)) {
             EmailAccounts(env, http, AndroidEmailProofs(context.applicationContext), PhonePkce)

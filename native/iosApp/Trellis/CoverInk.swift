@@ -96,13 +96,14 @@ struct CoverInkButton: View {
             )
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(title)
     }
 }
 
 enum CoverFieldKind {
     case email
     case password
-    case code
+    case newPassword
 }
 
 struct CoverInkField: View {
@@ -110,14 +111,18 @@ struct CoverInkField: View {
     @Binding var text: String
     let theme: JournalLook
     let paperWidth: CGFloat
-    var kind: CoverFieldKind = .email
-    var seed: CGFloat
+    let kind: CoverFieldKind
+    var focus: FocusState<CoverFieldKind?>.Binding
+    let onReturn: () -> Void
 
     var body: some View {
         let fontSize = coverPaper(CoverLayoutKt.COVER_BODY_FONT, paperWidth: paperWidth)
         let inset = coverPaper(CoverLayoutKt.COVER_FIELD_INSET, paperWidth: paperWidth)
         GeometryReader { proxy in
             field
+                .focused(focus, equals: kind)
+                .onSubmit(onReturn)
+                .accessibilityLabel(placeholder)
                 .font(JournalFont.coverHand(fontSize))
                 .foregroundStyle(theme.ink)
                 .padding(.horizontal, inset)
@@ -132,8 +137,11 @@ struct CoverInkField: View {
                         .padding(.leading, inset)
                         .offset(y: coverHandLineTop(fieldHeight: proxy.size.height, fontSize: fontSize))
                         .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                     }
                 }
+                .contentShape(Rectangle())
+                .onTapGesture { focus.wrappedValue = kind }
         }
         .overlay(
             CoverStrokeRoundRect(
@@ -142,8 +150,12 @@ struct CoverInkField: View {
                 paperWidth: paperWidth
             )
             .stroke(theme.ink, style: coverStrokeStyle(paperWidth: paperWidth))
+            .allowsHitTesting(false)
         )
-        .accessibilityLabel(placeholder)
+    }
+
+    private var seed: CGFloat {
+        CGFloat(kind == .email ? CoverLayoutKt.COVER_EMAIL_SEED : CoverLayoutKt.COVER_PASSWORD_SEED)
     }
 
     @ViewBuilder
@@ -152,12 +164,11 @@ struct CoverInkField: View {
         case .password:
             SecureField("", text: $text, prompt: Text(""))
                 .textContentType(.password)
-        case .code:
-            TextField("", text: $text, prompt: Text(""))
-                .textContentType(.oneTimeCode)
-                .keyboardType(.numberPad)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
+                .submitLabel(.go)
+        case .newPassword:
+            SecureField("", text: $text, prompt: Text(""))
+                .textContentType(.newPassword)
+                .submitLabel(.go)
         case .email:
             TextField("", text: $text, prompt: Text(""))
                 .textContentType(.username)
@@ -193,22 +204,53 @@ struct CoverOrDivider: View {
     }
 }
 
-struct CoverAccountLink: View {
+struct CoverInkLink: View {
     let title: String
     let theme: JournalLook
     let paperWidth: CGFloat
     let action: () -> Void
 
     var body: some View {
-        CoverHandLabel(
-            text: title,
-            size: coverPaper(CoverLayoutKt.COVER_LINK_FONT, paperWidth: paperWidth),
-            color: theme.muted
-        )
-        .contentShape(Rectangle())
-        .onTapGesture(perform: action)
-        .accessibilityAddTraits(.isButton)
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 0) {
+                CoverHandLabel(text: title, size: fontSize, color: theme.muted)
+                CoverStrokeRule(seed: CGFloat(CoverLayoutKt.COVER_UNDERLINE_SEED), paperWidth: paperWidth)
+                    .stroke(theme.muted, style: underlineStyle)
+                    .frame(
+                        width: coverHandInk(text: title, size: fontSize).width,
+                        height: length(CoverLayoutKt.COVER_SIGN_IN_UNDERLINE_HEIGHT)
+                    )
+                    .padding(.top, length(CoverLayoutKt.COVER_LINK_UNDERLINE_GAP))
+            }
+            .padding(.vertical, length(CoverLayoutKt.COVER_LINK_TOUCH))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
         .accessibilityLabel(title)
+    }
+
+    private var fontSize: CGFloat { length(CoverLayoutKt.COVER_LINK_FONT) }
+
+    private var underlineStyle: StrokeStyle {
+        StrokeStyle(lineWidth: length(CoverLayoutKt.COVER_UNDERLINE_STROKE), lineCap: .round, lineJoin: .round)
+    }
+
+    private func length(_ drawingPx: Float) -> CGFloat {
+        coverPaper(drawingPx, paperWidth: paperWidth)
+    }
+}
+
+struct CoverHandNote: View {
+    let text: String
+    let color: Color
+    let paperWidth: CGFloat
+
+    var body: some View {
+        Text(text)
+            .font(JournalFont.coverHand(coverPaper(CoverLayoutKt.COVER_BODY_FONT, paperWidth: paperWidth)))
+            .foregroundStyle(color)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

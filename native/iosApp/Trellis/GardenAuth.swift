@@ -62,7 +62,7 @@ enum GardenAuth {
     }
 }
 
-private enum Pkce {
+enum Pkce {
     static func verifier() -> String {
         var bytes = [UInt8](repeating: 0, count: verifierBytes)
         _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)

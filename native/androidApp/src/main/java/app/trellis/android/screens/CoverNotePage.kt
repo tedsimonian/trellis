@@ -96,7 +96,7 @@ private fun noteTitle(step: CoverStep): String =
     stringResource(
         when (step) {
             CoverStep.ForgotPassword -> R.string.reset_title
-            CoverStep.NewPassword -> R.string.new_password_title
+            CoverStep.ChoosePassword -> R.string.new_password_title
             else -> R.string.check_email_title
         },
     )
@@ -120,7 +120,7 @@ private fun noteField(
             emailField(form = form, actions = actions)
         }
 
-        CoverStep.NewPassword -> {
+        CoverStep.ChoosePassword -> {
             passwordField(form = form, actions = actions, placeholder = stringResource(R.string.new_password))
         }
 
@@ -134,7 +134,7 @@ private fun noteAction(step: CoverStep): String =
     stringResource(
         when (step) {
             CoverStep.ForgotPassword -> R.string.reset_send
-            CoverStep.NewPassword -> R.string.save_password
+            CoverStep.ChoosePassword -> R.string.save_password
             else -> R.string.send_again
         },
     )

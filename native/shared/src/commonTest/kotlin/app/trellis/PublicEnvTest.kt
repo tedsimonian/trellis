@@ -124,9 +124,9 @@ class PublicEnvTest {
     @Test
     fun emailSignInWaitsForTheSettingInAReleaseBuildOnly() {
         assertTrue(offersEmailSignIn(PartialPublicEnv(), BuildKind.Test))
-        assertFalse(offersEmailSignIn(PartialPublicEnv(), BuildKind.Release))
+        assertFalse(offersEmailSignIn(PartialPublicEnv(), BuildKind.Shipped))
         val on = readPartialPublicEnv(mapOf("EMAIL_SIGN_IN" to "enabled"), "a test")
-        assertTrue(offersEmailSignIn(on, BuildKind.Release))
+        assertTrue(offersEmailSignIn(on, BuildKind.Shipped))
         val off = readPartialPublicEnv(mapOf("EMAIL_SIGN_IN" to "disabled"), "a test")
         assertFalse(offersEmailSignIn(off, BuildKind.Test))
     }

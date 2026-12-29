@@ -48,6 +48,8 @@ class GooglePkce(
         return SignInOutcome.SignedIn to session
     }
 
+    val asked: Boolean get() = verifier != null
+
     fun isCallback(address: String): Boolean = address.startsWith(GARDEN_OAUTH_REDIRECT)
 
     private fun exchange(

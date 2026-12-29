@@ -5,6 +5,18 @@ struct JournalRootView: View {
 
     var body: some View {
         Group {
+            if session.choosingPassword {
+                CoverView()
+            } else {
+                page
+            }
+        }
+        .environmentObject(session)
+        .environment(\.font, JournalFont.hand(JournalMeasure.handwrittenBody))
+    }
+
+    private var page: some View {
+        Group {
             switch session.route {
             case .cover:
                 CoverView()
@@ -35,7 +47,5 @@ struct JournalRootView: View {
                 NotificationsView()
             }
         }
-        .environmentObject(session)
-        .environment(\.font, JournalFont.hand(JournalMeasure.handwrittenBody))
     }
 }

@@ -33,9 +33,7 @@ extension JournalSession {
             _ = live.api()?.deleteAccount(accessToken: token)
         }
         sessionStore.clear()
-        password = ""
-        needsCode = false
-        creatingAccount = false
+        startCoverOver()
         garden = .empty()
         pendingTasks = []
         diaryDays = []

@@ -144,7 +144,7 @@ class EmailAccountsTest {
             listOf(EmailOutcome.PasswordTooWeak, EmailOutcome.PasswordUnchanged, EmailOutcome.LinkSpent),
             outcomes,
         )
-        assertEquals(CoverStep.NewPassword, coverAfter(CoverStep.NewPassword, outcomes.first()).step)
+        assertEquals(CoverStep.ChoosePassword, coverAfter(CoverStep.ChoosePassword, outcomes.first()).step)
     }
 
     @Test

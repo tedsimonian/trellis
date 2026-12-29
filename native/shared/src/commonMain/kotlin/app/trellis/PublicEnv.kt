@@ -64,7 +64,7 @@ fun emptyPartialPublicEnv(): PartialPublicEnv = PartialPublicEnv()
 
 enum class BuildKind {
     Test,
-    Release,
+    Shipped,
 }
 
 /**

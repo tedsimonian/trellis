@@ -6,7 +6,7 @@ enum class CoverStep {
     ForgotPassword,
     ResetSent,
     ConfirmationSent,
-    NewPassword,
+    ChoosePassword,
 }
 
 enum class CoverNotice {
@@ -58,7 +58,7 @@ fun submitCover(
             accounts.askForReset(entry.login.email, nowEpochMs)
         }
 
-        CoverStep.NewPassword -> {
+        CoverStep.ChoosePassword -> {
             entry.recovered?.let { accounts.saveNewPassword(it, entry.login.password) }
                 ?: EmailAnswer(EmailOutcome.LinkSpent, session = null)
         }
@@ -80,8 +80,8 @@ fun coverAfter(
 ): CoverState =
     when (outcome) {
         EmailOutcome.SignedIn -> openingCover()
-        EmailOutcome.ChooseNewPassword -> CoverState(CoverStep.NewPassword, notice = null)
-        EmailOutcome.LinkSpent -> CoverState(CoverStep.SignIn, CoverNotice.LinkSpent)
+        EmailOutcome.ChooseNewPassword -> CoverState(CoverStep.ChoosePassword, notice = null)
+        EmailOutcome.LinkSpent, EmailOutcome.NotAnEmailLink -> CoverState(CoverStep.SignIn, CoverNotice.LinkSpent)
         EmailOutcome.ConfirmationSent -> sentState(step, CoverStep.ConfirmationSent)
         EmailOutcome.ResetSent -> sentState(step, CoverStep.ResetSent)
         EmailOutcome.AskedTooSoon -> CoverState(sentStepFrom(step), CoverNotice.WaitToSend)

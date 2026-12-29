@@ -2,75 +2,22 @@ import Foundation
 import Shared
 
 extension JournalSession {
-    func finishEmailAccount(_ action: EmailAccountAction) async {
-        let trimmedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedEmail.isEmpty, !password.isEmpty else {
-            signInFailed = true
-            route = .cover
-            return
-        }
-        guard let session = await exchangeEmail(action, email: trimmedEmail, password: password) else {
-            signInFailed = true
-            route = .cover
-            return
-        }
-        keepSession(session)
-        if garden.setupComplete {
-            await refreshWeather()
-        }
-    }
-
     func finishGoogle() async {
         switch await GardenAuth.signInWithGoogle() {
         case let .signedIn(session):
             keepSession(session)
         case .failed:
-            signInFailed = true
+            cover = CoverState(step: cover.step, notice: .signInFailed)
             route = .cover
         }
     }
 
     func keepSession(_ session: GardenerSession) {
-        signInFailed = false
-        needsCode = false
+        startCoverOver()
         sessionStore.write(session: session)
-        password = ""
         route = openingRoute
         persist()
         Task { await loadAccount() }
-    }
-
-    func exchangeEmail(
-        _ action: EmailAccountAction,
-        email: String,
-        password: String
-    ) async -> GardenerSession? {
-        let now = JournalBridge.nowEpochMs()
-        guard let supabaseUrl = live.env.supabaseUrl,
-              let publishableKey = live.env.supabasePublishableKey
-        else {
-            return nil
-        }
-        let path = action == .createAccount ? emailSignupPath : emailPasswordPath
-        let http = HttpCallKt.sharedHttpCall()
-        let grant = EmailPasswordGrantRequest(
-            http: http,
-            supabaseUrl: supabaseUrl,
-            publishableKey: publishableKey,
-            path: path,
-            email: email,
-            password: password
-        )
-        let response = await Task.detached {
-            EmailPasswordGrant.send(grant)
-        }.value
-        guard let body = response?.body,
-              (response?.status ?? 0) >= httpSuccessMin,
-              (response?.status ?? 0) < httpSuccessLimit
-        else {
-            return nil
-        }
-        return AuthSessionKt.gardenerSessionFrom(body: body, nowEpochMs: now, provider: .email)
     }
 
     func loadAccount() async {
@@ -139,13 +86,3 @@ extension JournalSession {
         }
     }
 }
-
-enum EmailAccountAction {
-    case signIn
-    case createAccount
-}
-
-private let emailPasswordPath = "/auth/v1/token?grant_type=password"
-private let emailSignupPath = "/auth/v1/signup"
-private let httpSuccessMin: Int32 = 200
-private let httpSuccessLimit: Int32 = 300
