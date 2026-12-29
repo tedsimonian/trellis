@@ -82,7 +82,7 @@ export const placeWriteSchema = z.strictObject({
   latitude: z.number().min(-MAX_LATITUDE).max(MAX_LATITUDE),
   longitude: z.number().min(-MAX_LONGITUDE).max(MAX_LONGITUDE),
   timezone: z.string().min(1),
-  country_code: z.string().min(1),
+  country_code: nullableText,
   admin1: nullableText,
   location_source: nullableChoice(['gps', 'manual']),
 });

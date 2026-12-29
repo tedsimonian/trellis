@@ -31,17 +31,23 @@ export interface SignedCall {
 
 export const NO_MATCHING_PLACE = 'No matching place, try again.';
 
-export async function placeIsReal(chosen: PlaceWrite): Promise<boolean> {
-  return placeMatchesLookup(await searchPlaces(chosen.lookup_name), chosen) !== undefined;
+/**
+ * Checks a chosen place against the lookup, and fills in the country an older phone did not store.
+ *
+ * @returns null when the lookup knows no such place
+ */
+export async function lookedUpPlace(chosen: PlaceWrite): Promise<PlaceWrite | null> {
+  const match = placeMatchesLookup(await searchPlaces(chosen.lookup_name), chosen);
+  return match === undefined ? null : { ...chosen, country_code: match.country_code };
 }
 
 export async function savePlace(call: SignedCall): Promise<void> {
-  const chosen = placeWriteSchema.parse(await readJson(call.request));
-  if (!(await placeIsReal(chosen))) {
+  const place = await lookedUpPlace(placeWriteSchema.parse(await readJson(call.request)));
+  if (place === null) {
     answerJson(call.response, 400, { error: NO_MATCHING_PLACE });
     return;
   }
-  await call.deps.store.setPlace(call.caller.personId, chosen);
+  await call.deps.store.setPlace(call.caller.personId, place);
   await captureGardenWrite(call, 'garden_place_saved');
   answerJson(call.response, 200, { saved: true });
 }

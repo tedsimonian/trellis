@@ -47,18 +47,22 @@ export async function searchPlaces(query: string): Promise<readonly PlaceMatch[]
   }));
 }
 
+type ChosenPlace = Pick<PlaceMatch, 'latitude' | 'longitude' | 'timezone'> & {
+  readonly country_code: string | null;
+};
+
 /**
  * Finds the looked-up place a chosen place stands for. A phone's own fix is not the city's centre
- * and the lookup renames regions over time, so nearness, country and timezone decide.
+ * and the lookup renames regions over time, so nearness, timezone and any country given decide.
  */
 export function placeMatchesLookup(
   matches: readonly PlaceMatch[],
-  chosen: Pick<PlaceMatch, 'latitude' | 'longitude' | 'timezone' | 'country_code'>,
+  chosen: ChosenPlace,
 ): PlaceMatch | undefined {
   return matches.find(
     (match) =>
       match.timezone === chosen.timezone &&
-      match.country_code === chosen.country_code &&
+      (chosen.country_code === null || match.country_code === chosen.country_code) &&
       kilometresBetween(match, chosen) <= SAME_PLACE_KM,
   );
 }
