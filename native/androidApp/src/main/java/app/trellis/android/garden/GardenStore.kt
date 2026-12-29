@@ -143,6 +143,7 @@ class GardenStore(
     fun openHeldBook() {
         val session = (sessionState as? SessionState.SignedIn)?.session ?: return
         openBookOf(session.userId)
+        askedAccountOn = ""
         accountCheck = checkBeforeAccountAnswers()
         destination = openingDestination(sessionState, book.setup, book.gardenSaved)
         requestSync()

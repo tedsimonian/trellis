@@ -8,9 +8,6 @@ import android.location.Address
 import android.location.Geocoder
 import android.location.Location
 import android.location.LocationManager
-import android.net.ConnectivityManager
-import android.net.Network
-import android.net.NetworkCapabilities
 import android.os.Build
 import android.speech.RecognizerIntent
 import androidx.activity.compose.BackHandler
@@ -29,6 +26,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.trellis.AccountCheck
 import app.trellis.CatalogueReading
@@ -126,6 +124,7 @@ fun TrellisApp(
 ) {
     val context = LocalContext.current
     val http = remember { platformHttpCall() }
+    val notEnoughTime = stringResource(R.string.not_enough_time)
     val store =
         remember {
             GardenStore(
@@ -134,7 +133,7 @@ fun TrellisApp(
                 places = PlaceLookup(http),
                 forecast = DayForecast(http),
                 services = services,
-                notEnoughTime = context.getString(R.string.not_enough_time),
+                notEnoughTime = notEnoughTime,
             )
         }
     val emailSignIn = remember { EmailPasswordSignIn(services.env, http) }
@@ -166,7 +165,13 @@ fun TrellisApp(
     }
 
     DisposableEffect(Unit) {
-        val stopWatching = watchNetwork(context, store)
+        store.online = phoneOnline(context)
+        val stopWatching =
+            watchPhoneNetwork(context) { online ->
+                val cameBack = online && !store.online
+                store.online = online
+                if (cameBack) store.requestSync()
+            }
         onDispose { stopWatching() }
     }
 
@@ -964,39 +969,6 @@ private suspend fun watchDay(store: GardenStore) {
         store.checkDay()
         delay(DAY_CHECK_MS)
     }
-}
-
-/**
- * Follows the phone's signal. The waiting answers and changes go out when it comes back.
- *
- * @returns the call that stops watching
- */
-private fun watchNetwork(
-    context: Context,
-    store: GardenStore,
-): () -> Unit {
-    val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-    val callback =
-        object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) {
-                store.online = true
-                store.requestSync()
-            }
-
-            override fun onLost(network: Network) {
-                store.online = false
-            }
-        }
-    store.online = phoneOnline(context)
-    manager.registerDefaultNetworkCallback(callback)
-    return { manager.unregisterNetworkCallback(callback) }
-}
-
-private fun phoneOnline(context: Context): Boolean {
-    val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-    val network = manager.activeNetwork ?: return false
-    val capabilities = manager.getNetworkCapabilities(network) ?: return false
-    return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
 }
 
 private data class CoverScreenBind(

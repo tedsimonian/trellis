@@ -78,6 +78,9 @@ extension JournalSession {
                 if wasOffline && path.status == .satisfied {
                     await self?.syncAccount()
                     await self?.refreshWeather()
+                    if let session = self {
+                        session.showPending(session.releasedTasks)
+                    }
                 }
             }
         }
