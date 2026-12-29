@@ -34,7 +34,7 @@ function emptyGarden(): GardenSnapshot {
   return {
     person: {
       id: PERSON_ID,
-      clerk_user_id: 'user_1',
+      auth_user_id: '77777777-7777-4777-8777-777777777777',
       trellis_role: null,
       time_amount: null,
       time_period: null,

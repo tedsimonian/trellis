@@ -41,7 +41,7 @@ export async function savePlace(call: SignedCall): Promise<void> {
 
 async function captureGardenWrite(call: SignedCall, event: string): Promise<void> {
   await call.deps.analytics.capture({
-    distinctId: call.caller.clerkUserId,
+    distinctId: call.caller.authUserId,
     event,
     appVersion: appVersionIn(call.request.headers['x-app-version']),
     properties: {},

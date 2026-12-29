@@ -5,7 +5,6 @@ import Shared
 extension JournalSession {
     func restore() {
         restoreMarks()
-        Task { await refreshExpiredSession() }
         garden = decode(gardenKey) ?? .empty()
         settings = decode(settingsKey) ?? .starting()
         diaryDays = decode(diaryKey) ?? []
@@ -14,8 +13,7 @@ extension JournalSession {
         pendingTasks = JournalBridge.withoutSampleCards(decode(tasksKey) ?? [])
         route = openingRoute
         Task {
-            await restoreClerkSession()
-            await refreshExpiredSession()
+            await restoreHeldSession()
             await loadAccount()
             route = openingRoute
         }
@@ -47,6 +45,7 @@ extension JournalSession {
                 let wasOffline = self?.offline ?? false
                 self?.offline = path.status != .satisfied
                 if wasOffline && path.status == .satisfied {
+                    await self?.refreshExpiredSession()
                     await self?.syncOfflineMarks()
                     await self?.loadAccount()
                     await self?.refreshWeather()

@@ -30,8 +30,8 @@ function asJournalDay(data: unknown): JournalDay | null {
 
 function gardenReads(client: SupabaseClient): Pick<GardenStore, 'ensurePerson' | 'readGarden'> {
   return {
-    ensurePerson: (clerkUserId) =>
-      rpc<string>(client, 'rebuild_ensure_person', { p_clerk_user_id: clerkUserId }),
+    ensurePerson: (authUserId) =>
+      rpc<string>(client, 'rebuild_ensure_auth_person', { p_auth_user_id: authUserId }),
     readGarden: async (personId) =>
       asGarden(await rpc<unknown>(client, 'rebuild_read_garden', { p_person_id: personId })),
   };

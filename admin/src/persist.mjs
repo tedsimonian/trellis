@@ -268,7 +268,7 @@ function noteFromEvent(row) {
 /**
  * Stores the dashboard role chosen for one staff account.
  *
- * @param staffId - Clerk user id
+ * @param staffId - Supabase Auth user id
  * @param role - Dashboard role
  */
 export async function persistStaffRole(staffId, role) {
@@ -356,12 +356,10 @@ function parseProperties(value) {
  * Reads garden rows from the hosted store.
  *
  * @param path - PostgREST path including query
- * @param profile - Optional schema profile such as rebuild
  * @returns Rows, or an empty list when the store is missing
  */
-export async function readGardenRows(path, profile) {
-  const headers = profile ? { 'accept-profile': profile } : {};
-  const result = await supabase(path, { headers });
+export async function readGardenRows(path) {
+  const result = await supabase(path);
   if (!result.ok || !Array.isArray(result.payload)) return [];
   return result.payload;
 }

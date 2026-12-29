@@ -41,8 +41,7 @@ function testDeps(
     env: {
       SUPABASE_URL: 'https://example.supabase.co',
       SUPABASE_SECRET_KEY: 'sb_secret_test',
-      CLERK_GARDEN_SECRET_KEY: 'sk_test',
-      CLERK_GARDEN_PUBLISHABLE_KEY: 'pk_test',
+      SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
       posthog: null,
     },
     store,
@@ -70,7 +69,11 @@ async function postAnswer(
       deps,
       request,
       response,
-      caller: { personId: 'person', clerkUserId: 'user_1', trellisRole: null },
+      caller: {
+        personId: 'person',
+        authUserId: '77777777-7777-4777-8777-777777777777',
+        trellisRole: null,
+      },
     });
   });
   await listen(server);

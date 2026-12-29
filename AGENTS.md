@@ -22,12 +22,12 @@ loads `data/local-advice`. `data/catalogue` is the rebuild catalogue.
 does not yet have. Advice is withheld until a record can support it.
 
 `apps/api` is the rebuild product API. The phone talks to that API. The API
-verifies a Clerk session and maps the Clerk user to a Trellis person. The new
+verifies a Supabase session and maps the Auth user to a Trellis person. The new
 garden lives in the Postgres schema `rebuild`, apart from the old product
 tables. Each account's plants, garden spaces, credits, and any other offering
 limit live in `rebuild.add_ons`. A signed-up account starts on the free tier.
-Friends and family and a super admin are Clerk roles on the Trellis project.
-Admin Dashboard roles stay on the Admin Dashboard Clerk project.
+Friends and family and a super admin are Trellis roles stored on
+`rebuild.people`. Admin Dashboard roles live in `admin_staff_roles`.
 
 `research/` holds the evidence a curated figure rests on, one file per research
 ticket.

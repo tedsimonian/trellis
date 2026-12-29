@@ -11,7 +11,7 @@ export async function saveJournalAnswer(call: SignedCall): Promise<void> {
   const answer = journalAnswerWriteSchema.parse(await readJson(call.request));
   const id = await call.deps.store.recordJournalAnswer(call.caller.personId, answer);
   await call.deps.analytics.capture({
-    distinctId: call.caller.clerkUserId,
+    distinctId: call.caller.authUserId,
     event: 'journal_answer_recorded',
     appVersion: appVersionIn(call.request.headers['x-app-version']),
     properties: { outcome: answer.outcome },

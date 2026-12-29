@@ -8,10 +8,6 @@ private const val POSTHOG_PROJECT_KEY_PREFIX = "phc_"
 
 private const val APPLE_SIGN_IN_ENABLED = "enabled"
 
-private const val CLERK_TEST_PUBLISHABLE_KEY_PREFIX = "pk_test_"
-
-private const val CLERK_LIVE_PUBLISHABLE_KEY_PREFIX = "pk_live_"
-
 val PUBLIC_ENV_KEYS: List<String> =
     listOf(
         "SUPABASE_URL",
@@ -24,7 +20,6 @@ val PUBLIC_ENV_KEYS: List<String> =
         "ENGINE_URL",
         "API_URL",
         "SENTRY_DSN",
-        "CLERK_GARDEN_PUBLISHABLE_KEY",
     )
 
 data class PartialPublicEnv(
@@ -38,7 +33,6 @@ data class PartialPublicEnv(
     val engineUrl: String? = null,
     val apiUrl: String? = null,
     val sentryDsn: String? = null,
-    val clerkGardenPublishableKey: String? = null,
 ) {
     /**
      * Builds an env with every public value absent, without relying on default arguments.
@@ -54,7 +48,6 @@ data class PartialPublicEnv(
         engineUrl = null,
         apiUrl = null,
         sentryDsn = null,
-        clerkGardenPublishableKey = null,
     )
 }
 
@@ -131,11 +124,6 @@ private fun partialPublicEnvFrom(
         engineUrl = urlValue(values["ENGINE_URL"], "ENGINE_URL", problems),
         apiUrl = urlValue(values["API_URL"], "API_URL", problems),
         sentryDsn = sentryDsnValue(values["SENTRY_DSN"], problems),
-        clerkGardenPublishableKey =
-            clerkPublishableValue(
-                values["CLERK_GARDEN_PUBLISHABLE_KEY"],
-                problems,
-            ),
     )
 }
 
@@ -174,20 +162,6 @@ private fun urlValue(
         return null
     }
     return value
-}
-
-private fun clerkPublishableValue(
-    value: String?,
-    problems: MutableList<String>,
-): String? {
-    if (value == null) return null
-    if (value.startsWith(CLERK_TEST_PUBLISHABLE_KEY_PREFIX) ||
-        value.startsWith(CLERK_LIVE_PUBLISHABLE_KEY_PREFIX)
-    ) {
-        return value
-    }
-    problems += "CLERK_GARDEN_PUBLISHABLE_KEY must start with pk_test_ or pk_live_"
-    return null
 }
 
 private fun prefixedValue(

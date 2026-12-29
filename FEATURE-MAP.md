@@ -9,7 +9,7 @@ Each box ends with its proof:
 
 `pnpm feature-map:check` fails when a screen or a navigation route in `apps/app` is missing from this map, or when a proof it names does not exist. A box whose id is a route, such as `GardenStack_Plant`, stands for that route. A `click` line names the screen file behind a box.
 
-The rebuild keeps each account's plants, garden spaces, credits, and any other offering limit in `rebuild.add_ons`. A signed-up account starts on the free tier: one garden space and up to 10 plants. Friends and family, a Trellis Clerk role, hold unlimited garden spaces and plants. An admin can raise a free account's limits from the admin dashboard with no payment and no plan upgrade. An upgrade keeps the higher of the new plan and the limit the account already holds.
+The rebuild keeps each account's plants, garden spaces, credits, and any other offering limit in `rebuild.add_ons`. A signed-up account starts on the free tier: one garden space and up to 10 plants. Friends and family, a Trellis role stored on the person, hold unlimited garden spaces and plants. An admin can raise a free account's limits from the admin dashboard with no payment and no plan upgrade. An upgrade keeps the higher of the new plan and the limit the account already holds.
 
 The native journal opens on today's page after setup. That page shows one pending task, the garden's local day, and the weather only when a reading is present. Sample frost and watering lines are not today's coaching. An unfamiliar word uses a dotted underline and opens a note. Not done opens a sticky-note dialog. A swipe or a button can mark Did it or Not done. The how-to link and copy come from the task. Photos are taped to that task. Settings opens from today's page. Changing a past page warns that later tasks may be redone, then rewrites the diary line.
 
@@ -33,9 +33,9 @@ flowchart LR
     setup_planters["Planters and their size<br/>✓ verify-trellis › first-setup › Planters<br/>✓ containers/planter-size.test.ts"]
     setup_time["Your time each week<br/>✓ verify-trellis › first-setup › Time"]
     setup_save["Save your garden<br/>✓ verify-trellis › first-setup › Save prompt<br/>✓ verify-trellis › first-setup › Back out<br/>✓ publish-garden.test.ts<br/>✓ built-space.test.ts"]
-    sign_in["Welcome back: email and password on the journal cover<br/>✓ ClerkSessionTest.kt"]
-    google_sign_in["Sign in with Google on the journal cover<br/>✗ unproven"]:::unproven
-    garden_token["Phone garden reads still need a rebuild snapshot parser. Sign-in stores a Clerk token and asks GET /garden with that token. It does not send the Clerk token to Supabase.<br/>✓ ClerkSessionTest.kt<br/>✓ LiveServicesTest.kt"]
+    sign_in["Welcome back: email and password on the journal cover. Sign-in stores a Supabase session. With no signal you stay signed in, and only a refusal from Supabase signs you out.<br/>✓ SessionTest.kt<br/>✓ AuthSessionTest.kt"]
+    google_sign_in["Sign in with Google on the journal cover. Sign-in stores a Supabase session.<br/>✗ unproven"]:::unproven
+    garden_token["Phone garden reads still need a rebuild snapshot parser. Sign-in stores a Supabase session and asks GET /garden with that token. A signed-in phone may also talk to Supabase with the same session.<br/>✓ SessionTest.kt<br/>✓ LiveServicesTest.kt"]
     out_of_reach["Can't load your garden: Try again<br/>✗ unproven"]:::unproven
     account_setup["No garden on this account: set one up<br/>✗ unproven"]:::unproven
     restore["Your garden comes back on a new phone<br/>✗ unproven"]:::unproven

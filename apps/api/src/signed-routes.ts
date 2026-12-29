@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import { appVersionIn } from './analytics.js';
 import { requireCaller } from './caller.js';
-import { deleteClerkUser } from './clerk.js';
+import { deleteAuthUser } from './session.js';
 import type { ApiDependencies } from './dependencies.js';
 import { readFlags, readOneFlag } from './flag-routes.js';
 import {
@@ -24,7 +24,7 @@ function pathOf(url: string | undefined): URL {
 const SIGNED_ROUTES: Readonly<Record<string, (call: SignedCall) => Promise<void> | void>> = {
   [routeKey('POST', '/session')]: async (call) => {
     await call.deps.analytics.capture({
-      distinctId: call.caller.clerkUserId,
+      distinctId: call.caller.authUserId,
       event: 'garden_session_opened',
       appVersion: appVersionIn(call.request.headers['x-app-version']),
       properties: {},
@@ -45,7 +45,7 @@ const SIGNED_ROUTES: Readonly<Record<string, (call: SignedCall) => Promise<void>
   [routeKey('POST', '/journal/answers')]: saveJournalAnswer,
   [routeKey('DELETE', '/account')]: async (call) => {
     await call.deps.store.deletePerson(call.caller.personId);
-    await deleteClerkUser(call.deps.env, call.caller.clerkUserId);
+    await deleteAuthUser(call.deps.env, call.caller.authUserId);
     answerJson(call.response, 200, { deleted: true });
   },
 };
