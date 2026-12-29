@@ -50,6 +50,9 @@ extension JournalSession {
                     await self?.syncOfflineMarks()
                     await self?.loadAccount()
                     await self?.refreshWeather()
+                    if let session = self {
+                        session.showPending(session.releasedTasks)
+                    }
                 }
             }
         }

@@ -156,6 +156,8 @@ enum JournalCopy {
     static let offlineMore = String(localized: "More tasks need a connection.")
     static let offlineAdvice = String(localized: "Offline advice stays limited until then.")
     static let writtenTasksDone = String(localized: "Today's written tasks are done.")
+    static let noTasksToday = String(localized: "Nothing is written for today yet.")
+    static let couldNotLoad = String(localized: "Today's tasks could not be loaded.")
     static let noEarlierPage = String(localized: "This book has no earlier page yet.")
     static let signOut = String(localized: "Sign out")
     static let thisGarden = String(localized: "This garden")

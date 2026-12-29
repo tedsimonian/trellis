@@ -29,8 +29,9 @@ data class JournalTask(
 
 enum class TodayPageKind {
     TaskOpen,
+    NoTasksToday,
     WrittenTasksDone,
-    OfflineMoreTasks,
+    CouldNotLoad,
 }
 
 data class DayWeather(
@@ -61,24 +62,28 @@ data class PastDayPage(
 
 /**
  * Builds today's journal page from released tasks. One pending task is shown. Answered tasks stay
- * off the page.
+ * off the page. An empty page says whether nothing was written, the written tasks are done, or the
+ * page could not be loaded.
  *
  * @param pending released tasks still waiting, in the order the page should offer them
  * @param offline true when the phone has no signal
+ * @param answeredToday true when today's diary already holds an answer
  */
 fun todayPageFrom(
     day: String,
     weather: DayWeather?,
     pending: List<JournalTask>,
     offline: Boolean,
+    answeredToday: Boolean,
 ): TodayPage {
     val open = pending.filter { it.status == TASK_STATUS_RELEASED }
     val task = open.firstOrNull()
     val kind =
         when {
             task != null -> TodayPageKind.TaskOpen
-            offline -> TodayPageKind.OfflineMoreTasks
-            else -> TodayPageKind.WrittenTasksDone
+            offline -> TodayPageKind.CouldNotLoad
+            answeredToday -> TodayPageKind.WrittenTasksDone
+            else -> TodayPageKind.NoTasksToday
         }
     return TodayPage(
         day = day,

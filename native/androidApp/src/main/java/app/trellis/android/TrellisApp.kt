@@ -8,8 +8,6 @@ import android.location.Address
 import android.location.Geocoder
 import android.location.Location
 import android.location.LocationManager
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.os.Build
 import android.speech.RecognizerIntent
 import androidx.activity.compose.BackHandler
@@ -18,6 +16,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -152,6 +151,20 @@ fun TrellisApp(
             withContext(Dispatchers.IO) { store.refreshGarden(day) }
             store.online = phoneOnline(context)
         }
+    }
+
+    DisposableEffect(store) {
+        val stop =
+            watchPhoneNetwork(context) { online ->
+                val cameBack = online && !store.online
+                store.online = online
+                if (cameBack && store.book.gardenSaved) {
+                    scope.launch {
+                        withContext(Dispatchers.IO) { store.refreshGarden(store.gardenDay()) }
+                    }
+                }
+            }
+        onDispose { stop() }
     }
 
     LaunchedEffect(Unit) {
@@ -540,7 +553,14 @@ fun TrellisApp(
             Destination.Today -> {
                 TodayScreen(
                     book = book,
-                    page = todayPageFrom(day, book.weather, book.pending, !store.online),
+                    page =
+                        todayPageFrom(
+                            day,
+                            book.weather,
+                            book.pending,
+                            !store.online,
+                            book.diary.any { it.day == day },
+                        ),
                     photos =
                         book.pending
                             .firstOrNull()
@@ -932,13 +952,6 @@ private fun reverseGeocode(
     }
     latch.await(3, TimeUnit.SECONDS)
     return found
-}
-
-private fun phoneOnline(context: Context): Boolean {
-    val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-    val network = manager.activeNetwork ?: return false
-    val capabilities = manager.getNetworkCapabilities(network) ?: return false
-    return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
 }
 
 private data class CoverScreenBind(

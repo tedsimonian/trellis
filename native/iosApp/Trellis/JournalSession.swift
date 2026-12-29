@@ -102,6 +102,20 @@ final class JournalSession: ObservableObject {
 
     var laterTaskWaiting: Bool { pendingTasks.count > 1 }
 
+    var answeredToday: Bool {
+        diaryDays.contains { $0.id == gardenDayKey && !$0.lines.isEmpty }
+    }
+
+    var todayPageKind: TodayPageKind {
+        JournalBridge.todayPage(
+            day: gardenDayKey,
+            weather: weather,
+            pending: releasedTasks,
+            offline: offline,
+            answeredToday: answeredToday
+        ).kind
+    }
+
     var gardenTimezone: String? { garden.place?.timezone }
 
     var gardenDayKey: String { JournalDayFormat.key(Date(), timezone: gardenTimezone) }

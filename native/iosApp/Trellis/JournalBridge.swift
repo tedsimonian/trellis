@@ -146,13 +146,15 @@ enum JournalBridge {
         day: String,
         weather: WeatherReading?,
         pending: [JournalTask],
-        offline: Bool
+        offline: Bool,
+        answeredToday: Bool
     ) -> TodayPage {
         JournalTaskKt.todayPageFrom(
             day: day,
             weather: weather.map(dayWeather),
             pending: pending,
-            offline: offline
+            offline: offline,
+            answeredToday: answeredToday
         )
     }
 

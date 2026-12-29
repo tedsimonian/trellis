@@ -140,6 +140,8 @@
     <string name="not_done_on_this_day">Not done.</string>
     <string name="no_pages_yet">No pages yet.</string>
     <string name="written_tasks_done">Today\'s written tasks are done.</string>
+    <string name="no_tasks_today">Nothing is written for today yet.</string>
+    <string name="could_not_load_today">Today\'s tasks could not be loaded.</string>
     <string name="offline_can_mark">A written task can still be marked done. Offline advice is limited.</string>
     <string name="offline_more_tasks">More tasks need a connection. Offline advice stays limited until then.</string>
     <string name="paper_for_the_book">Paper for the book</string>

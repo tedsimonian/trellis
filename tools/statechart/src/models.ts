@@ -39,7 +39,7 @@ const JOURNAL_TASK: StateModel = {
   spec: 'JournalTask',
   title: journalTaskTitle,
   about:
-    "One pending task on today's journal page. After it is answered, the next waiting task replaces it. With no signal, marks stay on the phone, and more tasks need a connection.",
+    "One pending task on today's journal page. After it is answered, the next waiting task replaces it. An empty page says nothing is written yet, the written tasks are done, or today's tasks could not be loaded. When the connection returns, today refreshes.",
   rules: {
     AnAnsweredTaskLeavesThePage:
       'A task you have answered leaves today. The page does not keep showing it.',

@@ -1,25 +1,31 @@
 ---- MODULE JournalTask ----
 
-VARIABLES life, shown, moreWaiting, online
+VARIABLES life, shown, moreWaiting, online, answeredToday
 
-vars == <<life, shown, moreWaiting, online>>
+vars == <<life, shown, moreWaiting, online, answeredToday>>
 
 Init ==
-    /\ life = "pending"
-    /\ shown = "one"
     /\ moreWaiting \in BOOLEAN
     /\ online \in BOOLEAN
+    /\ answeredToday = FALSE
+    /\ \/ /\ life = "pending"
+          /\ shown = "one"
+       \/ /\ shown = "none"
+          /\ moreWaiting = FALSE
+          /\ life = IF online THEN "noTasks" ELSE "offlineWait"
 
 YouMarkDidIt ==
     /\ life = "pending"
     /\ life' = "didIt"
     /\ shown' = "none"
+    /\ answeredToday' = TRUE
     /\ UNCHANGED <<moreWaiting, online>>
 
 YouMarkNotDone ==
     /\ life = "pending"
     /\ life' = "notDone"
     /\ shown' = "none"
+    /\ answeredToday' = TRUE
     /\ UNCHANGED <<moreWaiting, online>>
 
 TheNextTaskReplacesIt ==
@@ -28,36 +34,41 @@ TheNextTaskReplacesIt ==
     /\ life' = "pending"
     /\ shown' = "one"
     /\ moreWaiting' \in BOOLEAN
-    /\ UNCHANGED online
+    /\ UNCHANGED <<online, answeredToday>>
 
 ThePageIsWrittenDone ==
     /\ life \in {"didIt", "notDone"}
     /\ ~moreWaiting
     /\ online
+    /\ answeredToday
     /\ life' = "writtenDone"
     /\ shown' = "none"
-    /\ UNCHANGED <<moreWaiting, online>>
+    /\ UNCHANGED <<moreWaiting, online, answeredToday>>
 
 OfflineAsksForAConnection ==
-    /\ life \in {"didIt", "notDone"}
+    /\ life \in {"didIt", "notDone", "noTasks"}
     /\ ~moreWaiting
     /\ ~online
     /\ life' = "offlineWait"
     /\ shown' = "none"
-    /\ UNCHANGED <<moreWaiting, online>>
+    /\ UNCHANGED <<moreWaiting, online, answeredToday>>
 
 AConnectionReturns ==
     /\ life = "offlineWait"
     /\ online' = TRUE
-    /\ life' = "writtenDone"
-    /\ UNCHANGED <<shown, moreWaiting>>
+    /\ life' = IF answeredToday THEN "writtenDone" ELSE "noTasks"
+    /\ UNCHANGED <<shown, moreWaiting, answeredToday>>
 
 ANewDayComes ==
-    /\ life \in {"writtenDone", "offlineWait"}
-    /\ life' = "pending"
-    /\ shown' = "one"
+    /\ life \in {"writtenDone", "offlineWait", "noTasks"}
+    /\ answeredToday' = FALSE
     /\ moreWaiting' \in BOOLEAN
     /\ online' \in BOOLEAN
+    /\ \/ /\ life' = "pending"
+          /\ shown' = "one"
+       \/ /\ shown' = "none"
+          /\ moreWaiting' = FALSE
+          /\ life' = IF online' THEN "noTasks" ELSE "offlineWait"
 
 Next ==
     \/ YouMarkDidIt

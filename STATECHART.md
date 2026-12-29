@@ -84,7 +84,7 @@ TLC reached 11 states and 20 steps. The chart draws 8 states and 19 arrows.
 
 ## How a task on today's page moves
 
-One pending task on today's journal page. After it is answered, the next waiting task replaces it. With no signal, marks stay on the phone, and more tasks need a connection.
+One pending task on today's journal page. After it is answered, the next waiting task replaces it. An empty page says nothing is written yet, the written tasks are done, or today's tasks could not be loaded. When the connection returns, today refreshes.
 
 ```mermaid
 ---
@@ -107,31 +107,40 @@ stateDiagram-v2
   class lg0 blue
   class lg1 teal
   class lg2 tan
-  s0: One pending task on today's page
-  s1: Did it
-  s2: Not done
-  s3: More tasks need a connection
-  s4: The written tasks for today are done
+  s0: Today's tasks could not be loaded
+  s1: One pending task on today's page
+  s2: Nothing is written for today yet
+  s3: Did it
+  s4: Not done
+  s5: The written tasks for today are done
   [*] --> s0
-  s0 --> s1: you mark Did it
-  s0 --> s2: you mark Not done
-  s1 --> s3: no signal, and more tasks need a connection
-  s2 --> s3: no signal, and more tasks need a connection
-  s1 --> s0: the next task replaces it
-  s2 --> s0: the next task replaces it
-  s1 --> s4: no task remains
-  s2 --> s4: no task remains
-  s3 --> s0: a new day comes
-  s3 --> s4: the connection returns
-  s4 --> s0: a new day comes
-  class s0 blue
-  class s1 teal
-  class s2 teal
-  class s3 tan
-  class s4 tan
+  [*] --> s1
+  [*] --> s2
+  s0 --> s1: a new day comes
+  s0 --> s2: the connection returns or a new day comes
+  s1 --> s3: you mark Did it
+  s1 --> s4: you mark Not done
+  s2 --> s0: a new day comes
+  s2 --> s1: a new day comes
+  s3 --> s0: no signal, and today's tasks could not be loaded
+  s4 --> s0: no signal, and today's tasks could not be loaded
+  s3 --> s1: the next task replaces it
+  s4 --> s1: the next task replaces it
+  s3 --> s5: no task remains
+  s4 --> s5: no task remains
+  s0 --> s5: the connection returns
+  s5 --> s0: a new day comes
+  s5 --> s1: a new day comes
+  s5 --> s2: a new day comes
+  class s0 tan
+  class s1 blue
+  class s2 tan
+  class s3 teal
+  class s4 teal
+  class s5 tan
 ```
 
-TLC reached 14 states and 29 steps. The chart draws 5 states and 11 arrows.
+TLC reached 20 states and 54 steps. The chart draws 6 states and 16 arrows.
 
 ### Rules
 
