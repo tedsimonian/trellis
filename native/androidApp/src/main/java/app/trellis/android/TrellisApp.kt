@@ -29,7 +29,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import app.trellis.ANSWER_DONE
 import app.trellis.AccountCheck
 import app.trellis.CatalogueReading
 import app.trellis.DayForecast
@@ -49,6 +51,7 @@ import app.trellis.android.garden.EmailAccountAttempt
 import app.trellis.android.garden.EmailPasswordSignIn
 import app.trellis.android.garden.GardenDisk
 import app.trellis.android.garden.GardenStore
+import app.trellis.android.garden.GivenAnswer
 import app.trellis.android.garden.GooglePkce
 import app.trellis.android.garden.PhoneBook
 import app.trellis.android.garden.SignInOutcome
@@ -64,6 +67,7 @@ import app.trellis.android.garden.outdoorPlaceOf
 import app.trellis.android.garden.refreshHeldSession
 import app.trellis.android.garden.spaceKindOf
 import app.trellis.android.garden.weatherKindOf
+import app.trellis.android.garden.weatherOn
 import app.trellis.android.journal.LocalJournalColors
 import app.trellis.android.journal.colorsFor
 import app.trellis.android.screens.AccountCheckScreen
@@ -101,10 +105,10 @@ import app.trellis.android.screens.spaceKicker
 import app.trellis.canAddPlant
 import app.trellis.canAddSpace
 import app.trellis.matchingCatalogueNames
+import app.trellis.notDoneOutcome
 import app.trellis.pendingTaskNoticeHeadline
 import app.trellis.platformHttpCall
 import app.trellis.recommendedCatalogueNames
-import app.trellis.todayPageFrom
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -114,6 +118,8 @@ import java.time.Instant
 import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+
+private const val DAY_CHECK_MS = 30_000L
 
 @Composable
 fun TrellisApp(
@@ -151,7 +157,8 @@ fun TrellisApp(
     var shortWait by remember { mutableStateOf(false) }
     var loadingStage by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
-    val day = store.gardenDay()
+    val day = store.day
+    val notEnoughTime = stringResource(R.string.not_enough_time)
 
     LaunchedEffect(Unit) {
         if (store.book.gardenSaved) withContext(Dispatchers.IO) { store.refreshWeather(day) }
@@ -169,7 +176,8 @@ fun TrellisApp(
 
     LifecycleResumeEffect(Unit) {
         store.requestSync()
-        onPauseOrDispose { }
+        val dayWatch = scope.launch { watchDay(store) }
+        onPauseOrDispose { dayWatch.cancel() }
     }
 
     LaunchedEffect(oauthCallback) {
@@ -232,8 +240,9 @@ fun TrellisApp(
     val photoPicker =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
             val taskId =
-                store.book.pending
-                    .firstOrNull()
+                store
+                    .todayPage()
+                    .task
                     ?.id
                     .orEmpty()
             if (uri != null) store.addPhoto(uri.toString(), taskId)
@@ -256,7 +265,7 @@ fun TrellisApp(
             }
         }
 
-    val weather = weatherKindOf(store.book.weather?.word)
+    val weather = weatherKindOf(store.book.weatherOn(day)?.word)
     val colors =
         if (store.destination is Destination.Cover) {
             colorsFor(JournalTheme.CleanWhite, WeatherKind.Sunny)
@@ -556,19 +565,20 @@ fun TrellisApp(
             }
 
             Destination.Today -> {
+                val page = store.todayPage()
                 TodayScreen(
                     book = book,
-                    page = todayPageFrom(day, book.weather, book.pending, !store.online),
-                    photos =
-                        book.pending
-                            .firstOrNull()
-                            ?.let { store.photosFor(it.id) }
-                            .orEmpty(),
+                    page = page,
+                    photos = page.task?.let { store.photosFor(it.id) }.orEmpty(),
                     onDiary = { store.go(Destination.Diary) },
                     onSettings = { store.go(Destination.Settings) },
                     onGarden = { store.go(Destination.GardenBook) },
-                    onDidIt = { id -> store.markDone(id, day, nowIso()) },
-                    onNotDone = { id, reason, note -> store.markNotDone(id, reason, note, day, nowIso()) },
+                    onDidIt = { id -> store.mark(GivenAnswer(id, ANSWER_DONE, reason = null, note = null, page.day, nowIso())) },
+                    onNotDone = { id, reason, note ->
+                        store.mark(
+                            GivenAnswer(id, notDoneOutcome(reason, notEnoughTime), reason, note.ifBlank { null }, page.day, nowIso()),
+                        )
+                    },
                     onAddPhoto = {
                         photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     },
@@ -588,7 +598,7 @@ fun TrellisApp(
                     pageDate = dest.day,
                     book = book,
                     onDiary = { store.go(Destination.Diary) },
-                    onEarlier = { date -> store.go(Destination.Past(date)) },
+                    onFlip = { date -> store.go(Destination.Past(date)) },
                     onChange = { index, done -> store.changePast(dest.day, index, done) },
                 )
             }
@@ -685,7 +695,7 @@ fun TrellisApp(
             Destination.SettingsNotifications -> {
                 NotificationsScreen(
                     on = book.settings.notificationsOn,
-                    pendingHeadline = pendingTaskNoticeHeadline(book.pending),
+                    pendingHeadline = pendingTaskNoticeHeadline(day, book.today),
                     onChange = { on -> store.setNotifications(on) },
                     onBack = { store.go(Destination.Settings) },
                 )
@@ -955,6 +965,13 @@ private fun reverseGeocode(
     }
     latch.await(3, TimeUnit.SECONDS)
     return found
+}
+
+private suspend fun watchDay(store: GardenStore) {
+    while (true) {
+        store.checkDay()
+        delay(DAY_CHECK_MS)
+    }
 }
 
 /**

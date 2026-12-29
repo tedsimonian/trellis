@@ -39,6 +39,7 @@
     <string name="sign_in_failed">Sign-in did not finish. Try again.</string>
     <string name="today_settings">Settings</string>
     <string name="flip_earlier">The day before</string>
+    <string name="flip_later">The day after</string>
     <string name="weather_snowy">Snowy</string>
     <string name="use_phone_location">Use phone location</string>
     <string name="location_title">Location</string>
@@ -142,6 +143,12 @@
     <string name="written_tasks_done">Today\'s written tasks are done.</string>
     <string name="offline_can_mark">A written task can still be marked done. Offline advice is limited.</string>
     <string name="offline_more_tasks">More tasks need a connection. Offline advice stays limited until then.</string>
+    <string name="today_not_written">Today\'s page is not written yet.</string>
+    <string name="today_not_written_hint">Trellis is still writing it. It shows here when it is ready.</string>
+    <string name="today_not_here">Today\'s page is not here yet.</string>
+    <string name="today_not_here_hint">Trellis is asking your account for it.</string>
+    <string name="today_needs_connection">Today\'s page needs a connection.</string>
+    <string name="today_needs_connection_hint">It shows here when this phone is back online.</string>
     <string name="paper_for_the_book">Paper for the book</string>
     <string name="theme_clean_white">Clean white</string>
     <string name="theme_grove">Grove</string>

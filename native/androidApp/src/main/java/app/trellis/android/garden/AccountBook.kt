@@ -3,8 +3,10 @@ package app.trellis.android.garden
 import app.trellis.ANSWER_DONE
 import app.trellis.AnsweredDay
 import app.trellis.AnsweredTask
+import app.trellis.DayWeather
 import app.trellis.DraftContainer
 import app.trellis.DraftPlant
+import app.trellis.HeldPage
 import app.trellis.JournalTask
 import app.trellis.JournalUnits
 import app.trellis.LengthUnit
@@ -17,7 +19,8 @@ import app.trellis.TIME_ONCE_A_WEEK
 import app.trellis.TemperatureUnit
 import app.trellis.TodayRead
 import app.trellis.accountWord
-import app.trellis.tasksStillOpen
+import app.trellis.heldPageFrom
+import app.trellis.pageWithoutTask
 
 data class GivenAnswer(
     val taskId: String,
@@ -106,12 +109,17 @@ fun PhoneBook.withoutGarden(): PhoneBook =
         setup = SetupDraft(),
         extraSetups = emptyList(),
         gardenSaved = false,
-        pending = emptyList(),
+        today = HeldPage(),
         diary = emptyList(),
         photos = emptyList(),
         weather = null,
-        todayIso = "",
+        weatherDay = "",
     )
+
+/**
+ * Answers null when the weather this phone holds is another day's.
+ */
+fun PhoneBook.weatherOn(day: String): DayWeather? = weather.takeIf { weatherDay == day }
 
 /**
  * Takes the answered task off today's page and writes it on the day's diary page.
@@ -125,24 +133,33 @@ fun PhoneBook.withAnswer(
     val page =
         CachedDiaryDay(
             day = mark.answeredOn,
-            weather = weather,
+            weather = weatherOn(mark.answeredOn) ?: held?.weather,
             written = listOf(task.diaryHeadline ?: task.headline) + held?.written.orEmpty(),
             answers = listOf(line) + held?.answers.orEmpty(),
+            notes = listOfNotNull(mark.note) + held?.notes.orEmpty(),
         )
     return copy(
-        pending = pending.filter { it.id != task.id },
+        today = pageWithoutTask(today, task.id),
         diary = (diary.filter { it.day != mark.answeredOn } + page).sortedByDescending { it.day },
-        todayIso = mark.answeredOn,
     )
 }
 
 /**
- * Shows today's page from the account. The phone's own weather reading wins, because it is newer.
+ * Holds what the account answered about today. The phone's own weather reading for that day wins,
+ * because it is newer.
+ *
+ * @param askedFor the garden's day when the phone asked
  */
 fun PhoneBook.withToday(
-    today: TodayRead,
+    read: TodayRead,
+    askedFor: String,
     marks: List<OfflineMark>,
-): PhoneBook = copy(pending = tasksStillOpen(today.tasks, marks), weather = weather ?: today.weather)
+): PhoneBook {
+    val held = copy(today = heldPageFrom(read, askedFor, marks))
+    val pageDay = read.day ?: return held
+    if (read.weather == null || weatherOn(pageDay) != null) return held
+    return held.copy(weather = read.weather, weatherDay = pageDay)
+}
 
 /**
  * Adds the past days this phone does not hold. A day already here stays as the gardener left it.
@@ -167,6 +184,7 @@ private fun diaryDayFrom(day: AnsweredDay): CachedDiaryDay =
         weather = day.weather,
         written = day.answers.map { it.wording },
         answers = day.answers.map(::answerLine),
+        notes = day.notes,
     )
 
 private fun answerLine(answer: AnsweredTask): String = if (answer.outcome == ANSWER_DONE) LINE_DONE else answer.reason ?: LINE_NOT_DONE

@@ -2,30 +2,48 @@ package app.trellis.android
 
 import app.trellis.ANSWER_DECLINED
 import app.trellis.ANSWER_DONE
+import app.trellis.ANSWER_NOT_TODAY
 import app.trellis.AnsweredDay
 import app.trellis.AnsweredTask
+import app.trellis.DayWeather
 import app.trellis.DraftContainer
 import app.trellis.DraftPlant
 import app.trellis.EXPOSURE_OUTDOOR
+import app.trellis.HeldPage
+import app.trellis.OfflineMark
 import app.trellis.START_SEEDS
 import app.trellis.SetupDraft
 import app.trellis.TIME_A_WEEK
 import app.trellis.TIME_MINUTE
 import app.trellis.TIME_ONCE_A_WEEK
+import app.trellis.TodayRead
 import app.trellis.android.garden.CachedDiaryDay
 import app.trellis.android.garden.MATERIAL_CLAY
 import app.trellis.android.garden.PLACE_RAISED
 import app.trellis.android.garden.PhoneBook
 import app.trellis.android.garden.SHAPE_ROUND
 import app.trellis.android.garden.TimeChoice
+import app.trellis.android.garden.weatherOn
+import app.trellis.android.garden.withAnswer
 import app.trellis.android.garden.withAnsweredDays
 import app.trellis.android.garden.withGarden
 import app.trellis.android.garden.withPlantReplaced
 import app.trellis.android.garden.withTimeAsChosen
+import app.trellis.android.garden.withToday
+import app.trellis.heldPageIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
+
+private const val TODAY = "2026-12-29"
+
+private const val YESTERDAY = "2026-12-28"
+
+private val SUNNY = DayWeather("sunny", 21.0)
+
+private val RAINY = DayWeather("rainy", 12.0)
 
 class AccountBookTest {
     @Test
@@ -84,6 +102,40 @@ class AccountBookTest {
         assertEquals(listOf("2026-12-28", "2026-12-27"), book.diary.map { it.day })
         assertEquals(listOf("Not enough time"), book.diary.first().answers)
         assertEquals(held, book.diary.last())
+    }
+
+    @Test
+    fun anAnswerLeavesTodaysPageAndKeepsItsNoteOnTheDiaryPage() {
+        val book = PhoneBook(today = pageFor(TODAY), weather = SUNNY, weatherDay = YESTERDAY)
+        val task = book.today.tasks.single()
+        val mark =
+            OfflineMark(
+                task.id,
+                "2026-12-29T09:00:00Z",
+                ANSWER_NOT_TODAY,
+                TODAY,
+                "Rain all day",
+                photoPath = null,
+                synced = false,
+                "No time",
+            )
+        val after = book.withAnswer(task, mark)
+        assertEquals(emptyList(), after.today.tasks)
+        assertEquals(CachedDiaryDay(TODAY, null, listOf(task.headline), listOf("No time"), listOf("Rain all day")), after.diary.single())
+    }
+
+    @Test
+    fun yesterdaysWeatherNeverStandsForToday() {
+        val book = PhoneBook(weather = SUNNY, weatherDay = YESTERDAY)
+        assertNull(book.weatherOn(TODAY))
+        assertEquals(RAINY, book.withToday(TodayRead(TODAY, RAINY, emptyList()), TODAY, marks = emptyList()).weatherOn(TODAY))
+        val measured = PhoneBook(weather = SUNNY, weatherDay = TODAY)
+        assertEquals(SUNNY, measured.withToday(TodayRead(TODAY, RAINY, emptyList()), TODAY, marks = emptyList()).weatherOn(TODAY))
+    }
+
+    private fun pageFor(day: String): HeldPage {
+        val body = """{"askedFor":"$day","writtenFor":"$day","tasks":[{"id":"a","headline":"Water the mint","status":"released"}]}"""
+        return heldPageIn(body)
     }
 
     private fun answeredDay(

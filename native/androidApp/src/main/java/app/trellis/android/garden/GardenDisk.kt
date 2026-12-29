@@ -6,17 +6,17 @@ import app.trellis.DraftContainer
 import app.trellis.DraftPlant
 import app.trellis.GardenPlace
 import app.trellis.JournalSettings
-import app.trellis.JournalTask
 import app.trellis.JournalTheme
 import app.trellis.JournalUnits
 import app.trellis.LOCATION_SOURCE_MANUAL
 import app.trellis.LengthUnit
 import app.trellis.OfflineMark
 import app.trellis.SetupDraft
-import app.trellis.TASK_STATUS_RELEASED
 import app.trellis.TemperatureUnit
 import app.trellis.gardenLedgerFrom
 import app.trellis.gardenLedgerText
+import app.trellis.heldPageIn
+import app.trellis.heldPageText
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -68,9 +68,9 @@ internal fun bookToJson(book: PhoneBook): JSONObject =
         .put("length", book.settings.units.length.name)
         .put("notificationsOn", book.settings.notificationsOn)
         .put("gardenSaved", book.gardenSaved)
-        .put("todayIso", book.todayIso)
+        .put("weatherDay", book.weatherDay)
         .put("weather", book.weather?.let(::weatherToJson))
-        .put("pending", JSONArray(book.pending.map(::taskToJson)))
+        .put("today", heldPageText(book.today))
         .put("diary", JSONArray(book.diary.map(::diaryToJson)))
         .put("photos", JSONArray(book.photos.map(::photoToJson)))
         .put("offlineMarks", JSONArray(book.offlineMarks.map(::markToJson)))
@@ -97,9 +97,9 @@ internal fun bookFromJson(json: JSONObject): PhoneBook =
                 notificationsOn = json.optBoolean("notificationsOn", true),
             ),
         gardenSaved = json.optBoolean("gardenSaved"),
-        todayIso = json.optString("todayIso"),
+        weatherDay = json.optString("weatherDay"),
         weather = json.optJSONObject("weather")?.let(::weatherFromJson),
-        pending = json.optJSONArray("pending").objects(::taskFromJson),
+        today = heldPageIn(json.optString("today").ifEmpty { null }),
         diary = json.optJSONArray("diary").objects(::diaryFromJson),
         photos = json.optJSONArray("photos").objects(::photoFromJson),
         offlineMarks = json.optJSONArray("offlineMarks").objects(::markFromJson),
@@ -219,47 +219,13 @@ private fun weatherToJson(weather: DayWeather): JSONObject =
 
 private fun weatherFromJson(json: JSONObject): DayWeather = DayWeather(json.optString("word"), json.optDouble("temperatureC"))
 
-private fun taskToJson(task: JournalTask): JSONObject =
-    JSONObject()
-        .put("id", task.id)
-        .put("spaceId", task.spaceId)
-        .put("plantingId", task.plantingId)
-        .put("headline", task.headline)
-        .put("body", task.body)
-        .put("instructions", task.instructions)
-        .put("successCriterion", task.successCriterion)
-        .put("templateId", task.templateId)
-        .put("status", task.status)
-        .put("windowStart", task.windowStart)
-        .put("windowEnd", task.windowEnd)
-        .put("weatherDependent", task.weatherDependent)
-        .put("diaryHeadline", task.diaryHeadline)
-        .put("diaryNote", task.diaryNote)
-
-private fun taskFromJson(json: JSONObject): JournalTask =
-    JournalTask(
-        id = json.optString("id"),
-        spaceId = json.optString("spaceId"),
-        plantingId = json.optString("plantingId").ifEmpty { null },
-        headline = json.optString("headline"),
-        body = json.optString("body"),
-        instructions = json.optString("instructions"),
-        successCriterion = json.optString("successCriterion"),
-        templateId = json.optString("templateId"),
-        status = json.optString("status").ifEmpty { TASK_STATUS_RELEASED },
-        windowStart = json.optString("windowStart"),
-        windowEnd = json.optString("windowEnd"),
-        weatherDependent = json.optBoolean("weatherDependent"),
-        diaryHeadline = json.optString("diaryHeadline").ifEmpty { null },
-        diaryNote = json.optString("diaryNote").ifEmpty { null },
-    )
-
 private fun diaryToJson(page: CachedDiaryDay): JSONObject =
     JSONObject()
         .put("day", page.day)
         .put("weather", page.weather?.let(::weatherToJson))
         .put("written", JSONArray(page.written))
         .put("answers", JSONArray(page.answers))
+        .put("notes", JSONArray(page.notes))
 
 private fun diaryFromJson(json: JSONObject): CachedDiaryDay =
     CachedDiaryDay(
@@ -267,6 +233,7 @@ private fun diaryFromJson(json: JSONObject): CachedDiaryDay =
         weather = json.optJSONObject("weather")?.let(::weatherFromJson),
         written = json.optJSONArray("written").strings(),
         answers = json.optJSONArray("answers").strings(),
+        notes = json.optJSONArray("notes").strings(),
     )
 
 private fun photoToJson(photo: TapedPhoto): JSONObject =

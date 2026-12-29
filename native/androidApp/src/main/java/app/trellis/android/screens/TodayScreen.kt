@@ -86,13 +86,13 @@ fun TodayScreen(
     onAddPhoto: () -> Unit,
 ) {
     val task = page.task
-    var seeMore by remember { mutableStateOf(false) }
-    var howTo by remember { mutableStateOf(false) }
-    var notDone by remember { mutableStateOf(false) }
-    var reason by remember { mutableStateOf("") }
-    var note by remember { mutableStateOf("") }
+    var seeMore by remember(task?.id) { mutableStateOf(false) }
+    var howTo by remember(task?.id) { mutableStateOf(false) }
+    var notDone by remember(task?.id) { mutableStateOf(false) }
+    var reason by remember(task?.id) { mutableStateOf("") }
+    var note by remember(task?.id) { mutableStateOf("") }
     var openPhoto by remember { mutableStateOf<String?>(null) }
-    var openNote by remember { mutableStateOf<JournalNote?>(null) }
+    var openNote by remember(task?.id) { mutableStateOf<JournalNote?>(null) }
     var swipe by remember { mutableFloatStateOf(0f) }
     val notes = task?.let(::notesFor).orEmpty()
 
@@ -106,11 +106,7 @@ fun TodayScreen(
             )
             Spacer(Modifier.height(18.dp))
             if (task == null) {
-                HandText(stringResource(R.string.written_tasks_done), size = TitleSize)
-                if (page.kind == TodayPageKind.OfflineMoreTasks) {
-                    Spacer(Modifier.height(18.dp))
-                    HandText(stringResource(R.string.offline_more_tasks), color = journalColors().mute)
-                }
+                EmptyToday(page.kind)
             } else {
                 Column(
                     modifier =
@@ -204,11 +200,33 @@ fun TodayScreen(
 }
 
 @Composable
+private fun EmptyToday(kind: TodayPageKind) {
+    val (headline, line) = emptyTodayWords(kind)
+    HandText(stringResource(headline), size = TitleSize)
+    if (line != null) {
+        Spacer(Modifier.height(18.dp))
+        HandText(stringResource(line), color = journalColors().mute)
+    }
+}
+
+/**
+ * Picks the strings for a page with no task on it: what the page says, and what comes next.
+ */
+private fun emptyTodayWords(kind: TodayPageKind): Pair<Int, Int?> =
+    when (kind) {
+        TodayPageKind.TaskOpen, TodayPageKind.WrittenTasksDone -> R.string.written_tasks_done to null
+        TodayPageKind.OfflineMoreTasks -> R.string.written_tasks_done to R.string.offline_more_tasks
+        TodayPageKind.OfflineNoPage -> R.string.today_needs_connection to R.string.today_needs_connection_hint
+        TodayPageKind.NotWrittenYet -> R.string.today_not_written to R.string.today_not_written_hint
+        TodayPageKind.NotReadYet -> R.string.today_not_here to R.string.today_not_here_hint
+    }
+
+@Composable
 fun PastScreen(
     pageDate: String,
     book: PhoneBook,
     onDiary: () -> Unit,
-    onEarlier: (String) -> Unit,
+    onFlip: (String) -> Unit,
     onChange: (Int, Boolean) -> Unit,
 ) {
     val page = book.diary.find { it.day == pageDate }
@@ -238,14 +256,11 @@ fun PastScreen(
                 Spacer(Modifier.height(12.dp))
             }
         }
-        val earlier =
-            book.diary
-                .map { it.day }
-                .filter { it < pageDate }
-                .maxOrNull()
-        if (earlier != null) {
-            UnderlinedLink(stringResource(R.string.flip_earlier)) { onEarlier(earlier) }
+        page?.notes?.forEach { note ->
+            HandText(note)
+            Spacer(Modifier.height(12.dp))
         }
+        FlipLinks(days = book.diary.map { it.day }, pageDate = pageDate, onFlip = onFlip)
         if (!changing && page != null) {
             Spacer(Modifier.height(12.dp))
             CircledButton(stringResource(R.string.change)) { warning = true }
@@ -265,6 +280,20 @@ fun PastScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun FlipLinks(
+    days: List<String>,
+    pageDate: String,
+    onFlip: (String) -> Unit,
+) {
+    val earlier = days.filter { it < pageDate }.maxOrNull()
+    val later = days.filter { it > pageDate }.minOrNull()
+    Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        if (earlier != null) UnderlinedLink(stringResource(R.string.flip_earlier)) { onFlip(earlier) }
+        if (later != null) UnderlinedLink(stringResource(R.string.flip_later)) { onFlip(later) }
     }
 }
 
