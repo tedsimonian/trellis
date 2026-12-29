@@ -17,6 +17,12 @@ interface Arguments {
   readonly at: Date;
 }
 
+function instantNamed(written: string): Date {
+  const at = new Date(written);
+  if (Number.isNaN(at.getTime())) throw new Error(`--at ${written} is not an instant.`);
+  return at;
+}
+
 function argumentsFrom(argv: readonly string[]): Arguments {
   const { values } = parseArgs({
     args: [...argv.slice(2)],
@@ -25,9 +31,7 @@ function argumentsFrom(argv: readonly string[]): Arguments {
   if (values.person === undefined) {
     throw new Error('Usage: pnpm engine:journal-page --person <person id> [--at <instant>]');
   }
-  const at = new Date(values.at ?? now());
-  if (Number.isNaN(at.getTime())) throw new Error(`--at ${values.at ?? ''} is not an instant.`);
-  return { personId: values.person, at };
+  return { personId: values.person, at: instantNamed(values.at ?? now()) };
 }
 
 export async function run(argv: readonly string[]): Promise<number> {

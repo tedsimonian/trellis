@@ -46,22 +46,21 @@ export interface DayAsked {
   readonly withdrawnToday: ReadonlySet<string>;
 }
 
-function needsMoreThanDoneOrNotDone(templateId: TemplateId): boolean {
-  return (
-    UNANSWERABLE_FAMILIES.has(familyOf(templateId)) ||
-    isHardeningCheckIn(templateId) ||
-    isStageExit(templateId) ||
-    isStageAssumption(templateId) ||
-    isFrostCheck(templateId)
-  );
-}
+const ASKS_FOR_MORE_THAN_DONE: readonly ((templateId: TemplateId) => boolean)[] = [
+  (templateId) => UNANSWERABLE_FAMILIES.has(familyOf(templateId)),
+  isHardeningCheckIn,
+  isStageExit,
+  isStageAssumption,
+  isFrostCheck,
+];
 
 /**
  * Reports whether the journal can take the answer a job asks for. The page offers done and not
  * done, so a question whose no ends the plant, or whose answer is a choice, is not asked.
  */
 export function canBeAnsweredOnThePage(candidate: TaskCandidate): boolean {
-  return !needsMoreThanDoneOrNotDone(templateIdOf(candidate));
+  const templateId = templateIdOf(candidate);
+  return !ASKS_FOR_MORE_THAN_DONE.some((asksForMore) => asksForMore(templateId));
 }
 
 function isWithdrawnToday(job: ShownJob, asked: DayAsked): boolean {

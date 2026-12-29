@@ -98,10 +98,11 @@ void test('a rerun of the same day plans the same rows and nothing more', () => 
 });
 
 void test('a frost puts the outdoor tender plants first on the page and leaves the indoor one out', () => {
-  const [first, second] = pageFor(TENDED, { today: TWO_DAYS_BEFORE, nights: FROST }).tasks;
+  const { tasks } = pageFor(TENDED, { today: TWO_DAYS_BEFORE, nights: FROST });
 
-  assert.match(first?.card_body ?? '', /^Frost is likely on Tuesday night/);
-  assert.match(second?.card_body ?? '', /^Frost is likely on Tuesday night/);
+  for (const { card_body: cardBody } of tasks.slice(0, 2)) {
+    assert.match(cardBody, /^Frost is likely on Tuesday night/);
+  }
   assert.deepEqual(frostPlants(TOLD, TWO_DAYS_BEFORE), ['corn', 'courgette']);
 });
 

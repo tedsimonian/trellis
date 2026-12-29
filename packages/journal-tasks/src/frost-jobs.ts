@@ -21,7 +21,7 @@ import {
   type FrostPlants,
 } from './frost-decision.js';
 import { isFrostJob, type ShownJob, wasDone } from './job-history.js';
-import type { StoredGarden } from './stored-garden.js';
+import type { StoredGarden, StoredPlanting } from './stored-garden.js';
 
 const WHOLE_PERCENT = 100;
 
@@ -37,7 +37,7 @@ export interface FrostView {
 }
 
 /** Reads the plants a frost job names, which its slots list when it covers more than one. */
-export function plantsNamedBy(candidate: TaskCandidate): readonly string[] {
+function plantsNamedBy(candidate: TaskCandidate): readonly string[] {
   return plantingIdsWateredBy(candidate);
 }
 
@@ -54,6 +54,11 @@ function hasFinished(planting: Planting | undefined): boolean {
   );
 }
 
+function facesTheNight(stored: StoredPlanting, view: FrostView): boolean {
+  const setting = view.garden.spaces.find((space) => space.id === stored.space_id)?.setting;
+  return facesTheOutdoorNight(setting === 'indoors' ? 'indoor' : 'outdoor');
+}
+
 /**
  * Reports whether a plant is still where the frost can reach it. A plant the engine cannot
  * describe today counts as out while it is in the garden and not indoors, so a missing crop record
@@ -61,10 +66,7 @@ function hasFinished(planting: Planting | undefined): boolean {
  */
 function isStillOut(plantingId: string, view: FrostView): boolean {
   const stored = view.garden.plantings.find((planting) => planting.id === plantingId);
-  if (stored === undefined) return false;
-  const setting = view.garden.spaces.find((space) => space.id === stored.space_id)?.setting;
-  const exposure = setting === 'indoors' ? 'indoor' : 'outdoor';
-  if (!facesTheOutdoorNight(exposure)) return false;
+  if (stored === undefined || !facesTheNight(stored, view)) return false;
   const described = view.spaces
     .flatMap((space) => space.plantings)
     .find((planting) => planting.id === plantingId);

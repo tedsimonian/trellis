@@ -87,7 +87,7 @@ export function askingToday(job: ShownJob, today: CalendarDay): number {
   return job.answers.filter(({ on }) => on === today).length + 1;
 }
 
-export function isStillAhead(job: ShownJob, today: CalendarDay): boolean {
+function isStillAhead(job: ShownJob, today: CalendarDay): boolean {
   return lastUsableDate(job.candidate) >= today;
 }
 

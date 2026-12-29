@@ -1,7 +1,7 @@
 import type { Container, ContainerKind, ContainerMaterial, ContainerType } from '@trellis/domain';
 import { containerBaseName, positiveInt } from '@trellis/domain';
 
-import type { StoredContainer } from './stored-garden.js';
+import { givenName, type StoredContainer } from './stored-garden.js';
 
 type ContainerForm = Pick<Container, 'kind' | 'type' | 'material'>;
 
@@ -37,13 +37,8 @@ function planterFormOf(material: string): ContainerForm | null {
  * @returns null when neither its shape nor its material settles that, because how much water it
  * holds and how deep it lets roots go both rest on the answer
  */
-export function formOf(container: StoredContainer): ContainerForm | null {
+function formOf(container: StoredContainer): ContainerForm | null {
   return bedFormOf(container.shape) ?? planterFormOf(container.material);
-}
-
-function givenName(container: StoredContainer): string | null {
-  const name = container.name?.trim() ?? '';
-  return name === '' ? null : name;
 }
 
 function numberedName(base: string, position: number, count: number): string {
@@ -52,7 +47,7 @@ function numberedName(base: string, position: number, count: number): string {
 
 function plainNameAmong(container: StoredContainer, all: readonly StoredContainer[]): string {
   const base = baseNameOf(container);
-  const alike = all.filter((other) => givenName(other) === null && baseNameOf(other) === base);
+  const alike = all.filter((other) => givenName(other.name) === null && baseNameOf(other) === base);
   return numberedName(base, alike.indexOf(container) + 1, alike.length);
 }
 
@@ -75,7 +70,7 @@ export function containerOf(
   return {
     id: container.id,
     ...form,
-    label: givenName(container) ?? plainNameAmong(container, all),
+    label: givenName(container.name) ?? plainNameAmong(container, all),
     quantity: positiveInt(1),
   };
 }

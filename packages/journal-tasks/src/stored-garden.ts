@@ -6,11 +6,11 @@ import {
 } from '@trellis/domain';
 import { z } from 'zod';
 
-export const SPACE_SETTINGS = ['outdoors', 'indoors', 'greenhouse'] as const;
+const SPACE_SETTINGS = ['outdoors', 'indoors', 'greenhouse'] as const;
 
-export const STARTS = ['seed', 'young_plant'] as const;
+const STARTS = ['seed', 'young_plant'] as const;
 
-export const ANSWER_OUTCOMES = ['done', 'declined', 'not-today', 'not-yet'] as const;
+const ANSWER_OUTCOMES = ['done', 'declined', 'not-today', 'not-yet'] as const;
 
 export type AnswerOutcome = (typeof ANSWER_OUTCOMES)[number];
 
@@ -104,14 +104,27 @@ export interface GardenPlace {
 
 const UNNAMED_PLACE = 'your garden';
 
+const knownPlaceSchema = z.object({
+  latitude: z.number(),
+  longitude: z.number(),
+  timezone: z.string(),
+  country_code: z.string(),
+});
+
+/** Reads a name the gardener gave, and null when they gave none or left it blank. */
+export function givenName(name: string | null): string | null {
+  const given = name?.trim() ?? '';
+  return given === '' ? null : given;
+}
+
 /**
  * Reads where a garden stands.
  *
  * @returns null until the gardener has chosen a place, because no advice can rest on a guessed one
  */
 export function placeOf(garden: StoredGarden): GardenPlace | null {
-  const { latitude, longitude, timezone, country_code: country } = garden;
-  if (latitude === null || longitude === null || timezone === null || country === null) return null;
-  const label = garden.place_name?.trim() ?? '';
-  return { label: label === '' ? UNNAMED_PLACE : label, latitude, longitude, timezone, country };
+  const known = knownPlaceSchema.safeParse(garden);
+  if (!known.success) return null;
+  const { country_code: country, ...where } = known.data;
+  return { label: givenName(garden.place_name) ?? UNNAMED_PLACE, ...where, country };
 }

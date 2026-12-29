@@ -1,9 +1,16 @@
 import { climateCellKey } from '@trellis/climate/pure';
 import type { TrellisEnv } from '@trellis/config';
-import { addDays, calendarDay, formatIsoDate, parseIsoDate } from '@trellis/domain';
+import {
+  addDays,
+  calendarDay,
+  type ForecastReading,
+  formatIsoDate,
+  parseIsoDate,
+} from '@trellis/domain';
 import {
   type DayPage,
   type GardenPlace,
+  type PlaceClimate,
   placeOf,
   planDayPage,
   type StoredGarden,
@@ -13,10 +20,17 @@ import {
 import type { EngineClient } from '../supabase.js';
 import type { DuePage } from './journal-due.js';
 import { placeClimateFor } from './journal-climate.js';
-import { readJournalCrops, readJournalGarden, writeJournalPage } from './journal-store.js';
-import { forecastFor, todaysWeatherFor } from './journal-weather.js';
+import {
+  type ReadCrops,
+  readJournalCrops,
+  readJournalGarden,
+  writeJournalPage,
+} from './journal-store.js';
+import { forecastFor, type TodaysWeather, todaysWeatherFor } from './journal-weather.js';
 
 const DAYS_OF_UNANSWERED_JOBS_READ = 14;
+
+const UNKNOWN_WEATHER: TodaysWeather = { word: null, temperatureC: null };
 
 export interface JournalRun {
   readonly client: EngineClient;
@@ -58,7 +72,15 @@ interface PlannedPage {
   readonly place: GardenPlace;
 }
 
-async function planAndWrite({ run, page, garden, place }: PlannedPage): Promise<WrittenPage> {
+interface PageFacts {
+  readonly crops: ReadCrops;
+  readonly climate: PlaceClimate | null;
+  readonly forecast: ForecastReading | null;
+  readonly weather: TodaysWeather;
+  readonly problems: readonly string[];
+}
+
+async function readFacts({ run, page, garden, place }: PlannedPage): Promise<PageFacts> {
   const { client, settings, at } = run;
   const problems: string[] = [];
   const slugs = [...new Set(garden.plantings.map((planting) => planting.plant_id))];
@@ -68,24 +90,24 @@ async function planAndWrite({ run, page, garden, place }: PlannedPage): Promise<
     orNothing('forecast', forecastFor(place, settings, at), problems),
     orNothing('weather', todaysWeatherFor(place, settings, page.today), problems),
   ]);
+  return { crops, climate, forecast, weather: weather ?? UNKNOWN_WEATHER, problems };
+}
+
+async function planAndWrite(planned: PlannedPage): Promise<WrittenPage> {
+  const { run, page, garden, place } = planned;
+  const { crops, climate, forecast, weather, problems } = await readFacts(planned);
   const cellKey = climateCellKey(place.latitude, place.longitude);
-  const planned = planDayPage({
-    garden,
-    today: page.today,
-    crops: crops.records,
-    cellKey,
-    climate,
-    forecast,
-  });
-  const dayId = await writeJournalPage(client, page, {
-    weather_word: weather?.word ?? null,
-    temperature_c: weather?.temperatureC ?? null,
-    checked_at: problems.length === 0 ? at.toISOString() : null,
+  const { today } = page;
+  const day = planDayPage({ garden, today, crops: crops.records, cellKey, climate, forecast });
+  const dayId = await writeJournalPage(run.client, page, {
+    weather_word: weather.word,
+    temperature_c: weather.temperatureC,
+    checked_at: problems.length === 0 ? run.at.toISOString() : null,
     checked_place: cellKey,
-    tasks: planned.tasks,
+    tasks: day.tasks,
   });
   const unreadable = crops.unreadable.map((slug) => `crop record: ${slug} did not parse`);
-  return { ...page, dayId, ...outlineOf(planned), problems: [...problems, ...unreadable] };
+  return { ...page, dayId, ...outlineOf(day), problems: [...problems, ...unreadable] };
 }
 
 function outlineOf({

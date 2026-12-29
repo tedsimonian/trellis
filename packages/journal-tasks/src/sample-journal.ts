@@ -15,7 +15,12 @@ import {
 } from '@trellis/domain';
 
 import { type DayPage, planDayPage } from './day-page.js';
-import type { AnswerOutcome, StoredGarden, StoredTask } from './stored-garden.js';
+import {
+  type AnswerOutcome,
+  placeOf,
+  type StoredGarden,
+  type StoredTask,
+} from './stored-garden.js';
 import type { PageTask } from './written-task.js';
 
 export const MINNEAPOLIS = { latitude: 44.98, longitude: -93.26 };
@@ -88,17 +93,28 @@ export interface PageAsked {
   readonly climate?: ClimateCell;
 }
 
+function cellKeyOf(garden: StoredGarden): string {
+  const { latitude, longitude } = placeOf(garden) ?? MINNEAPOLIS;
+  return climateCellKey(latitude, longitude);
+}
+
+function forecastRead(
+  today: CalendarDay,
+  nights: PageAsked['nights'] = {},
+): ForecastReading | null {
+  return nights === 'the_read_failed' ? null : forecastFrom(today, nights);
+}
+
 export function pageFor(garden: StoredGarden, asked: PageAsked): DayPage {
   const today = calendarDay(asked.today);
   const stored = asked.climate ?? cellAt(MINNEAPOLIS);
-  const nights = asked.nights ?? {};
   return planDayPage({
     garden,
     today,
     crops,
-    cellKey: climateCellKey(garden.latitude ?? 0, garden.longitude ?? 0),
+    cellKey: cellKeyOf(garden),
     climate: { stored, guarded: guardFrostDates(stored).cell },
-    forecast: nights === 'the_read_failed' ? null : forecastFrom(today, nights),
+    forecast: forecastRead(today, asked.nights),
   });
 }
 

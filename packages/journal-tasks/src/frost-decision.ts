@@ -35,21 +35,38 @@ function drop(because: DropReason): FrostDecision {
   return { verdict: 'drop', because };
 }
 
-function dropForThePlace(place: FrostPlace): FrostDecision | null {
+type FrostRule = (job: FrostJobToJudge) => FrostDecision | null;
+
+function byTheAnswer({ answeredDone }: FrostJobToJudge): FrostDecision | null {
+  return answeredDone ? keep('done') : null;
+}
+
+function byThePlace({ place }: FrostJobToJudge): FrostDecision | null {
   if (place === 'frost_free') return drop('the_place_has_no_frost');
   return place === 'another_place' ? drop('the_place_changed') : null;
 }
 
-function byTheNight(night: CalendarDay, today: CalendarDay): FrostDecision | null {
+function byTheNight({ night, today }: FrostJobToJudge): FrostDecision | null {
   if (night < today) return drop('the_night_has_passed');
   return night === today ? keep('it_is_the_night') : null;
 }
+
+function byThePlants({ plants }: FrostJobToJudge): FrostDecision | null {
+  return plants === 'none_out' ? drop('the_plants_are_not_out') : null;
+}
+
+const RULES_BEFORE_THE_FORECAST: readonly FrostRule[] = [
+  byTheAnswer,
+  byThePlace,
+  byTheNight,
+  byThePlants,
+];
 
 /**
  * Reads the newest forecast for a night still ahead. A night with no row, or a row that does not
  * answer frost, is silence and never a thaw. Any chance of frost above none keeps the job.
  */
-function byTheForecast(forecastForTheNight: ForecastDay | undefined): FrostDecision {
+function byTheForecast({ forecastForTheNight }: FrostJobToJudge): FrostDecision {
   if (forecastForTheNight === undefined || !frostWasAnswered(forecastForTheNight)) {
     return keep('the_forecast_is_silent');
   }
@@ -64,11 +81,9 @@ function byTheForecast(forecastForTheNight: ForecastDay | undefined): FrostDecis
  * the night itself nothing about the plants or the forecast withdraws it.
  */
 export function decideFrostJob(job: FrostJobToJudge): FrostDecision {
-  if (job.answeredDone) return keep('done');
-  return (
-    dropForThePlace(job.place) ??
-    byTheNight(job.night, job.today) ??
-    (job.plants === 'none_out' ? drop('the_plants_are_not_out') : null) ??
-    byTheForecast(job.forecastForTheNight)
-  );
+  for (const rule of RULES_BEFORE_THE_FORECAST) {
+    const decision = rule(job);
+    if (decision !== null) return decision;
+  }
+  return byTheForecast(job);
 }

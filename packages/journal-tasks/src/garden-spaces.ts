@@ -1,9 +1,22 @@
 import type { CropRecord } from '@trellis/crop-schema/pure';
-import type { ClimateCell, Exposure, GardenSpace, Planting, SpacePlacement } from '@trellis/domain';
+import type {
+  ClimateCell,
+  Container,
+  Exposure,
+  GardenSpace,
+  Planting,
+  SpacePlacement,
+} from '@trellis/domain';
 
 import { containerOf } from './container-of.js';
 import { plantingOf } from './planting-of.js';
-import type { GardenPlace, StoredGarden, StoredPlanting, StoredSpace } from './stored-garden.js';
+import {
+  type GardenPlace,
+  givenName,
+  type StoredGarden,
+  type StoredPlanting,
+  type StoredSpace,
+} from './stored-garden.js';
 
 export type WithheldReason =
   | 'the_greenhouse_heating_is_not_known'
@@ -70,10 +83,9 @@ function withheld(stored: StoredPlanting, because: WithheldReason): WithheldPlan
 }
 
 function spaceShape(space: StoredSpace, known: KnownPlace, place: GardenPlace) {
-  const name = space.name?.trim() ?? '';
   return {
     id: space.id,
-    name: name === '' ? known.plainName : name,
+    name: givenName(space.name) ?? known.plainName,
     exposure: known.exposure,
     placement: known.placement,
     location: { ...place, source: 'manual' as const },
@@ -88,21 +100,23 @@ interface DescribedSpace {
   readonly withheld: readonly WithheldPlanting[];
 }
 
-function describeSpace(asked: GardenToDescribe, space: StoredSpace): DescribedSpace {
-  const stored = asked.garden.plantings.filter((planting) => planting.space_id === space.id);
-  const known = KNOWN_PLACE_BY_SETTING[space.setting];
-  if (known === null) {
-    const because = 'the_greenhouse_heating_is_not_known';
-    return { space: null, withheld: stored.map((planting) => withheld(planting, because)) };
-  }
+function containersOf(asked: GardenToDescribe, space: StoredSpace): Container[] {
   const all = asked.garden.containers;
-  const containers = all
+  return all
     .filter((container) => container.space_id === space.id)
     .flatMap((container) => containerOf(container, all) ?? []);
+}
+
+function describeKnownSpace(
+  asked: GardenToDescribe,
+  space: StoredSpace,
+  known: KnownPlace,
+): DescribedSpace {
+  const containers = containersOf(asked, space);
   const standing = new Set(containers.map((container) => container.id));
   const plantings: Planting[] = [];
   const heldBack: WithheldPlanting[] = [];
-  for (const planting of stored) {
+  for (const planting of plantingsIn(asked, space)) {
     const described = standing.has(planting.container_id)
       ? describePlanting(asked, planting, known)
       : 'the_container_is_not_known';
@@ -112,6 +126,21 @@ function describeSpace(asked: GardenToDescribe, space: StoredSpace): DescribedSp
   return {
     space: { ...spaceShape(space, known, asked.place), containers, plantings },
     withheld: heldBack,
+  };
+}
+
+function plantingsIn(asked: GardenToDescribe, space: StoredSpace): readonly StoredPlanting[] {
+  return asked.garden.plantings.filter((planting) => planting.space_id === space.id);
+}
+
+function describeSpace(asked: GardenToDescribe, space: StoredSpace): DescribedSpace {
+  const known = KNOWN_PLACE_BY_SETTING[space.setting];
+  if (known !== null) return describeKnownSpace(asked, space, known);
+  return {
+    space: null,
+    withheld: plantingsIn(asked, space).map((planting) =>
+      withheld(planting, 'the_greenhouse_heating_is_not_known'),
+    ),
   };
 }
 

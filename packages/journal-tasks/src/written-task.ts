@@ -66,13 +66,19 @@ export interface TaskToWrite {
   readonly withdrawnReason: string | null;
 }
 
+function plantNamedIn(
+  planting: StoredPlanting | undefined,
+): Pick<PageTask, 'plant_id' | 'catalogue_version'> {
+  if (planting === undefined) return { plant_id: null, catalogue_version: null };
+  return { plant_id: planting.plant_id, catalogue_version: planting.catalogue_version };
+}
+
 export function pageTaskFrom(row: TaskToWrite): PageTask {
   const { key, asking, candidate, task, planting, withdrawnReason } = row;
   return {
     job_key: key,
     asking,
-    plant_id: planting?.plant_id ?? null,
-    catalogue_version: planting?.catalogue_version ?? null,
+    ...plantNamedIn(planting),
     wording: task.headline,
     action_name: actionNameFor(templateIdOf(task)),
     card_body: task.card_body,

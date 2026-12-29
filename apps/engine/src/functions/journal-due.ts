@@ -23,12 +23,24 @@ function wasCheckedSinceTheLastCheckHour(checkedAt: Date, timeZone: string, at: 
   );
 }
 
+type CheckedGarden = JournalGarden & { readonly checked_at: Date };
+
+function hasBeenChecked(garden: JournalGarden, today: CalendarDay): garden is CheckedGarden {
+  return garden.page_date === today && garden.checked_at !== null;
+}
+
+function hasMoved(garden: JournalGarden): boolean {
+  return garden.checked_place !== climateCellKey(garden.latitude, garden.longitude);
+}
+
+function hasChangedSinceItsCheck(garden: CheckedGarden): boolean {
+  return garden.changed_at !== null && garden.changed_at > garden.checked_at;
+}
+
 function isDue(garden: JournalGarden, at: Date): boolean {
-  const { timezone, checked_at: checkedAt, changed_at: changedAt } = garden;
-  if (garden.page_date !== calendarDayIn(timezone, at) || checkedAt === null) return true;
-  if (garden.checked_place !== climateCellKey(garden.latitude, garden.longitude)) return true;
-  if (changedAt !== null && changedAt > checkedAt) return true;
-  return !wasCheckedSinceTheLastCheckHour(checkedAt, timezone, at);
+  if (!hasBeenChecked(garden, calendarDayIn(garden.timezone, at))) return true;
+  if (hasMoved(garden) || hasChangedSinceItsCheck(garden)) return true;
+  return !wasCheckedSinceTheLastCheckHour(garden.checked_at, garden.timezone, at);
 }
 
 /**
