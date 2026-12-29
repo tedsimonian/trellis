@@ -39,7 +39,7 @@ class PhotoPost(
             tried += photo
             val answer = client.settle(photo, files.bytesOf(photo.id))
             store.settlePhoto(photo, answer)
-            if (answer == PhotoAnswer.StopForNow) return
+            if (answer == PhotoAnswer.Stop) return
         }
     }
 

@@ -26,7 +26,7 @@ enum class PhotoAnswer {
     Refused,
     Removed,
     TryLater,
-    StopForNow,
+    Stop,
 }
 
 /**
@@ -196,7 +196,7 @@ fun photosAfter(
         PhotoAnswer.Kept -> photos.map { if (it == sent) it.copy(state = PhotoState.Kept) else it }
         PhotoAnswer.Refused -> photos.map { if (it == sent) it.copy(state = PhotoState.Refused) else it }
         PhotoAnswer.Removed -> photos.filter { it != sent }
-        PhotoAnswer.TryLater, PhotoAnswer.StopForNow -> photos
+        PhotoAnswer.TryLater, PhotoAnswer.Stop -> photos
     }
 
 private val PHOTO_TILTS = listOf(-7.0, 4.0, -3.0, 6.0)

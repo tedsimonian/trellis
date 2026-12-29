@@ -68,7 +68,7 @@ extension JournalSession {
         guard !syncAsked, !offline, let session = await freshSession(),
               let client = live.photos(session: session),
               JournalPhotoKt.photosMayMove(held: heldPhotos, personId: session.userId),
-              let onAccount = await Task.detached({ client.list() }).value
+              let onAccount = await Task.detached(operation: { client.list() }).value
         else { return }
         dropPhotosRemovedElsewhere(onAccount, personId: session.userId)
         let missing = JournalPhotoKt.photosToFetch(onAccount: onAccount, held: photos)
@@ -104,7 +104,7 @@ extension JournalSession {
             let answer = await Task.detached { client.settle(photo: photo, jpeg: jpeg) }.value
             photos = JournalPhotoKt.photosAfter(photos: photos, sent: photo, answer: answer)
             persist()
-            if answer == .stopForNow { return }
+            if answer == .stop { return }
         }
     }
 
@@ -112,7 +112,7 @@ extension JournalSession {
         guard let session = await freshSession(), let client = live.photos(session: session) else { return }
         for photo in missing {
             let photoId = photo.id
-            guard !syncAsked, let reading = await Task.detached({ client.read(photoId: photoId) }).value else { return }
+            guard !syncAsked, let reading = await Task.detached(operation: { client.read(photoId: photoId) }).value else { return }
             if let jpeg = reading.jpeg {
                 keepFetched(photo, jpeg: FoundationBytesKt.foundationData(bytes: jpeg), personId: session.userId)
             }

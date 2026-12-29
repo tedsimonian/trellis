@@ -73,7 +73,7 @@ class PhotoClient(
     private fun remove(photoId: String): PhotoAnswer =
         when (call("DELETE", pathOf(photoId))?.status) {
             PHOTO_OK, PHOTO_NOT_FOUND -> PhotoAnswer.Removed
-            null, PHOTO_SIGNED_OUT -> PhotoAnswer.StopForNow
+            null, PHOTO_SIGNED_OUT -> PhotoAnswer.Stop
             else -> PhotoAnswer.TryLater
         }
 
@@ -123,6 +123,6 @@ private fun keptAnswer(status: Int?): PhotoAnswer =
     when (status) {
         PHOTO_OK -> PhotoAnswer.Kept
         PHOTO_TOO_LARGE, PHOTO_WRONG_TYPE -> PhotoAnswer.Refused
-        null, PHOTO_SIGNED_OUT -> PhotoAnswer.StopForNow
+        null, PHOTO_SIGNED_OUT -> PhotoAnswer.Stop
         else -> PhotoAnswer.TryLater
     }

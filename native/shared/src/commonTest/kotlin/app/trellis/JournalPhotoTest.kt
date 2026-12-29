@@ -56,7 +56,7 @@ class JournalPhotoTest {
             nextPhotoToSettle(savedGarden(photosSentAgain(photosAnswered(afterTheUpload, "water", "2026-07-01"))), "me", listOf(task))
         assertEquals(PhotoState.Removing, next?.state)
         assertEquals(emptyList(), photosAfter(afterTheUpload, removed.single(), PhotoAnswer.Removed))
-        assertEquals(removed, photosAfter(removed, removed.single(), PhotoAnswer.StopForNow))
+        assertEquals(removed, photosAfter(removed, removed.single(), PhotoAnswer.Stop))
     }
 
     @Test

@@ -32,8 +32,8 @@ class PhotoClientTest {
         val answers = listOf(null, 401, 404, 500, 413, 415).map { client(AnsweringHttp(it)).settle(page(), jpeg) }
         assertEquals(
             listOf(
-                PhotoAnswer.StopForNow,
-                PhotoAnswer.StopForNow,
+                PhotoAnswer.Stop,
+                PhotoAnswer.Stop,
                 PhotoAnswer.TryLater,
                 PhotoAnswer.TryLater,
                 PhotoAnswer.Refused,
@@ -52,7 +52,7 @@ class PhotoClientTest {
         assertNull(bodyBytes(http.requests.single()))
         assertEquals(PhotoAnswer.Removed, client(AnsweringHttp(404)).settle(removing, null))
         val waiting = listOf(null, 401, 500).map { client(AnsweringHttp(it)).settle(removing, null) }
-        assertEquals(listOf(PhotoAnswer.StopForNow, PhotoAnswer.StopForNow, PhotoAnswer.TryLater), waiting)
+        assertEquals(listOf(PhotoAnswer.Stop, PhotoAnswer.Stop, PhotoAnswer.TryLater), waiting)
     }
 
     @Test
