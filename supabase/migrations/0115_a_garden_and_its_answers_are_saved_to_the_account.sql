@@ -24,6 +24,19 @@ ALTER TABLE rebuild.plantings
       OR (started_as IS NOT DISTINCT FROM 'other' AND char_length(started_as_note) <= 200)
     );
 
+ALTER TABLE rebuild.journal_notes
+  ADD COLUMN answer_id uuid REFERENCES rebuild.journal_answers (id) ON DELETE CASCADE;
+
+CREATE INDEX rebuild_journal_notes_answer_id ON rebuild.journal_notes (answer_id);
+
+UPDATE rebuild.journal_notes AS note
+SET answer_id = answer.id
+FROM rebuild.journal_answers AS answer
+JOIN rebuild.journal_tasks AS task ON task.id = answer.task_id
+WHERE task.day_id = note.day_id
+  AND answer.person_id = note.person_id
+  AND answer.answered_at = note.written_at;
+
 CREATE OR REPLACE FUNCTION public.rebuild_read_garden(p_person_id uuid)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -456,6 +469,53 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION public.rebuild_record_journal_answer(
+  p_person_id uuid,
+  p_task_id uuid,
+  p_outcome text,
+  p_reason text,
+  p_note text
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = rebuild, public, pg_temp
+AS $$
+DECLARE
+  v_task rebuild.journal_tasks%ROWTYPE;
+  v_answer_id uuid;
+  v_status text;
+BEGIN
+  IF p_outcome IS NULL OR p_outcome NOT IN ('done', 'declined', 'not-today', 'not-yet') THEN
+    RAISE EXCEPTION 'rebuild_record_journal_answer needs a known outcome';
+  END IF;
+  SELECT * INTO v_task
+  FROM rebuild.journal_tasks
+  WHERE id = p_task_id AND person_id = p_person_id;
+  IF v_task.id IS NULL THEN
+    RAISE EXCEPTION 'rebuild_record_journal_answer found no task';
+  END IF;
+  SELECT id INTO v_answer_id
+  FROM rebuild.journal_answers
+  WHERE task_id = p_task_id AND person_id = p_person_id
+  ORDER BY answered_at DESC
+  LIMIT 1;
+  IF v_answer_id IS NOT NULL THEN
+    RETURN jsonb_build_object('id', v_answer_id, 'already_recorded', true);
+  END IF;
+  INSERT INTO rebuild.journal_answers (task_id, person_id, outcome, reason)
+  VALUES (p_task_id, p_person_id, p_outcome, p_reason)
+  RETURNING id INTO v_answer_id;
+  v_status := CASE WHEN p_outcome = 'done' THEN 'completed' ELSE 'cancelled' END;
+  UPDATE rebuild.journal_tasks SET status = v_status WHERE id = p_task_id;
+  IF p_note IS NOT NULL AND p_note <> '' THEN
+    INSERT INTO rebuild.journal_notes (day_id, person_id, answer_id, body)
+    VALUES (v_task.day_id, p_person_id, v_answer_id, p_note);
+  END IF;
+  RETURN jsonb_build_object('id', v_answer_id, 'already_recorded', false);
+END;
+$$;
+
 CREATE FUNCTION rebuild.answered_day_json(p_day rebuild.journal_days)
 RETURNS jsonb
 LANGUAGE sql
@@ -474,25 +534,19 @@ AS $$
         'plant_id', task.plant_id,
         'outcome', latest.outcome,
         'reason', latest.reason,
+        'note', latest.note,
         'answered_at', latest.answered_at
       ) ORDER BY latest.answered_at, task.id)
       FROM rebuild.journal_tasks AS task
       CROSS JOIN LATERAL (
-        SELECT answer.outcome, answer.reason, answer.answered_at
+        SELECT answer.outcome, answer.reason, answer.answered_at, note.body AS note
         FROM rebuild.journal_answers AS answer
+        LEFT JOIN rebuild.journal_notes AS note ON note.answer_id = answer.id
         WHERE answer.task_id = task.id
         ORDER BY answer.answered_at DESC
         LIMIT 1
       ) AS latest
       WHERE task.day_id = p_day.id
-    ), '[]'::jsonb),
-    'notes', COALESCE((
-      SELECT jsonb_agg(jsonb_build_object(
-        'body', note.body,
-        'written_at', note.written_at
-      ) ORDER BY note.written_at, note.id)
-      FROM rebuild.journal_notes AS note
-      WHERE note.day_id = p_day.id
     ), '[]'::jsonb)
   );
 $$;
