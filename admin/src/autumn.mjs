@@ -99,7 +99,7 @@ function liveCustomer(connection, dashboardUrl, payload) {
     customerId: payload.id ?? '',
     email: payload.email ?? '',
     plans: (payload.subscriptions ?? []).map((row) => ({
-      planId: row.planId,
+      planId: row.plan_id,
       status: row.status,
     })),
     creditsRemaining: credits?.remaining ?? null,

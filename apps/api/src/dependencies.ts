@@ -1,5 +1,6 @@
 import type { PlantRecord } from '@trellis/catalogue/pure';
 
+import type { ProductAnalytics } from './analytics.js';
 import type { ClimateLookup } from './climate.js';
 import type { Clock } from './clock.js';
 import type { ApiEnv } from './env.js';
@@ -13,4 +14,5 @@ export interface ApiDependencies {
   readonly clock: Clock;
   readonly flags: FlagService;
   readonly climateFor: ClimateLookup;
+  readonly analytics: ProductAnalytics;
 }

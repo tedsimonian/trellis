@@ -4,6 +4,7 @@ import { test } from 'node:test';
 
 import { plantRecordSchema, type PlantRecord } from '@trellis/catalogue/pure';
 
+import { createProductAnalytics } from './analytics.js';
 import { CATALOGUE_VERSION } from './catalogue-view.js';
 import type { ApiDependencies } from './dependencies.js';
 import { handleApi } from './handler.js';
@@ -168,6 +169,7 @@ function testDeps(): ApiDependencies {
     climateFor: async () => {
       throw new Error('The public catalogue must not read climate.');
     },
+    analytics: createProductAnalytics(null),
   };
 }
 

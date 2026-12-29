@@ -119,7 +119,12 @@ class LiveServicesTest {
         val reading =
             LiveServices(env, http).api()!!.readClimate(45.52, -122.68, "America/Los_Angeles")
         assertEquals("GET", http.requests.single().method)
-        assertTrue(http.requests.single().url.contains("/climate?"))
+        assertTrue(
+            http.requests
+                .single()
+                .url
+                .contains("/climate?"),
+        )
         assertNull(http.requests.single().headers["Authorization"])
         assertEquals(220, reading!!.growingSeasonDays)
         assertEquals(-8.0, reading.meanAnnualExtremeMinC)

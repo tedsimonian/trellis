@@ -31,6 +31,7 @@ import app.trellis.destinationAllowed
 import app.trellis.gpsPlaceFromMatch
 import app.trellis.isLocalSession
 import app.trellis.matchingPlaceForCity
+import app.trellis.mustSendAgain
 import app.trellis.openingDestination
 import app.trellis.sessionAccessToken
 import app.trellis.sessionStateFrom
@@ -77,6 +78,25 @@ class GardenStore(
         sessionState = SessionState.SignedIn(session)
         destination = openingDestination(sessionState, book.setup, book.gardenSaved)
         return outcome
+    }
+
+    /**
+     * Stores the outcome of a refresh without moving the gardener to another page. Does nothing when
+     * the gardener signed out or signed in again while the refresh was on its way.
+     *
+     * @param refreshed the session to hold, or null when Supabase refused it
+     */
+    fun settleRefresh(
+        held: GardenerSession,
+        refreshed: GardenerSession?,
+    ) {
+        if ((sessionState as? SessionState.SignedIn)?.session != held) return
+        if (refreshed == null) {
+            signOut()
+            return
+        }
+        sessions.write(refreshed)
+        sessionState = SessionState.SignedIn(refreshed)
     }
 
     fun searchPlaces(typed: String): List<GardenPlace> = places.search(typed).orEmpty()
@@ -398,16 +418,18 @@ class GardenStore(
         nowIso: String,
     ) {
         val account = liveAccount() ?: return
-        account.recordAnswer(answerRecordJson(mark)) ?: return
-        account.setTaskStatus(
-            TaskStatusChange(
-                taskId = mark.taskKey,
-                status = status,
-                reason = reason,
-                detail = note ?: "",
-                effectiveAt = nowIso,
-            ),
-        )
+        if (mustSendAgain(account.recordAnswer(answerRecordJson(mark)))) return
+        val moved =
+            account.setTaskStatus(
+                TaskStatusChange(
+                    taskId = mark.taskKey,
+                    status = status,
+                    reason = reason,
+                    detail = note ?: "",
+                    effectiveAt = nowIso,
+                ),
+            )
+        if (mustSendAgain(moved)) return
         queue.markSynced(mark.taskKey, mark.occurredAt)
         update { it.copy(offlineMarks = queue.snapshot()) }
     }
