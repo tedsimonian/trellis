@@ -143,9 +143,9 @@ struct TodayPageView: View {
     /// Answers why today's page holds no task, or nil while the account is still being asked.
     private func emptyLine(_ kind: TodayPageKind) -> String? {
         switch kind {
-        case .writtenTasksDone: JournalCopy.writtenTasksDone
-        case .notWrittenYet: JournalCopy.noTasksToday
-        case .couldNotLoad: JournalCopy.couldNotLoad
+        case .writtentasksdone: JournalCopy.writtenTasksDone
+        case .notwrittenyet: JournalCopy.noTasksToday
+        case .couldnotload: JournalCopy.couldNotLoad
         default: nil
         }
     }

@@ -16,8 +16,8 @@ private let nextDay = "2026-12-29"
 @Test func aGardenerWithNoPageYetIsToldNothingIsWritten() {
     let unwritten = HeldPage(askedFor: nextDay, writtenFor: nil, tasks: [])
     let answered = HeldPage(askedFor: nextDay, writtenFor: nextDay, tasks: [])
-    #expect(page(on: nextDay, held: unwritten).kind == .notWrittenYet)
-    #expect(page(on: nextDay, held: answered).kind == .writtenTasksDone)
+    #expect(page(on: nextDay, held: unwritten).kind == .notwrittenyet)
+    #expect(page(on: nextDay, held: answered).kind == .writtentasksdone)
 }
 
 @Test func notesAndHowToComeFromTheTask() {
@@ -42,7 +42,7 @@ private let nextDay = "2026-12-29"
     #expect(session.offlineQueue.pending().map(\.answer) == [OfflineQueueKt.ANSWER_NOT_TODAY])
 
     session.markDone()
-    #expect(session.todayPage.kind == .writtenTasksDone)
+    #expect(session.todayPage.kind == .writtentasksdone)
     session.clearGarden()
     session.offlineQueue.restore(stored: [])
     session.persist()
