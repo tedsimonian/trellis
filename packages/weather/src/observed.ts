@@ -165,17 +165,20 @@ function observedDayAt(daily: DailyBlock, index: number, date: CalendarDay): For
   };
 }
 
+function withItsNight(day: ForecastDay, night: NightAhead | undefined): ForecastDay {
+  return night === undefined ? day : { ...day, night_ahead: night };
+}
+
 function toObservedDays(
   { daily, time, nights }: ObservedSeries,
   replayStart: Date | null,
 ): ForecastDay[] {
+  const toldAs = (date: CalendarDay, index: number): CalendarDay =>
+    replayStart === null ? date : formatIsoDate(addDays(replayStart, index));
   return time.flatMap((date, index) => {
     if (typeof date !== 'string' || !isCalendarDay(date)) return [];
-    const told = replayStart === null ? date : formatIsoDate(addDays(replayStart, index));
-    const day = observedDayAt(daily, index, told);
-    if (day === null) return [];
-    const night = nights.get(date);
-    return [night === undefined ? day : { ...day, night_ahead: night }];
+    const day = observedDayAt(daily, index, toldAs(date, index));
+    return day === null ? [] : [withItsNight(day, nights.get(date))];
   });
 }
 

@@ -10,7 +10,7 @@ import {
 } from '@trellis/domain';
 import { z } from 'zod';
 
-import type { FrostProbabilityProvider } from './frost.js';
+import type { FrostProbability, FrostProbabilityProvider } from './frost.js';
 
 const EVENING_OPENS_AT_HOUR = 18;
 
@@ -93,13 +93,19 @@ function runsFromEveningToMorning(hours: readonly NightHour[]): boolean {
   return last.at - first.at === (hours.length - 1) * MILLISECONDS_PER_HOUR;
 }
 
+function readingsOf(
+  hours: readonly NightHour[],
+  series: readonly (number | null)[],
+): readonly number[] {
+  return hours.flatMap(({ index }) => series[index] ?? []);
+}
+
 /**
  * Reads one model's low for a night. A gap could hide the coldest hour, so a night with one gives
  * a low only when the hours it does hold already freeze.
  */
 function lowOf(hours: readonly NightHour[], series: readonly (number | null)[]): number | null {
-  const readings = hours.flatMap(({ index }) => series[index] ?? []);
-  if (readings.length === 0) return null;
+  const readings = readingsOf(hours, series);
   const low = Math.min(...readings);
   if (low <= FROST_THRESHOLD_C) return low;
   return readings.length === hours.length && runsFromEveningToMorning(hours) ? low : null;
@@ -113,15 +119,23 @@ export interface NightsAsked {
   readonly provider: FrostProbabilityProvider;
 }
 
+/** Reports whether models are missing, so the few that answered can warn of frost but not rule it out. */
 function hasTooFewToSayClear(memberLows: readonly number[], { models }: NightsAsked): boolean {
   return models.length > 1 && memberLows.length < MODELS_NEEDED_TO_CALL_A_NIGHT_CLEAR;
+}
+
+function isUnsettled(
+  frost: FrostProbability,
+  memberLows: readonly number[],
+  asked: NightsAsked,
+): boolean {
+  return frost.band === 'none' && hasTooFewToSayClear(memberLows, asked);
 }
 
 function nightFrom(memberLows: readonly number[], asked: NightsAsked): NightAhead | null {
   const low = asked.toLow(memberLows);
   const frost = asked.provider.compute(memberLows);
-  if (low === null || frost === null) return null;
-  if (frost.band === 'none' && hasTooFewToSayClear(memberLows, asked)) return null;
+  if (low === null || frost === null || isUnsettled(frost, memberLows, asked)) return null;
   return {
     temperature_min_c: low,
     frost_probability: frost.probability,

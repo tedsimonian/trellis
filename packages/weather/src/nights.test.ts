@@ -166,20 +166,20 @@ void test('a frost at the edge of a night stays in that night on each side of a 
   }
 });
 
-void test('the clocks going back or forward leaves no night short and moves no frost', () => {
-  const back = nightsFrom(
-    hoursBetween('2025-11-01T12:00:00Z', '2025-11-03T18:00:00Z', (at) =>
-      at.startsWith('2025-11-02T15') ? -1 : MILD_C,
-    ),
+function bandsWithAFrostIn(hourPrefix: string, from: string, to: string) {
+  const nights = nightsFrom(
+    hoursBetween(from, to, (at) => (at.startsWith(hourPrefix) ? -1 : MILD_C)),
   );
-  assert.equal(back.get(calendarDay('2025-11-01'))?.frost_band, 'high');
-  assert.equal(back.get(calendarDay('2025-11-02'))?.frost_band, 'none');
+  return [...nights].map(([evening, night]) => `${evening} ${night.frost_band}`);
+}
 
-  const forward = nightsFrom(
-    hoursBetween('2026-03-07T12:00:00Z', '2026-03-09T18:00:00Z', (at) =>
-      at.startsWith('2026-03-08T14') ? -1 : MILD_C,
-    ),
+void test('the clocks going back or forward leaves no night short and moves no frost', () => {
+  assert.deepEqual(
+    bandsWithAFrostIn('2025-11-02T15', '2025-11-01T12:00:00Z', '2025-11-03T18:00:00Z'),
+    ['2025-11-01 high', '2025-11-02 none'],
   );
-  assert.equal(forward.get(calendarDay('2026-03-07'))?.frost_band, 'high');
-  assert.equal(forward.get(calendarDay('2026-03-08'))?.frost_band, 'none');
+  assert.deepEqual(
+    bandsWithAFrostIn('2026-03-08T14', '2026-03-07T12:00:00Z', '2026-03-09T18:00:00Z'),
+    ['2026-03-07 high', '2026-03-08 none'],
+  );
 });
