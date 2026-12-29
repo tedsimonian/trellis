@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import app.trellis.DayForecast
 import app.trellis.Destination
 import app.trellis.EXPOSURE_GREENHOUSE
@@ -161,6 +162,11 @@ fun TrellisApp(
             store.askProductGarden()
         }
         onOauthHandled()
+    }
+
+    val backInFront = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(backInFront, oauthCallback) {
+        if (backInFront && oauthCallback == null) googlePkce.leavePage()
     }
 
     LaunchedEffect(typedPlace) {
@@ -702,14 +708,7 @@ private fun coverActions(bind: CoverScreenBind): CoverActions =
         onEmail = bind.setEmail,
         onPassword = bind.setPassword,
         onCode = bind.setCode,
-        onGoogle = {
-            val address = bind.googlePkce.start()
-            if (address == null) {
-                bind.setFailed(true)
-            } else {
-                bind.openBrowser(address)
-            }
-        },
+        onGoogle = { openGoogle(bind) },
         onSignIn = {
             launchEmail(bind, EmailAccountAction.SignIn)
         },
@@ -723,10 +722,25 @@ private fun coverActions(bind: CoverScreenBind): CoverActions =
         },
     )
 
+/**
+ * Opens Google's page in the browser. A tap while that page is opening does nothing, because a
+ * second sign-in would replace the first one's verifier and make it fail.
+ */
+private fun openGoogle(bind: CoverScreenBind) {
+    if (bind.googlePkce.pageOpen) return
+    val address = bind.googlePkce.start()
+    if (address == null) {
+        bind.setFailed(true)
+    } else {
+        bind.openBrowser(address)
+    }
+}
+
 private fun launchEmail(
     bind: CoverScreenBind,
     action: EmailAccountAction,
 ) {
+    if (bind.googlePkce.pageOpen) return
     bind.scope.launch {
         val (outcome, session) =
             withContext(Dispatchers.IO) {

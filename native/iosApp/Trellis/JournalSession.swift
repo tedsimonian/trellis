@@ -46,6 +46,7 @@ final class JournalSession: ObservableObject {
     let monitor = NWPathMonitor()
     let offlineQueue = OfflineQueue()
     var releasedTasks: [JournalTask] = []
+    var signInOpen = false
 
     let gardenKey = "journal.garden"
     let settingsKey = "journal.settings"
