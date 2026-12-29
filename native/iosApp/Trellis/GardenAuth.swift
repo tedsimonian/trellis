@@ -79,26 +79,44 @@ private enum GoogleBrowser {
     @MainActor
     static func open(_ url: URL) async throws -> URL {
         try await withCheckedThrowingContinuation { continuation in
+            let answer = SignInAnswer(continuation)
             let session = ASWebAuthenticationSession(
                 url: url,
                 callbackURLScheme: gardenCallbackScheme
             ) { callback, error in
                 if let callback {
-                    continuation.resume(returning: callback)
+                    answer.give(.success(callback))
                 } else {
-                    continuation.resume(throwing: error ?? SignInFailure.failed)
+                    answer.give(.failure(error ?? SignInFailure.failed))
                 }
             }
             session.presentationContextProvider = PresentationAnchor.shared
             session.prefersEphemeralWebBrowserSession = false
             GoogleBrowser.held = session
             if !session.start() {
-                continuation.resume(throwing: SignInFailure.failed)
+                answer.give(.failure(SignInFailure.failed))
             }
         }
     }
 
     static var held: ASWebAuthenticationSession?
+}
+
+private final class SignInAnswer {
+    private var continuation: CheckedContinuation<URL, Error>?
+
+    init(_ continuation: CheckedContinuation<URL, Error>) {
+        self.continuation = continuation
+    }
+
+    /**
+     Gives the first answer and ignores any later one. A sign-in that cannot start is reported both by
+     `start()` and by the completion handler, and resuming a continuation twice crashes the app.
+     */
+    func give(_ result: Result<URL, Error>) {
+        continuation?.resume(with: result)
+        continuation = nil
+    }
 }
 
 private final class PresentationAnchor: NSObject, ASWebAuthenticationPresentationContextProviding {
