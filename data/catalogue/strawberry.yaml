@@ -5,10 +5,43 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - dormant transplant
+    - potted transplant
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing strawberries in the home garden
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-strawberries-in-the-home-garden'
+      locator: A quick guide
+      written_for_region: Minnesota
+place_needs:
+  sun: full sun
+  frost: potted plants should be planted after the risk of frost is past
+  heat: null
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing strawberries in the home garden
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-strawberries-in-the-home-garden'
+      locator: A quick guide
+      written_for_region: Minnesota
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - plant
+    - pinch
+    - water
+    - harvest
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing strawberries in the home garden
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-strawberries-in-the-home-garden'
+      locator: A quick guide
+      written_for_region: Minnesota
 risks: null

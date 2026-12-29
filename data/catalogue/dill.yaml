@@ -38,7 +38,15 @@ place_needs:
       url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-herbs'
       locator: 'Light, water and mulch'
       written_for_region: Minnesota
-spacing: null
+spacing:
+  between_plants_cm: 25.4
+  between_rows_cm: 60.96
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing herbs in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-herbs'
+      locator: Thin dill to 10 to 12 inches; rows 2 feet apart
+      written_for_region: Minnesota
 container: null
 companions: null
 jobs:

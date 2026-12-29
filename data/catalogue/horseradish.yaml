@@ -5,10 +5,41 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - root cutting
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing horseradish in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-horseradish'
+      locator: A quick guide
+      written_for_region: Minnesota
+place_needs:
+  sun: sunny location
+  frost: null
+  heat: null
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing horseradish in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-horseradish'
+      locator: A quick guide
+      written_for_region: Minnesota
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - plant
+    - mulch
+    - harvest
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing horseradish in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-horseradish'
+      locator: A quick guide
+      written_for_region: Minnesota
 risks: null

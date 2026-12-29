@@ -5,10 +5,43 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - seed
+    - young plant
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Marigolds
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/marigolds'
+      locator: Planting and care
+      written_for_region: Minnesota
+place_needs:
+  sun: null
+  frost: larger transplants can be planted when the danger of frost is gone
+  heat: null
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Marigolds
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/marigolds'
+      locator: Planting and care
+      written_for_region: Minnesota
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - sow
+    - transplant
+    - water
+    - deadhead
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Marigolds
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/marigolds'
+      locator: Planting and care
+      written_for_region: Minnesota
 risks: null

@@ -5,10 +5,41 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - seed
+  sources:
+    - publisher: North Carolina State Extension
+      title: Lathyrus odoratus
+      url: 'https://plants.ces.ncsu.edu/plants/lathyrus-odoratus/'
+      locator: Culture
+      written_for_region: North Carolina
+place_needs:
+  sun: full sun
+  frost: will tolerate some shade and frost
+  heat: can be a challenge to grow in hot and humid summers
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: North Carolina State Extension
+      title: Lathyrus odoratus
+      url: 'https://plants.ces.ncsu.edu/plants/lathyrus-odoratus/'
+      locator: Culture
+      written_for_region: North Carolina
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - plant
+    - support
+    - deadhead
+  sources:
+    - publisher: North Carolina State Extension
+      title: Lathyrus odoratus
+      url: 'https://plants.ces.ncsu.edu/plants/lathyrus-odoratus/'
+      locator: Culture
+      written_for_region: North Carolina
 risks: null

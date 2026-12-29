@@ -5,10 +5,51 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - tuber
+  sources:
+    - publisher: Royal Horticultural Society
+      title: How to grow Jerusalem artichokes
+      url: 'https://www.rhs.org.uk/vegetables/jerusalem-artichokes/grow-your-own'
+      locator: Getting Started
+      written_for_region: United Kingdom
+place_needs:
+  sun: full sun; will also crop in partial shade
+  frost: null
+  heat: null
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: Royal Horticultural Society
+      title: How to grow Jerusalem artichokes
+      url: 'https://www.rhs.org.uk/vegetables/jerusalem-artichokes/grow-your-own'
+      locator: Getting Started
+      written_for_region: United Kingdom
+spacing:
+  between_plants_cm: 30
+  between_rows_cm: null
+  sources:
+    - publisher: Royal Horticultural Society
+      title: How to grow Jerusalem artichokes
+      url: 'https://www.rhs.org.uk/vegetables/jerusalem-artichokes/grow-your-own'
+      locator: Plant tubers 30cm apart
+      written_for_region: United Kingdom
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - plant
+    - water
+    - hill
+    - support
+    - harvest
+  sources:
+    - publisher: Royal Horticultural Society
+      title: How to grow Jerusalem artichokes
+      url: 'https://www.rhs.org.uk/vegetables/jerusalem-artichokes/grow-your-own'
+      locator: Getting Started
+      written_for_region: United Kingdom
 risks: null

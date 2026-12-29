@@ -33,7 +33,15 @@ place_needs:
       url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-beans'
       locator: Disorders
       written_for_region: Minnesota
-spacing: null
+spacing:
+  between_plants_cm: 10.16
+  between_rows_cm: 60.96
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing beans in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-beans'
+      locator: Sow bush bean seed 4 inches apart and rows 2 to 3 feet apart
+      written_for_region: Minnesota
 container: null
 companions: null
 jobs:

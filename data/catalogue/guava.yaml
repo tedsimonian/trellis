@@ -5,10 +5,52 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - seed
+    - cutting
+    - grafted tree
+    - air layer
+  sources:
+    - publisher: UF/IFAS Extension
+      title: Guava Growing in the Florida Home Landscape
+      url: 'https://ask.ifas.ufl.edu/publication/MG045'
+      locator: Propagation and planting
+      written_for_region: Florida
+place_needs:
+  sun: full sun
+  frost: null
+  heat: null
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: UF/IFAS Extension
+      title: Guava Growing in the Florida Home Landscape
+      url: 'https://ask.ifas.ufl.edu/publication/MG045'
+      locator: Propagation and planting
+      written_for_region: Florida
+spacing:
+  between_plants_cm: 457.2
+  between_rows_cm: null
+  sources:
+    - publisher: UF/IFAS Extension
+      title: Guava Growing in the Florida Home Landscape
+      url: 'https://ask.ifas.ufl.edu/publication/MG045'
+      locator: Planted 15 to 25 ft away from other trees
+      written_for_region: Florida
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - plant
+    - water
+    - prune
+  sources:
+    - publisher: UF/IFAS Extension
+      title: Guava Growing in the Florida Home Landscape
+      url: 'https://ask.ifas.ufl.edu/publication/MG045'
+      locator: Propagation and planting
+      written_for_region: Florida
 risks: null

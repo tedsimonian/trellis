@@ -5,10 +5,53 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - stem cutting
+  sources:
+    - publisher: North Carolina State Extension
+      title: Manihot esculenta
+      url: 'https://plants.ces.ncsu.edu/plants/manihot-esculenta/'
+      locator: Culture
+      written_for_region: North Carolina
+    - publisher: UF/IFAS Extension
+      title: Tropical Root Crops
+      url: 'https://ask.ifas.ufl.edu/publication/CV300'
+      locator: Cassava spacing and harvest
+      written_for_region: Florida
+place_needs:
+  sun: full sun or partial shade
+  frost: a frost will cause the plant to die back to the ground
+  heat: null
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: true
+  grows_indoors: true
+  sources:
+    - publisher: North Carolina State Extension
+      title: Manihot esculenta
+      url: 'https://plants.ces.ncsu.edu/plants/manihot-esculenta/'
+      locator: Culture
+      written_for_region: North Carolina
+spacing:
+  between_plants_cm: 60.96
+  between_rows_cm: 121.92
+  sources:
+    - publisher: UF/IFAS Extension
+      title: Tropical Root Crops
+      url: 'https://ask.ifas.ufl.edu/publication/CV300'
+      locator: 'Cassava: 2 ft between plants and 48 in between rows'
+      written_for_region: Florida
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - plant
+    - harvest
+  sources:
+    - publisher: UF/IFAS Extension
+      title: Tropical Root Crops
+      url: 'https://ask.ifas.ufl.edu/publication/CV300'
+      locator: Cassava spacing and harvest
+      written_for_region: Florida
 risks: null
