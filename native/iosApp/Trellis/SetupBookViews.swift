@@ -1,4 +1,5 @@
 import AVFoundation
+import Shared
 import Speech
 import SwiftUI
 
