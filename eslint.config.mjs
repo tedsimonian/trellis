@@ -800,7 +800,7 @@ const CONFIG_BLOCKS = tseslint.config(
     },
   },
   {
-    files: ['apps/engine/build.ts'],
+    files: ['apps/api/build.ts', 'apps/engine/build.ts'],
     rules: {
       'no-console': 'off',
     },

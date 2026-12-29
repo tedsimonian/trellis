@@ -9,6 +9,7 @@
   ],
   "ignorePatterns": ["admin/**", "landing/**"],
   "ignoreUnresolvedImports": [
+    "../dist/handler.js",
     "../dist/inngest.js",
     "../dist/identity.js",
     "../../dist/sensors-connect.js"
