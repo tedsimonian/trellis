@@ -9,18 +9,18 @@ import {
   parseIsoDate,
   type TaskCandidate,
 } from '@trellis/domain';
-import { isTemplateId, orderForDay, settledSpace } from '@trellis/task-engine';
+import { isTemplateId, orderForDay, type RecordedNight, settledSpace } from '@trellis/task-engine';
 
-import { spaceAfterAnswers } from './answered-garden.js';
+import { spaceAfterThePast } from './answered-garden.js';
 import { isFrostFree } from './frost-free.js';
 import {
   frostJobAsToldToday,
   frostMovedTo,
   type FrostView,
+  isCoveredBy,
   judgeFrostJob,
-  mayAskAboutFrost,
 } from './frost-jobs.js';
-import { cropAsNamedIn, describeGarden, type WithheldPlanting } from './garden-spaces.js';
+import { cropAsNamedIn, describeGarden, withheld, type WithheldPlanting } from './garden-spaces.js';
 import {
   askingToday,
   isFrostJob,
@@ -29,6 +29,7 @@ import {
   jobsShown,
   type ShownJob,
   waitsUntilTomorrow,
+  wasDone,
 } from './job-history.js';
 import { canBeAnsweredOnThePage, runSpaceDay, thinsAYoungPlant } from './new-jobs.js';
 import { type GardenPlace, placeOf, type StoredGarden } from './stored-garden.js';
@@ -46,6 +47,7 @@ export interface PageRequest {
   readonly cellKey: string;
   readonly climate: PlaceClimate | null;
   readonly forecast: ForecastReading | null;
+  readonly coldNights: readonly RecordedNight[];
 }
 
 export interface DayPage {
@@ -74,10 +76,28 @@ interface NewJobs {
 
 const EMPTY_PAGE: DayPage = { tasks: [], withheld: [] };
 
+const ALREADY_ANSWERED: WithdrawnReason = 'it_was_already_answered';
+
 const NOTHING_NEW: NewJobs = { candidates: [], takenBack: new Set() };
 
 function isInTheCatalogue(job: ShownJob): boolean {
   return isTemplateId(job.candidate.template_id);
+}
+
+/** Names the plants a hard frost stopped the jobs for, so the page can say so rather than go quiet. */
+function endedByTheCold(
+  garden: StoredGarden,
+  spaces: readonly GardenSpace[],
+): readonly WithheldPlanting[] {
+  const ended = new Set(
+    spaces
+      .flatMap((space) => space.plantings)
+      .filter((planting) => planting.ended_on_seen === true)
+      .map((planting) => planting.id),
+  );
+  return garden.plantings
+    .filter((stored) => ended.has(stored.id))
+    .map((stored) => withheld(stored, 'a_hard_frost_came'));
 }
 
 function standingToday(
@@ -85,12 +105,15 @@ function standingToday(
   place: GardenPlace,
   jobs: readonly ShownJob[],
 ): StandingGarden {
-  const { climate, crops, garden, today, forecast } = request;
+  const { climate, coldNights, crops, garden, today, forecast } = request;
   if (climate === null) return { spaces: [], withheld: [] };
   const facts = { crops, climate: climate.guarded };
-  const { spaces, withheld } = describeGarden({ garden, place, ...facts });
-  const answered = spaces.map((space) => spaceAfterAnswers(space, facts, jobs));
-  if (forecast === null) return { spaces: answered, withheld };
+  const described = describeGarden({ garden, place, ...facts });
+  const answered = described.spaces.map((space) =>
+    spaceAfterThePast(space, facts, { jobs, coldNights }),
+  );
+  const heldBack = [...described.withheld, ...endedByTheCold(garden, answered)];
+  if (forecast === null) return { spaces: answered, withheld: heldBack };
   const season = {
     climate: climate.guarded,
     weather: forecast.days,
@@ -99,7 +122,7 @@ function standingToday(
   };
   return {
     spaces: answered.map((space) => settledSpace(space, crops, season, today)),
-    withheld,
+    withheld: heldBack,
   };
 }
 
@@ -141,11 +164,13 @@ function frostViewOf(draft: PageDraft): FrostView {
  */
 function frostJobsDropped(draft: PageDraft): ReadonlyMap<string, WithdrawnReason> {
   const view = frostViewOf(draft);
+  const done = draft.jobs.filter(wasDone);
   const waiting = draft.jobs.filter(
     (job) => isFrostJob(job.candidate) && isWaiting(job, draft.today),
   );
   return new Map(
     waiting.flatMap((job): [string, WithdrawnReason][] => {
+      if (isCoveredBy(job.candidate, done)) return [[job.key, ALREADY_ANSWERED]];
       const { verdict, because } = judgeFrostJob(job, view);
       return verdict === 'drop' ? [[job.key, because]] : [];
     }),
@@ -158,6 +183,10 @@ function withdrawnToday(
 ): ReadonlySet<string> {
   const earlier = draft.jobs.filter((job) => job.withdrawnOn === draft.today);
   return new Set([...earlier.map((job) => job.key), ...dropped.keys()]);
+}
+
+function isStandingOrDone(job: ShownJob, dropped: ReadonlyMap<string, WithdrawnReason>): boolean {
+  return wasDone(job) || (job.withdrawnOn === null && !dropped.has(job.key));
 }
 
 function newJobsFor(draft: PageDraft, dropped: ReadonlyMap<string, WithdrawnReason>): NewJobs {
@@ -173,13 +202,17 @@ function newJobsFor(draft: PageDraft, dropped: ReadonlyMap<string, WithdrawnReas
     leftAlone,
     withdrawnToday: withdrawnToday(draft, dropped),
   };
+  const told = jobs.filter((job) => isStandingOrDone(job, dropped));
+  const frostFree = frostPlaceOf(climate) === 'frost_free';
+  const mayAsk = (candidate: TaskCandidate) =>
+    !isFrostJob(candidate) || !(frostFree || isCoveredBy(candidate, told));
   const outcomes = draft.standing.spaces.map((space) => runSpaceDay(space, asked));
   return {
     candidates: outcomes
       .flatMap((outcome) => outcome.released)
       .filter(canBeAnsweredOnThePage)
       .filter((candidate) => !thinsAYoungPlant(candidate, draft.garden))
-      .filter((candidate) => mayAskAboutFrost(candidate, jobs, frostPlaceOf(climate))),
+      .filter(mayAsk),
     takenBack: new Set(
       outcomes.flatMap(({ superseded, withdrawn }) =>
         [...superseded, ...withdrawn].map((task) => task.id),
@@ -255,7 +288,7 @@ function settledElsewhere(draft: PageDraft): readonly PlannedJob[] {
       key: job.key,
       asking: askingToday(job, draft.today),
       candidate: job.candidate,
-      leaves: 'it_was_already_answered',
+      leaves: ALREADY_ANSWERED,
     }));
 }
 

@@ -2,6 +2,7 @@ import { cropRecordSchema, type CropRecord } from '@trellis/crop-schema/pure';
 import { send } from '@trellis/db/postgrest';
 import { calendarDaySchema, type CalendarDay } from '@trellis/domain';
 import {
+  type ColdNight,
   type PageTask,
   type StoredGarden,
   storedGardenSchema,
@@ -86,6 +87,29 @@ export async function readJournalGarden(
       args: { p_person_id: personId, p_unanswered_since: unansweredSince },
     },
     storedGardenSchema.nullable(),
+  );
+}
+
+const coldNightSchema = z.object({ evening: calendarDaySchema, low_c: z.number() });
+
+export interface ColdNightsOfAPlace {
+  readonly cellKey: string;
+  readonly nights: readonly ColdNight[];
+  readonly since: CalendarDay;
+}
+
+/** Stores a place's frosty nights once each, and gives back every one since the day asked for. */
+export async function keepColdNights(
+  client: EngineClient,
+  { cellKey, nights, since }: ColdNightsOfAPlace,
+): Promise<readonly ColdNight[]> {
+  return callRebuild(
+    client,
+    {
+      name: 'rebuild_keep_cold_nights',
+      args: { p_cell_key: cellKey, p_nights: nights, p_since: since },
+    },
+    z.array(coldNightSchema),
   );
 }
 

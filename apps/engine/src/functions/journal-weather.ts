@@ -1,13 +1,18 @@
 import { climateCellKey } from '@trellis/climate/pure';
 import type { TrellisEnv } from '@trellis/config';
-import { type CalendarDay, type ForecastReading, readForecast } from '@trellis/domain';
+import {
+  type CalendarDay,
+  type ForecastDay,
+  type ForecastReading,
+  readForecast,
+} from '@trellis/domain';
 import { type GardenPlace, type WeatherWord, weatherWordFor } from '@trellis/journal-tasks';
 import {
   readOpenMeteo,
   TEMPERATURE_MAX_VARIABLE,
   TEMPERATURE_MIN_VARIABLE,
 } from '@trellis/open-meteo';
-import { fetchForecast, multiModelProvider } from '@trellis/weather/pure';
+import { fetchForecastWithPastDays, multiModelProvider } from '@trellis/weather/pure';
 import { z } from 'zod';
 
 const FORECAST_PATH = '/v1/forecast';
@@ -27,12 +32,17 @@ export interface TodaysWeather {
   readonly temperatureC: number | null;
 }
 
+export interface PlaceForecast {
+  readonly ahead: ForecastReading;
+  readonly pastDays: readonly ForecastDay[];
+}
+
 export async function forecastFor(
   place: GardenPlace,
   settings: TrellisEnv,
   at: Date,
-): Promise<ForecastReading> {
-  const forecast = await fetchForecast(
+): Promise<PlaceForecast> {
+  const { forecast, pastDays } = await fetchForecastWithPastDays(
     {
       host: settings.TRELLIS_FORECAST_HOST,
       latitude: place.latitude,
@@ -45,7 +55,7 @@ export async function forecastFor(
     },
     at,
   );
-  return readForecast(forecast);
+  return { ahead: readForecast(forecast), pastDays };
 }
 
 function todaysWeatherUrl(place: GardenPlace, settings: TrellisEnv, today: CalendarDay): URL {

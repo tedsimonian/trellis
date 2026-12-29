@@ -22,7 +22,8 @@ export type WithheldReason =
   | 'the_greenhouse_heating_is_not_known'
   | 'the_container_is_not_known'
   | 'the_plant_has_no_crop_record'
-  | 'how_the_plant_started_is_not_known';
+  | 'how_the_plant_started_is_not_known'
+  | 'a_hard_frost_came';
 
 export interface WithheldPlanting {
   readonly planting_id: string;
@@ -78,7 +79,7 @@ function describePlanting(
   return planting ?? 'how_the_plant_started_is_not_known';
 }
 
-function withheld(stored: StoredPlanting, because: WithheldReason): WithheldPlanting {
+export function withheld(stored: StoredPlanting, because: WithheldReason): WithheldPlanting {
   return { planting_id: stored.id, plant_id: stored.plant_id, because };
 }
 

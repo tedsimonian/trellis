@@ -1,13 +1,9 @@
 import { climateCellKey } from '@trellis/climate/pure';
 import type { TrellisEnv } from '@trellis/config';
+import { addDays, calendarDay, formatIsoDate, parseIsoDate } from '@trellis/domain';
 import {
-  addDays,
-  calendarDay,
-  type ForecastReading,
-  formatIsoDate,
-  parseIsoDate,
-} from '@trellis/domain';
-import {
+  type ColdNight,
+  coldNightsOver,
   type DayPage,
   type GardenPlace,
   type PlaceClimate,
@@ -21,12 +17,18 @@ import type { EngineClient } from '../supabase.js';
 import type { DuePage } from './journal-due.js';
 import { placeClimateFor } from './journal-climate.js';
 import {
+  keepColdNights,
   type ReadCrops,
   readJournalCrops,
   readJournalGarden,
   writeJournalPage,
 } from './journal-store.js';
-import { forecastFor, type TodaysWeather, todaysWeatherFor } from './journal-weather.js';
+import {
+  forecastFor,
+  type PlaceForecast,
+  type TodaysWeather,
+  todaysWeatherFor,
+} from './journal-weather.js';
 
 const DAYS_OF_UNANSWERED_JOBS_READ = 14;
 
@@ -75,7 +77,7 @@ interface PlannedPage {
 interface PageFacts {
   readonly crops: ReadCrops;
   readonly climate: PlaceClimate | null;
-  readonly forecast: ForecastReading | null;
+  readonly forecast: PlaceForecast | null;
   readonly weather: TodaysWeather;
   readonly problems: readonly string[];
 }
@@ -93,12 +95,36 @@ async function readFacts({ run, page, garden, place }: PlannedPage): Promise<Pag
   return { crops, climate, forecast, weather: weather ?? UNKNOWN_WEATHER, problems };
 }
 
+/**
+ * Stores the frosty nights the forecast has just closed, and reads back every one this place has
+ * had since the garden's first plant.
+ */
+async function coldNightsSincePlanting(
+  { run, page, garden, place }: PlannedPage,
+  forecast: PlaceForecast | null,
+): Promise<readonly ColdNight[]> {
+  const [first] = garden.plantings.map((planting) => planting.added_on).sort();
+  return keepColdNights(run.client, {
+    cellKey: climateCellKey(place.latitude, place.longitude),
+    nights: coldNightsOver(forecast?.pastDays ?? [], page.today),
+    since: first ?? page.today,
+  });
+}
+
 async function planAndWrite(planned: PlannedPage): Promise<WrittenPage> {
   const { run, page, garden, place } = planned;
   const { crops, climate, forecast, weather, problems } = await readFacts(planned);
   const cellKey = climateCellKey(place.latitude, place.longitude);
   const { today } = page;
-  const day = planDayPage({ garden, today, crops: crops.records, cellKey, climate, forecast });
+  const day = planDayPage({
+    garden,
+    today,
+    crops: crops.records,
+    cellKey,
+    climate,
+    forecast: forecast?.ahead ?? null,
+    coldNights: await coldNightsSincePlanting(planned, forecast),
+  });
   const dayId = await writeJournalPage(run.client, page, {
     weather_word: weather.word,
     temperature_c: weather.temperatureC,

@@ -137,6 +137,29 @@ void test('one model alone may warn of a frost but may not call a night clear', 
   );
 });
 
+void test('a frost at the edge of a night stays in that night on each side of a clock change', () => {
+  const eveningsWithAFrostAt = (instant: string): readonly string[] => {
+    const at = Date.parse(instant);
+    const day = 24 * MILLISECONDS_PER_HOUR;
+    const nights = nightsFrom(
+      hoursBetween(
+        new Date(at - 3 * day).toISOString(),
+        new Date(at + 3 * day).toISOString(),
+        (hour) => (Date.parse(hour) === at ? -1 : MILD_C),
+      ),
+    );
+    return [...nights].filter(([, night]) => night.frost_band === 'high').map(([on]) => on);
+  };
+  assert.deepEqual(eveningsWithAFrostAt('2025-10-31T23:00:00Z'), ['2025-10-31']);
+  assert.deepEqual(eveningsWithAFrostAt('2025-11-01T14:00:00Z'), ['2025-10-31']);
+  assert.deepEqual(eveningsWithAFrostAt('2025-11-03T00:00:00Z'), ['2025-11-02']);
+  assert.deepEqual(eveningsWithAFrostAt('2025-11-03T15:00:00Z'), ['2025-11-02']);
+  assert.deepEqual(eveningsWithAFrostAt('2026-03-07T00:00:00Z'), ['2026-03-06']);
+  assert.deepEqual(eveningsWithAFrostAt('2026-03-07T15:00:00Z'), ['2026-03-06']);
+  assert.deepEqual(eveningsWithAFrostAt('2026-03-08T23:00:00Z'), ['2026-03-08']);
+  assert.deepEqual(eveningsWithAFrostAt('2026-03-09T14:00:00Z'), ['2026-03-08']);
+});
+
 void test('the clocks going back or forward leaves no night short and moves no frost', () => {
   const back = nightsFrom(
     hoursBetween('2025-11-01T12:00:00Z', '2025-11-03T18:00:00Z', (at) =>

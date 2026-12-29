@@ -28,11 +28,6 @@ export function frostNightHasGone(task: Task, today: CalendarDay): boolean {
   return lastUsableDate(task) < today;
 }
 
-export function frostNightIsAfter(task: Task, candidate: TaskCandidate): boolean {
-  if (!FROST_TEMPLATE_IDS.has(task.template_id)) return false;
-  return lastUsableDate(task) > lastUsableDate(candidate);
-}
-
 function namesTheSameEvent(task: Task, candidate: TaskCandidate): boolean {
   return lastUsableDate(task) === lastUsableDate(candidate) && task.urgency === candidate.urgency;
 }

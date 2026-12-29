@@ -124,33 +124,26 @@ function protectsThePlant(candidate: TaskCandidate): boolean {
   return frostProtectionOf(candidate.template_id) !== null;
 }
 
-function doesTheSameWork(done: TaskCandidate, asked: TaskCandidate): boolean {
+function doesTheSameWork(other: TaskCandidate, asked: TaskCandidate): boolean {
   return (
-    done.template_id === asked.template_id || (protectsThePlant(done) && protectsThePlant(asked))
+    other.template_id === asked.template_id || (protectsThePlant(other) && protectsThePlant(asked))
   );
-}
-
-function coversTheSameNight(done: TaskCandidate, asked: TaskCandidate): boolean {
-  if (lastUsableDate(done) !== lastUsableDate(asked) || !doesTheSameWork(done, asked)) return false;
-  const covered = new Set(plantsNamedBy(done));
-  return plantsNamedBy(asked).every((id) => covered.has(id));
 }
 
 /**
- * Reports whether a new frost job may go on the page: never in a place with no frost, and never
- * for plants already protected for that night.
+ * Reports whether other frost jobs already cover every plant a job names, for the same night. A
+ * plant can be covered under another template, so the plants and the night are compared, not ids.
  */
-export function mayAskAboutFrost(
-  candidate: TaskCandidate,
-  jobs: readonly ShownJob[],
-  place: FrostPlace,
-): boolean {
-  if (!isFrostJob(candidate)) return true;
-  if (place === 'frost_free') return false;
-  return !jobs.some(
-    (job) =>
-      isFrostJob(job.candidate) && wasDone(job) && coversTheSameNight(job.candidate, candidate),
+export function isCoveredBy(asked: TaskCandidate, others: readonly ShownJob[]): boolean {
+  const covered = new Set(
+    others
+      .map((job) => job.candidate)
+      .filter(isFrostJob)
+      .filter((other) => lastUsableDate(other) === lastUsableDate(asked))
+      .filter((other) => doesTheSameWork(other, asked))
+      .flatMap(plantsNamedBy),
   );
+  return plantsNamedBy(asked).every((id) => covered.has(id));
 }
 
 /** Reports whether a frost job on the page covers the plants of one whose own night came clear. */

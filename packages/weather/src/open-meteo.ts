@@ -97,7 +97,7 @@ const forecastResponseSchema = z.object({
 
 const memberResponseSchema = z.object({
   daily: z.record(z.string(), z.union([z.array(z.string()), z.array(z.number().nullable())])),
-  hourly: hourlySchema.optional(),
+  hourly: hourlySchema.optional().catch(undefined),
 });
 
 export type AggregateResponse = z.infer<typeof forecastResponseSchema>;

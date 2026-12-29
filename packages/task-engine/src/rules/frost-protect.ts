@@ -129,7 +129,7 @@ export function ruleFrostProtect(
   for (const group of groupedBy(resolvedPlantings, containerKey)) {
     const speaker = frostSpeakerIn(builder.context, group);
     if (speaker !== null)
-      coverFirstFrostyNight(builder, { speaker, group, lastPickings, bringIns });
+      coverEveryFrostyNight(builder, { speaker, group, lastPickings, bringIns });
   }
   pushBringIns(builder, bringIns);
   pushLastPickings(builder, lastPickings);
@@ -248,17 +248,30 @@ function heldForSilence(builder: Builder, resolved: ResolvedPlanting, day: Forec
   return true;
 }
 
-function frostCardRaisedFor(builder: Builder, frost: FrostGroup, day: ForecastDay): boolean {
+/** Raises one night's frost cards, and gives the plants that night is left to end. */
+function raiseFrostCard(
+  builder: Builder,
+  frost: FrostGroup,
+  day: ForecastDay,
+): readonly ResolvedPlanting[] {
   const ahead = frostyNightAhead(day);
-  if (ahead === null) return false;
-  if (heldByHeater(builder, frost.speaker, { day, ahead })) return true;
+  if (ahead === null || heldByHeater(builder, frost.speaker, { day, ahead }))
+    return NOTHING_GIVEN_UP;
   return pushFrostProtect(builder, frost, { day, ahead });
 }
 
-function coverFirstFrostyNight(builder: Builder, frost: FrostGroup): void {
+/**
+ * Raises a card for each frosty night in reach rather than only the first, because the forecast can
+ * fall silent before the second night and leave the gardener untold. A plant given up to a
+ * likely frost is left out of the nights after it.
+ */
+function coverEveryFrostyNight(builder: Builder, frost: FrostGroup): void {
+  let { group } = frost;
   for (const day of builder.context.forecast.days.inDateOrder()) {
+    if (group.length === 0) return;
     if (heldForSilence(builder, frost.speaker, day)) continue;
-    if (frostCardRaisedFor(builder, frost, day)) return;
+    const givenUp = raiseFrostCard(builder, { ...frost, group }, day);
+    group = group.filter((resolved) => !givenUp.includes(resolved));
   }
 }
 
@@ -456,7 +469,13 @@ function frostWindow(start: Date, frostNight: Date): FamilyLimitedWindow | null 
   return { start, end, clamped: hours < WINDOW_BOUNDS_BY_FAMILY['frost.protect'].minHours };
 }
 
-function pushFrostProtect(builder: Builder, frost: FrostGroup, { day, ahead }: NightOf): boolean {
+const NOTHING_GIVEN_UP: readonly ResolvedPlanting[] = [];
+
+function pushFrostProtect(
+  builder: Builder,
+  frost: FrostGroup,
+  { day, ahead }: NightOf,
+): readonly ResolvedPlanting[] {
   const { context } = builder;
   const resolved = frost.speaker;
   const band = ahead.frost_band === 'high' ? 'high' : 'elevated';
@@ -471,7 +490,7 @@ function pushFrostProtect(builder: Builder, frost: FrostGroup, { day, ahead }: N
       `frost is ${String(Math.round(percentOf(ahead.frost_probability)))} percent likely on ${day.date}, which is ${String(nightsAway)} days out and beyond the ${String(lookahead)} day lookahead for the ${band} band`,
       { aboutDay: day.date },
     );
-    return false;
+    return NOTHING_GIVEN_UP;
   }
 
   const bounds = frostWindow(passDay(context), frostNight);
@@ -483,7 +502,7 @@ function pushFrostProtect(builder: Builder, frost: FrostGroup, { day, ahead }: N
       `frost is ${String(Math.round(percentOf(ahead.frost_probability)))} percent likely on ${day.date}, which is behind ${context.today}, the day this pass is standing on, so that night is already over`,
       { aboutDay: day.date },
     );
-    return false;
+    return NOTHING_GIVEN_UP;
   }
 
   return pushFrostCards(builder, frost, { day, ahead, band, nightsAway, bounds });
@@ -500,19 +519,28 @@ interface FrostNight extends NightOf {
   readonly bounds: FamilyLimitedWindow;
 }
 
-function pushFrostCards(builder: Builder, frost: FrostGroup, night: FrostNight): boolean {
+function pushFrostCards(
+  builder: Builder,
+  frost: FrostGroup,
+  night: FrostNight,
+): readonly ResolvedPlanting[] {
   const { picking, cards, carried } = frostCardsFor(builder.context, frost, night);
   for (const card of cards) pushFrostCard(builder, card, night);
   rememberLastPicking(frost, night, picking);
   rememberBringIn(frost, night, carried);
-  return cards.length > 0 || carried.length > 0 || picking.length > 0;
+  return night.band === 'high' ? picking : NOTHING_GIVEN_UP;
+}
+
+function isPickedOnAnEarlierNight(frost: FrostGroup, resolved: ResolvedPlanting): boolean {
+  return [...frost.lastPickings.values()].some(({ picking }) => picking.includes(resolved));
 }
 
 function rememberLastPicking(
   frost: FrostGroup,
   night: FrostNight,
-  picking: readonly ResolvedPlanting[],
+  ripe: readonly ResolvedPlanting[],
 ): void {
+  const picking = ripe.filter((resolved) => !isPickedOnAnEarlierNight(frost, resolved));
   if (picking.length === 0) return;
   const existing = frost.lastPickings.get(night.day.date);
   if (existing === undefined)

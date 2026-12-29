@@ -8,6 +8,8 @@ import {
   type TaskCandidate,
 } from '@trellis/domain';
 import {
+  type AskedForTheNight,
+  endedByARecordedNight,
   frostProtectionOf,
   hardeningRunShownOn,
   plantingAfterCompletedTask,
@@ -20,14 +22,15 @@ import {
   plantingAfterShading,
   plantingAfterSowing,
   plantingAfterWatering,
+  plantingEndedByTheCold,
   plantingIdsWateredBy,
   plantingOnARunOf,
-  plantingsHardeningOff,
+  type RecordedNight,
   stageLookedAtBy,
   stageObservedBy,
 } from '@trellis/task-engine';
 
-import type { ShownJob } from './job-history.js';
+import { isFrostJob, type ShownJob, wasDone } from './job-history.js';
 import type { AnswerOutcome } from './stored-garden.js';
 
 export interface PlantFacts {
@@ -82,13 +85,14 @@ function plantingAfterSharedJob(
     : plantingAfterFrostProtection(climate, shaded, protection, lastUsableDate(candidate));
 }
 
+/**
+ * Counts a day of hardening off for every plant the job named. The names come from the job and not
+ * from each plant's stage, which has not been moved on to the day of the answer yet.
+ */
 function hardenedWith(space: GardenSpace, facts: PlantFacts, answered: AnsweredJob): GardenSpace {
   const { candidate, on } = answered;
   if (candidate.family !== 'harden_off') return space;
-  const named = space.plantings.find((planting) => planting.id === candidate.planting_id);
-  const crop = named === undefined ? undefined : facts.crops.get(named.crop_slug);
-  if (crop === undefined) return space;
-  const hardening = new Set(plantingsHardeningOff(space, crop).map((planting) => planting.id));
+  const hardening = new Set(plantingIdsWateredBy(candidate));
   const run = hardeningRunShownOn(candidate.slot_values);
   return mapPlantings(space, facts, (planting) =>
     hardening.has(planting.id)
@@ -131,23 +135,71 @@ function spaceAfterAnswer(
   return answered.outcome === 'not-today' ? space : spaceAfterNotSeen(space, facts, answered);
 }
 
-function answersInOrder(jobs: readonly ShownJob[]): readonly AnsweredJob[] {
-  return jobs
-    .flatMap(({ candidate, answers }) => answers.map((answer) => ({ candidate, ...answer })))
-    .sort((left, right) => left.on.localeCompare(right.on));
+type Happening =
+  | { readonly on: CalendarDay; readonly answered: AnsweredJob }
+  | { readonly on: CalendarDay; readonly night: RecordedNight };
+
+export interface GardenPast {
+  readonly jobs: readonly ShownJob[];
+  readonly coldNights: readonly RecordedNight[];
+}
+
+/** Puts a day's answers before the night that follows it, so a cover put on that day counts. */
+function happeningsInOrder({ jobs, coldNights }: GardenPast): readonly Happening[] {
+  const answers = jobs.flatMap(({ candidate, answers: given }) =>
+    given.map((answer) => ({ on: answer.on, answered: { candidate, ...answer } })),
+  );
+  const nights = coldNights.map((night) => ({ on: night.evening, night }));
+  return [...answers, ...nights].sort((left, right) => left.on.localeCompare(right.on));
+}
+
+function askedForTheNight(
+  jobs: readonly ShownJob[],
+  planting: Planting,
+  evening: CalendarDay,
+): AskedForTheNight {
+  const about = jobs.filter(
+    ({ candidate }) =>
+      isFrostJob(candidate) &&
+      lastUsableDate(candidate) === evening &&
+      plantingIdsWateredBy(candidate).includes(planting.id),
+  );
+  const protects = ({ candidate }: ShownJob) => frostProtectionOf(candidate.template_id) !== null;
+  if (about.some((job) => protects(job) && wasDone(job))) return 'protected';
+  return about.length > 0 && !about.some(protects) ? 'last_picking' : 'nothing';
+}
+
+function spaceAfterNight(
+  space: GardenSpace,
+  { crops, climate }: PlantFacts,
+  { jobs, night }: { readonly jobs: readonly ShownJob[]; readonly night: RecordedNight },
+): GardenSpace {
+  const plantings = space.plantings.map((planting) => {
+    const crop = crops.get(planting.crop_slug);
+    if (crop === undefined || night.evening < planting.stage_entered_on) return planting;
+    const asked = askedForTheNight(jobs, planting, night.evening);
+    return endedByARecordedNight({ space, crop, planting }, { night, climate, asked })
+      ? plantingEndedByTheCold(crop, planting, night.evening)
+      : planting;
+  });
+  return { ...space, plantings };
 }
 
 /**
- * Moves a space's plants on by every answer the gardener gave, oldest first. Each is dated by the
- * page it was given on, so a mark that arrives late from a phone counts for the day of the work.
+ * Moves a space's plants on by every answer the gardener gave and every cold night that has passed,
+ * oldest first. Each answer is dated by the page it was given on, so a mark that arrives late from
+ * a phone counts for the day of the work.
  */
-export function spaceAfterAnswers(
+export function spaceAfterThePast(
   space: GardenSpace,
   facts: PlantFacts,
-  jobs: readonly ShownJob[],
+  past: GardenPast,
 ): GardenSpace {
-  return answersInOrder(jobs).reduce(
-    (standing, answered) => spaceAfterAnswer(standing, facts, answered),
+  return happeningsInOrder(past).reduce(
+    (standing, happening) =>
+      'answered' in happening
+        ? spaceAfterAnswer(standing, facts, happening.answered)
+        : spaceAfterNight(standing, facts, { jobs: past.jobs, night: happening.night }),
     space,
   );
 }

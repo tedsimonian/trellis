@@ -14,6 +14,8 @@ import {
   readForecast,
 } from '@trellis/domain';
 
+import type { RecordedNight } from '@trellis/task-engine';
+
 import { type DayPage, planDayPage } from './day-page.js';
 import {
   type AnswerOutcome,
@@ -43,17 +45,20 @@ export function cellAt({ latitude, longitude }: typeof MINNEAPOLIS): ClimateCell
   return cell;
 }
 
-export type Night = 'clear' | 'watch' | 'frosty' | 'no_answer' | 'no_row';
+export type Night = 'clear' | 'watch' | 'likely' | 'frosty' | 'no_answer' | 'no_row';
 
 const FROST_BY_NIGHT = {
   clear: { frost_probability: 0, frost_band: 'none', frost_member_count: ENSEMBLE_MEMBERS },
   watch: { frost_probability: 0.15, frost_band: 'watch', frost_member_count: ENSEMBLE_MEMBERS },
+  likely: { frost_probability: 0.4, frost_band: 'elevated', frost_member_count: ENSEMBLE_MEMBERS },
   frosty: { frost_probability: 0.9, frost_band: 'high', frost_member_count: ENSEMBLE_MEMBERS },
   no_answer: { frost_probability: null, frost_band: null, frost_member_count: 0 },
 } as const;
 
+const FROSTY_NIGHTS: ReadonlySet<Night> = new Set(['likely', 'frosty']);
+
 function forecastDayFor(date: CalendarDay, night: Exclude<Night, 'no_row'>): ForecastDay {
-  const low = { temperature_min_c: night === 'frosty' ? FROSTY_NIGHT_C : MILD_NIGHT_C };
+  const low = { temperature_min_c: FROSTY_NIGHTS.has(night) ? FROSTY_NIGHT_C : MILD_NIGHT_C };
   const night_ahead = { ...low, ...FROST_BY_NIGHT[night] };
   return forecastDaySchema.parse({
     date,
@@ -94,6 +99,7 @@ export interface PageAsked {
   readonly today: string;
   readonly nights?: Nights | 'the_read_failed';
   readonly climate?: ClimateCell;
+  readonly coldNights?: readonly RecordedNight[];
 }
 
 function cellKeyOf(garden: StoredGarden): string {
@@ -118,6 +124,7 @@ export function pageFor(garden: StoredGarden, asked: PageAsked): DayPage {
     cellKey: cellKeyOf(garden),
     climate: { stored, guarded: guardFrostDates(stored).cell },
     forecast: forecastRead(today, asked.nights),
+    coldNights: asked.coldNights ?? [],
   });
 }
 

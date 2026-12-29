@@ -8,6 +8,7 @@ export {
   type FrostPlants,
   type KeepReason,
 } from './frost-decision.js';
+export { type ColdNight, coldNightsOver } from './cold-nights.js';
 export { isFrostFree } from './frost-free.js';
 export { type WithheldPlanting, type WithheldReason } from './garden-spaces.js';
 export {

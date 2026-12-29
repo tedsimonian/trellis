@@ -1,5 +1,21 @@
 ALTER TABLE rebuild.plantings
-  ADD COLUMN started_as text CHECK (started_as IN ('seed', 'young_plant'));
+  ADD COLUMN IF NOT EXISTS started_as text;
+
+ALTER TABLE rebuild.plantings
+  DROP CONSTRAINT IF EXISTS plantings_started_as_check,
+  ADD CONSTRAINT plantings_started_as_check
+    CHECK (started_as IN ('seed', 'young_plant', 'other'));
+
+CREATE TABLE rebuild.cold_nights (
+  cell_key text NOT NULL,
+  evening date NOT NULL,
+  low_c numeric NOT NULL,
+  PRIMARY KEY (cell_key, evening)
+);
+
+ALTER TABLE rebuild.cold_nights ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE rebuild.cold_nights FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE rebuild.cold_nights TO service_role;
 
 ALTER TABLE rebuild.journal_days
   ADD COLUMN checked_at timestamptz,
@@ -238,6 +254,30 @@ BEGIN
 END;
 $$;
 
+CREATE FUNCTION public.rebuild_keep_cold_nights(p_cell_key text, p_nights jsonb, p_since date)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = rebuild, public, pg_temp
+AS $$
+BEGIN
+  INSERT INTO rebuild.cold_nights AS kept (cell_key, evening, low_c)
+  SELECT p_cell_key, night.evening, night.low_c
+  FROM jsonb_to_recordset(p_nights) AS night (evening date, low_c numeric)
+  ORDER BY night.evening
+  ON CONFLICT (cell_key, evening) DO UPDATE SET low_c = EXCLUDED.low_c
+  WHERE kept.low_c IS DISTINCT FROM EXCLUDED.low_c;
+
+  RETURN COALESCE((
+    SELECT jsonb_agg(
+      jsonb_build_object('evening', kept.evening, 'low_c', kept.low_c) ORDER BY kept.evening
+    )
+    FROM rebuild.cold_nights AS kept
+    WHERE kept.cell_key = p_cell_key AND kept.evening >= p_since
+  ), '[]'::jsonb);
+END;
+$$;
+
 CREATE OR REPLACE FUNCTION public.rebuild_read_journal_day(p_person_id uuid, p_local_date date)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -297,7 +337,9 @@ $$;
 REVOKE ALL ON FUNCTION public.rebuild_list_journal_gardens() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.rebuild_read_journal_garden(uuid, date) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.rebuild_write_journal_page(uuid, date, jsonb) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.rebuild_keep_cold_nights(text, jsonb, date) FROM PUBLIC, anon, authenticated;
 
 GRANT EXECUTE ON FUNCTION public.rebuild_list_journal_gardens() TO service_role;
 GRANT EXECUTE ON FUNCTION public.rebuild_read_journal_garden(uuid, date) TO service_role;
 GRANT EXECUTE ON FUNCTION public.rebuild_write_journal_page(uuid, date, jsonb) TO service_role;
+GRANT EXECUTE ON FUNCTION public.rebuild_keep_cold_nights(text, jsonb, date) TO service_role;

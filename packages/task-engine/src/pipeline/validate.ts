@@ -18,11 +18,7 @@ import type { CropRecord, GreenhouseTarget } from '@trellis/crop-schema/pure';
 import { speaksForTheCandidatesDay } from './answered-day.js';
 import { silencingField } from '../confidence.js';
 import type { GenerationContext } from '../context.js';
-import {
-  frostNightHasGone,
-  frostNightIsAfter,
-  supersessionReplacements,
-} from './weather-supersession.js';
+import { frostNightHasGone, supersessionReplacements } from './weather-supersession.js';
 import { isFrostCheck } from '../frost/frost-protection.js';
 import { isAStageQuestion } from '../observe.js';
 import { oneTimeJobIsDone } from '../one-time-jobs.js';
@@ -300,8 +296,8 @@ function openCardsThisWouldRepeat(
   context: GenerationContext,
   candidate: TaskCandidate,
 ): readonly Task[] {
-  return openCardsThisPairsWith(context, candidate).filter(
-    (task) => !frostNightIsAfter(task, candidate) && repeatsTheJob(context.space, task, candidate),
+  return openCardsThisPairsWith(context, candidate).filter((task) =>
+    repeatsTheJob(context.space, task, candidate),
   );
 }
 

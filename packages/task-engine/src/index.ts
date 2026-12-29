@@ -48,6 +48,7 @@ export {
 export {
   type HarvestAnswer,
   plantingAfterHarvest,
+  plantingEndedByTheCold,
   seasonEndedOn,
   seasonYearOf,
   settledSpace,
@@ -69,6 +70,11 @@ export {
   latestSeasonEnd,
 } from './frost/frost-anchor.js';
 export { frostNightPhrase } from './frost/frost-night.js';
+export {
+  type AskedForTheNight,
+  endedByARecordedNight,
+  type RecordedNight,
+} from './frost/recorded-night.js';
 export {
   BRING_IN_TEMPLATE,
   frostProtectionOf,
