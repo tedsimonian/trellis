@@ -112,7 +112,9 @@ extension JournalSession {
         guard let session = await freshSession(), let client = live.photos(session: session) else { return }
         for photo in missing {
             let photoId = photo.id
-            guard !syncAsked, let reading = await Task.detached(operation: { client.read(photoId: photoId) }).value else { return }
+            guard !syncAsked,
+                  let reading = await Task.detached(operation: { client.read(photoId: photoId) }).value
+            else { return }
             if let jpeg = reading.jpeg {
                 keepFetched(photo, jpeg: FoundationBytesKt.foundationData(bytes: jpeg), personId: session.userId)
             }
