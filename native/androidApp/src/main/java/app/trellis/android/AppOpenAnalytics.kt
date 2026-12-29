@@ -35,6 +35,7 @@ fun recordAndroidAppOpen(application: Application) {
                 installation = installation,
                 timestamp = Instant.now().toString(),
             ),
+            UsageSwitch(application),
         )
     }.start()
 }

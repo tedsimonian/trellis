@@ -60,7 +60,7 @@ extension JournalSession {
             return .diary
         case .diary, .settings:
             return .today
-        case .settingsThemes, .settingsUnits, .settingsNotifications:
+        case .settingsThemes, .settingsUnits, .settingsNotifications, .settingsSharing:
             return .settings
         case .garden:
             return .settings

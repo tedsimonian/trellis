@@ -2,6 +2,7 @@ package app.trellis
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -77,7 +78,7 @@ class LiveServicesTest {
             )
         val body =
             LiveServices(env, http, "0.1.0-beta")
-                .posthog()!!
+                .posthog { true }!!
                 .captureBody("""{"event":"app.opened","properties":{"distinct_id":"phone-1"}}""")
         val batch = parseJson(body)!!.asObject()!!
         val event = batch.arrayField("batch")!!.single().asObject()!!
@@ -109,6 +110,34 @@ class LiveServicesTest {
     }
 
     @Test
+    fun aClientOpenedBeforeSharingWasTurnedOffSendsNothing() {
+        val http = RecordingHttp()
+        val env =
+            PartialPublicEnv(
+                posthogKey = "phc_0000000000000000000000",
+                posthogHost = "https://eu.i.posthog.com",
+            )
+        var sharing = true
+        val posthog = LiveServices(env, http).posthog { sharing }!!
+        sharing = false
+        assertNull(posthog.capture("{}"))
+        assertTrue(http.requests.isEmpty())
+        sharing = true
+        posthog.capture("{}")
+        assertEquals(1, http.requests.size)
+    }
+
+    @Test
+    fun everyFlagIsOffWithoutARequestWhileSharingIsOff() {
+        val http = RecordingHttp(body = """{"flags":{"journal-copy":{"on":true,"variant":"test"}}}""")
+        val env = PartialPublicEnv(apiUrl = "https://trellis-api.example.vercel.app")
+        val reading = LiveServices(env, http).api()!!.readFlags("session-token") { false }!!
+        assertFalse(reading.isOn("journal-copy"))
+        assertNull(reading.variant("journal-copy"))
+        assertTrue(http.requests.isEmpty())
+    }
+
+    @Test
     fun flagsStayUncalledUntilASignedInSession() {
         val http = RecordingHttp()
         val env = PartialPublicEnv(apiUrl = "https://trellis-api.example.vercel.app")
@@ -116,7 +145,7 @@ class LiveServicesTest {
         val report = services.connect()
         assertEquals(ServiceState.Uncalled, report.api.state)
         assertTrue(http.requests.isEmpty())
-        assertNull(services.api()!!.readFlags(null))
+        assertNull(services.api()!!.readFlags(null) { true })
         assertEquals(0, http.requests.size)
     }
 
@@ -127,7 +156,7 @@ class LiveServicesTest {
                 body = """{"flags":{"journal-copy":{"on":true,"variant":"test"}}}""",
             )
         val env = PartialPublicEnv(apiUrl = "https://trellis-api.example.vercel.app")
-        val reading = LiveServices(env, http).api()!!.readFlags("session-token")
+        val reading = LiveServices(env, http).api()!!.readFlags("session-token") { true }
         assertEquals("GET", http.requests.single().method)
         assertEquals(
             "/flags",

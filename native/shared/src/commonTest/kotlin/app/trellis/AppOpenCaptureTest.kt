@@ -41,7 +41,7 @@ class AppOpenCaptureTest {
                 ),
                 http,
             )
-        assertTrue(recordAppOpen(services, sampleCapture()))
+        assertTrue(recordAppOpen(services, sampleCapture()) { true })
         val request = http.requests.single()
         assertEquals("POST", request.method)
         assertEquals("https://eu.i.posthog.com/batch/", request.url)
@@ -55,7 +55,22 @@ class AppOpenCaptureTest {
     @Test
     fun recordAppOpenSendsNothingWithoutPostHog() {
         val http = AppOpenRecordingHttp()
-        assertFalse(recordAppOpen(LiveServices(PartialPublicEnv(), http), sampleCapture()))
+        assertFalse(recordAppOpen(LiveServices(PartialPublicEnv(), http), sampleCapture()) { true })
+        assertTrue(http.requests.isEmpty())
+    }
+
+    @Test
+    fun recordAppOpenSendsNothingWhileSharingIsOff() {
+        val http = AppOpenRecordingHttp()
+        val services =
+            LiveServices(
+                PartialPublicEnv(
+                    posthogKey = "phc_0000000000000000000000",
+                    posthogHost = "https://eu.i.posthog.com",
+                ),
+                http,
+            )
+        assertFalse(recordAppOpen(services, sampleCapture()) { false })
         assertTrue(http.requests.isEmpty())
     }
 
@@ -70,7 +85,7 @@ class AppOpenCaptureTest {
                 ),
                 http,
             )
-        assertFalse(recordAppOpen(services, sampleCapture().copy(version = "")))
+        assertFalse(recordAppOpen(services, sampleCapture().copy(version = "")) { true })
         assertTrue(http.requests.isEmpty())
     }
 
@@ -86,7 +101,7 @@ class AppOpenCaptureTest {
                 http,
             )
         assertFalse(
-            recordAppOpen(services, sampleCapture().copy(installation = "user_2abcClerkIdentity")),
+            recordAppOpen(services, sampleCapture().copy(installation = "user_2abcClerkIdentity")) { true },
         )
         assertTrue(http.requests.isEmpty())
     }

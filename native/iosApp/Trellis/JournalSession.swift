@@ -37,6 +37,7 @@ final class JournalSession: ObservableObject {
     @Published var needsCode = false
     @Published var creatingAccount = false
     @Published var settingsPane = "main"
+    @Published var sharesUsage = UsageSwitch.shared.isOn()
 
     let places: PlaceLookupServing
     let weatherService: WeatherServing
@@ -162,5 +163,10 @@ final class JournalSession: ObservableObject {
         edit(&settings)
         persist()
         NotificationSwitch.apply(on: settings.notificationsOn)
+    }
+
+    func shareUsage(_ on: Bool) {
+        changeUsageSharing(on: on)
+        sharesUsage = on
     }
 }

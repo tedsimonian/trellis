@@ -23,7 +23,8 @@ import Testing
             surface: AppOpenCaptureKt.IOS_SURFACE,
             installation: installation,
             timestamp: "2026-12-26T02:00:00Z"
-        )
+        ),
+        sharing: AlwaysSharing()
     )
     #expect(recorded)
     #expect(http.requests.count == 1)
@@ -35,6 +36,12 @@ import Testing
     #expect(body.contains("\"$process_person_profile\":false"))
     #expect(!body.contains("clerk"))
     #expect(!body.contains("/flags"))
+}
+
+private final class AlwaysSharing: UsageSharing {
+    func isOn() -> Bool {
+        true
+    }
 }
 
 private final class RecordingHttp: HttpCall {

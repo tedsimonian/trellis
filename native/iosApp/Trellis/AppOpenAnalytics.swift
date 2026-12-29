@@ -16,7 +16,8 @@ func recordIosAppOpen() {
                 surface: AppOpenCaptureKt.IOS_SURFACE,
                 installation: installation,
                 timestamp: timestamp
-            )
+            ),
+            sharing: UsageSwitch.shared
         )
     }
 }

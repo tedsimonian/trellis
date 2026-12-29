@@ -193,9 +193,15 @@ class PostHogClient(
     private val host: String,
     private val http: HttpCall,
     private val appVersion: String,
+    private val sharing: UsageSharing,
 ) {
-    fun capture(body: String): HttpResponse? =
-        http.send(
+    /**
+     * Posts a batch to PostHog. Answers null and sends nothing while the gardener shares no usage,
+     * even when this client was opened before they turned sharing off.
+     */
+    fun capture(body: String): HttpResponse? {
+        if (!sharing.isOn()) return null
+        return http.send(
             HttpRequest(
                 method = "POST",
                 url = joinUrl(host, "/batch/"),
@@ -204,6 +210,7 @@ class PostHogClient(
                 timeoutMs = SERVICE_TIMEOUT_MS,
             ),
         )
+    }
 
     /**
      * Wraps one event for PostHog and writes the installed app version onto that event.
@@ -261,10 +268,16 @@ class ApiClient(
 
     /**
      * Reads the flags the product API evaluated for this person. Answers null without a session.
+     * The API asks PostHog about the person, so while the gardener shares no usage this sends nothing
+     * and answers with every flag off.
      *
      * @param accessToken the gardener's Supabase session, or null when nobody is signed in
      */
-    fun readFlags(accessToken: String?): FlagReading? {
+    fun readFlags(
+        accessToken: String?,
+        sharing: UsageSharing,
+    ): FlagReading? {
+        if (!sharing.isOn()) return EVERY_FLAG_OFF
         val token = accessToken ?: return null
         val answer =
             http.send(
@@ -343,10 +356,10 @@ class LiveServices(
         return GardenAccount(client, session)
     }
 
-    fun posthog(): PostHogClient? {
+    fun posthog(sharing: UsageSharing): PostHogClient? {
         val key = env.posthogKey ?: return null
         val host = env.posthogHost ?: return null
-        return PostHogClient(key, host.trimEnd('/'), http, appVersion)
+        return PostHogClient(key, host.trimEnd('/'), http, appVersion, sharing)
     }
 
     fun api(): ApiClient? {

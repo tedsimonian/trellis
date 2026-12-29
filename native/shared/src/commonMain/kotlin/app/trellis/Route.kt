@@ -48,6 +48,8 @@ const val ROUTE_SETTINGS_UNITS = "settings.units"
 
 const val ROUTE_SETTINGS_NOTIFICATIONS = "settings.notifications"
 
+const val ROUTE_SETTINGS_SHARING = "settings.sharing"
+
 const val ROUTE_GARDEN = "garden"
 
 const val ROUTE_GARDEN_ADD_PLANT = "garden.add.plant"
@@ -82,6 +84,7 @@ val JOURNAL_ROUTE_IDS: List<String> =
         ROUTE_SETTINGS_THEMES,
         ROUTE_SETTINGS_UNITS,
         ROUTE_SETTINGS_NOTIFICATIONS,
+        ROUTE_SETTINGS_SHARING,
         ROUTE_GARDEN,
         ROUTE_GARDEN_ADD_PLANT,
         ROUTE_GARDEN_ADD_CONTAINER,
@@ -189,6 +192,10 @@ sealed class Destination {
         override val routeId: String = ROUTE_SETTINGS_NOTIFICATIONS
     }
 
+    data object SettingsSharing : Destination() {
+        override val routeId: String = ROUTE_SETTINGS_SHARING
+    }
+
     data object GardenBook : Destination() {
         override val routeId: String = ROUTE_GARDEN
     }
@@ -240,6 +247,7 @@ fun destinationFrom(
         ROUTE_SETTINGS_THEMES -> Destination.SettingsThemes
         ROUTE_SETTINGS_UNITS -> Destination.SettingsUnits
         ROUTE_SETTINGS_NOTIFICATIONS -> Destination.SettingsNotifications
+        ROUTE_SETTINGS_SHARING -> Destination.SettingsSharing
         ROUTE_GARDEN -> Destination.GardenBook
         ROUTE_GARDEN_ADD_PLANT -> Destination.GardenAddPlant
         ROUTE_GARDEN_ADD_CONTAINER -> Destination.GardenAddContainer

@@ -41,16 +41,17 @@ fun installationIdFrom(raw: String?): String? = raw?.takeIf { INSTALLATION_ID.ma
 
 /**
  * Records that the app opened. The event names the shipped version and an installation id, and
- * builds no person profile.
+ * builds no person profile. Sends nothing while the gardener shares no usage.
  *
  * @returns true when PostHog accepted the batch
  */
 fun recordAppOpen(
     services: LiveServices,
     capture: AppOpenCapture,
+    sharing: UsageSharing,
 ): Boolean {
     if (!appOpenCaptureHolds(capture)) return false
-    val client = services.posthog() ?: return false
+    val client = services.posthog(sharing) ?: return false
     val answer = client.capture(client.captureBody(appOpenEventJson(capture))) ?: return false
     return answer.status == HTTP_OK
 }

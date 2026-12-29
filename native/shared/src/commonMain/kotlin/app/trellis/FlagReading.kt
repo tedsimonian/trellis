@@ -19,6 +19,8 @@ data class FlagReading(
     fun variant(key: String): String? = flags[key]?.variant
 }
 
+val EVERY_FLAG_OFF = FlagReading(emptyMap())
+
 /**
  * Reads the flag map the product API returns. A body that is not that map answers null.
  */

@@ -24,6 +24,9 @@ struct SettingsView: View {
                     WrittenLink(title: JournalCopy.notifications, theme: session.theme) {
                         session.open(.settingsNotifications)
                     }
+                    WrittenLink(title: JournalCopy.usageAndCrashes, theme: session.theme) {
+                        session.open(.settingsSharing)
+                    }
                     WrittenLink(title: JournalCopy.thisGarden, theme: session.theme) {
                         if !session.garden.askedMoreContainers && session.currentSpace.extraContainers.isEmpty {
                             session.open(.gardenMoreContainers)
@@ -223,5 +226,52 @@ struct NotificationsView: View {
                 TaskNotice.apply(on: true, headline: session.pendingTasks.first?.title)
             }
         }
+    }
+}
+
+struct SharingView: View {
+    @EnvironmentObject private var session: JournalSession
+
+    var body: some View {
+        JournalScaffold(
+            theme: session.theme,
+            weather: session.weather,
+            cornerLabel: JournalCopy.usageAndCrashes,
+            showsLeaf: true,
+            onLeaf: { session.open(.settings) },
+            content: {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text(JournalCopy.whatThisPhoneShares)
+                        .font(JournalFont.hand(JournalMeasure.handwrittenTitle, bold: true))
+                    Text(JournalCopy.sharingHint)
+                        .font(JournalFont.hand(JournalMeasure.handwrittenBody))
+                        .foregroundStyle(session.theme.muted)
+                    HStack {
+                        CircledButton(
+                            title: JournalCopy.on,
+                            theme: session.theme,
+                            selected: session.sharesUsage
+                        ) {
+                            session.shareUsage(true)
+                        }
+                        CircledButton(
+                            title: JournalCopy.off,
+                            theme: session.theme,
+                            selected: !session.sharesUsage
+                        ) {
+                            session.shareUsage(false)
+                        }
+                    }
+                    Spacer()
+                    SetupFooter(
+                        theme: session.theme,
+                        nextTitle: JournalCopy.settings,
+                        onBack: session.goBack,
+                        onNext: { session.open(.settings) }
+                    )
+                }
+                .foregroundStyle(session.theme.ink)
+            }
+        )
     }
 }
