@@ -4,6 +4,7 @@ import { test } from 'node:test';
 
 import { plantRecordSchema, type PlantRecord } from '@trellis/catalogue/pure';
 
+import { createProductAnalytics } from './analytics.js';
 import { CATALOGUE_VERSION } from './catalogue-view.js';
 import type { ApiDependencies } from './dependencies.js';
 import { handleApi } from './handler.js';
@@ -130,6 +131,7 @@ function testDeps(): ApiDependencies {
     catalogue: [BASIL, BANANA],
     clock: () => new Date('2026-04-01T00:00:00.000Z'),
     flags: unusedFlags(),
+    analytics: createProductAnalytics(null),
   };
 }
 
