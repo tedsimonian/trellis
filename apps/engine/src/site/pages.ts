@@ -42,9 +42,7 @@ function whatTrellisUses(): readonly string[] {
       'Your unit, theme and notification choices. These stay on your phone.',
     ]),
     paragraph('If you back up your phone, the backup may include what Trellis keeps on it.'),
-    paragraph(
-      'I use this to plan your tasks and remind you about them. I don’t sell it and I don’t show ads.',
-    ),
+    paragraph('I use this to plan your tasks and remind you about them.'),
   ];
 }
 
