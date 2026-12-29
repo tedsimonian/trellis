@@ -108,7 +108,8 @@ private func inAccountWords(_ draft: SetupDraft) -> SetupDraft {
         timeAmount: draft.timeAmount,
         timeUnit: draft.timeUnit,
         timePeriod: draft.timePeriod,
-        reviewAccepted: draft.reviewAccepted
+        reviewAccepted: draft.reviewAccepted,
+        startedAsNote: draft.startedAsNote
     )
 }
 
