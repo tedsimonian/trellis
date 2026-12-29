@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import {
   containerWriteSchema,
   gardenWriteSchema,
+  journalAnswerWriteSchema,
   spaceWriteSchema,
   timeWriteSchema,
 } from './writes.js';
@@ -42,6 +43,16 @@ await test('an omitted time stays null', () => {
   assert.equal(written.period, null);
 });
 
+await test('two hours a day is not read as two minutes', () => {
+  const written = timeWriteSchema.parse({ amount: 2, unit: 'hour', period: 'day' });
+  assert.deepEqual(written, { amount: 2, unit: 'hour', period: 'day' });
+});
+
+await test('a time once a week is not spread over the week', () => {
+  const written = timeWriteSchema.parse({ amount: 45, unit: 'minute', period: 'once_a_week' });
+  assert.equal(written.period, 'once_a_week');
+});
+
 await test('setup answers nobody gave stay null in a whole garden', () => {
   const written = gardenWriteSchema.parse({
     place: {
@@ -57,4 +68,13 @@ await test('setup answers nobody gave stay null in a whole garden', () => {
   assert.equal(written.already_growing, null);
   assert.equal(written.garden_description, null);
   assert.equal(written.place.location_source, null);
+});
+
+await test('an omitted journal note stays null', () => {
+  const written = journalAnswerWriteSchema.parse({
+    task_id: ID,
+    outcome: 'done',
+  });
+  assert.equal(written.reason, null);
+  assert.equal(written.note, null);
 });

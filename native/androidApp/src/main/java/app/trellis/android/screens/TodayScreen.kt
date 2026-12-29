@@ -49,6 +49,7 @@ import app.trellis.TodayPageKind
 import app.trellis.android.R
 import app.trellis.android.garden.PhoneBook
 import app.trellis.android.garden.TapedPhoto
+import app.trellis.android.garden.phoneGarden
 import app.trellis.android.garden.weatherKindOf
 import app.trellis.android.journal.BodySize
 import app.trellis.android.journal.CircledButton
@@ -63,6 +64,7 @@ import app.trellis.android.journal.WeatherDrawing
 import app.trellis.android.journal.journalColors
 import app.trellis.howToLink
 import app.trellis.notesFor
+import app.trellis.unsavedGardenIn
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -78,6 +80,7 @@ fun TodayScreen(
     photos: List<TapedPhoto>,
     onDiary: () -> Unit,
     onSettings: () -> Unit,
+    onGarden: () -> Unit,
     onDidIt: (String) -> Unit,
     onNotDone: (String, String, String) -> Unit,
     onAddPhoto: () -> Unit,
@@ -159,6 +162,10 @@ fun TodayScreen(
             if (task != null && page.anotherTaskWaiting) {
                 HandText(stringResource(R.string.another_task_waiting), color = journalColors().mute)
                 Spacer(Modifier.height(18.dp))
+            }
+            if (unsavedGardenIn(book.phoneGarden()).plantsToChooseAgain.isNotEmpty()) {
+                UnderlinedLink(stringResource(R.string.plants_need_choosing), onClick = onGarden)
+                Spacer(Modifier.height(12.dp))
             }
             UnderlinedLink(stringResource(R.string.today_settings), onClick = onSettings)
         }

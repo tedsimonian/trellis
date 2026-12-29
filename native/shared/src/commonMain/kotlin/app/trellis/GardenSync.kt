@@ -1,19 +1,25 @@
 package app.trellis
 
+data class GardenConflict(
+    val accountPlants: List<String>,
+    val phonePlants: List<String>,
+)
+
 data class GardenSync(
     val ledger: GardenLedger,
     val delivered: GardenLedger,
     val drafts: List<SetupDraft>?,
+    val conflict: GardenConflict? = null,
 )
 
 /**
  * Sends what the account does not have yet, then reads the garden back. Keep the ledger from
- * [trackGarden] on the phone before calling this. An account that already holds another garden
- * keeps it, and the phone shows that one.
+ * [trackGarden] on the phone before calling this. When the phone and the account hold two different
+ * gardens, neither changes until the gardener chooses.
  *
  * @returns `drafts` is the garden to show now: empty when it was deleted elsewhere, null when
  * nothing was learned. Keep `delivered` instead of `ledger` when the garden on the phone changed
- * while this ran.
+ * while this ran. `conflict` is set when the gardener must choose between two gardens.
  */
 fun syncGarden(
     account: AccountApi,

@@ -14,13 +14,16 @@ internal fun mergeGarden(
     drafts: List<SetupDraft>,
     garden: AccountGarden,
 ): GardenSync {
-    val unsentElsewhere = !sent.gardenOnAccount && !isSameGarden(sent, garden)
-    val fresh = GardenLedger(ownerId = sent.ownerId)
+    val ledger = sent.copy(accountChecked = true)
     if (garden.spaces.isEmpty()) {
-        if (!sent.gardenOnAccount) return GardenSync(sent, delivered = sent, drafts = null)
+        if (!sent.gardenOnAccount) return GardenSync(ledger, delivered = ledger, drafts = null)
+        val fresh = GardenLedger(ownerId = sent.ownerId, accountChecked = true)
         return GardenSync(fresh, delivered = fresh, drafts = emptyList())
     }
-    val ledger = if (unsentElsewhere) fresh else sent
+    if (drafts.isNotEmpty() && !sent.gardenOnAccount && !isSameGarden(sent, garden)) {
+        val conflict = GardenConflict(garden.plantings.map { it.name }, drafts.flatMap { it.plants }.map { it.name })
+        return GardenSync(sent, delivered = sent, drafts = null, conflict = conflict)
+    }
     val held =
         ledger.spaces.zip(drafts).mapNotNull { (space, draft) ->
             val onAccount = garden.spaces.find { it.id == space.id }
@@ -38,7 +41,7 @@ internal fun mergeGarden(
     val merged = held + added
     return GardenSync(
         ledger = ledger.copy(gardenOnAccount = true, spaces = merged.map { it.ledger }),
-        delivered = sent,
+        delivered = ledger,
         drafts = merged.map { it.draft },
     )
 }
@@ -139,15 +142,16 @@ private fun mergeDraftPlants(
                 val planting = plantings.find { it.id == rowIds[plant.name] } ?: return@map plant
                 plant.copy(cropSlug = planting.plantId, containerIndex = containerIds.indexOf(planting.containerId).coerceAtLeast(0))
             }
-    val drafted = kept.mapNotNull { rowIds[it.name] }
+    val draftedNames = kept.map { it.name }
     val added =
-        plantings
-            .filter { it.id !in drafted }
+        plants
+            .filter { it.name !in draftedNames }
             .distinctBy { it.name }
-            .map { planting ->
+            .mapNotNull { plant ->
+                val planting = plantings.find { it.id == plant.id } ?: return@mapNotNull null
                 DraftPlant(
                     cropSlug = planting.plantId,
-                    name = planting.name,
+                    name = plant.name,
                     startMethod = planting.startMethod,
                     containerIndex = containerIds.indexOf(planting.containerId).coerceAtLeast(0),
                 )

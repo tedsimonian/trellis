@@ -4,11 +4,16 @@ import app.trellis.ANSWER_DONE
 import app.trellis.AnsweredDay
 import app.trellis.AnsweredTask
 import app.trellis.DraftContainer
+import app.trellis.DraftPlant
 import app.trellis.JournalTask
 import app.trellis.JournalUnits
 import app.trellis.LengthUnit
 import app.trellis.OfflineMark
+import app.trellis.PhoneGarden
 import app.trellis.SetupDraft
+import app.trellis.TIME_A_WEEK
+import app.trellis.TIME_HOUR
+import app.trellis.TIME_ONCE_A_WEEK
 import app.trellis.TemperatureUnit
 import app.trellis.TodayRead
 import app.trellis.accountWord
@@ -27,13 +32,42 @@ const val LINE_DONE = "Did it."
 
 const val LINE_NOT_DONE = "Not done."
 
-private const val HOUR = "hour"
-
-private const val WEEK = "week"
-
 private val IMPERIAL_COUNTRIES = setOf("US", "LR", "MM")
 
 fun PhoneBook.drafts(): List<SetupDraft> = extraSetups + setup
+
+fun PhoneBook.phoneGarden(): PhoneGarden = PhoneGarden(if (gardenSaved) drafts() else emptyList(), ledger)
+
+/**
+ * Puts the plant the gardener chose where the unknown one stood, with the same container and start.
+ */
+fun PhoneBook.withPlantReplaced(
+    earlierName: String,
+    chosen: DraftPlant,
+): PhoneBook {
+    val alreadyHeld = drafts().any { draft -> draft.plants.any { it.name == chosen.name } }
+    val replace = { draft: SetupDraft ->
+        draft.copy(
+            plants =
+                draft.plants.mapNotNull { plant ->
+                    when {
+                        plant.name != earlierName -> plant
+                        alreadyHeld -> null
+                        else -> plant.copy(cropSlug = chosen.cropSlug, name = chosen.name)
+                    }
+                },
+        )
+    }
+    return copy(setup = replace(setup), extraSetups = extraSetups.map(replace))
+}
+
+/**
+ * Reads a book from a build that stored "once a week" as minutes a week, and kept the choice apart.
+ */
+fun PhoneBook.withTimeAsChosen(): PhoneBook {
+    if (timeChoice != TimeChoice.OnceAWeek || setup.timePeriod != TIME_A_WEEK) return this
+    return copy(setup = setup.copy(timePeriod = TIME_ONCE_A_WEEK))
+}
 
 /**
  * Shows the garden the account holds. No garden puts setup back at its start and keeps the settings.
@@ -46,7 +80,7 @@ fun PhoneBook.withGarden(drafts: List<SetupDraft>): PhoneBook {
         setup = newest,
         extraSetups = labelled.dropLast(1),
         gardenSaved = true,
-        timeChoice = if (sameTime(newest, setup)) timeChoice else timeChoiceOf(newest) ?: timeChoice,
+        timeChoice = timeChoiceOf(newest) ?: timeChoice,
         settings = if (gardenSaved) settings else settings.copy(units = unitsFor(newest.location?.country)),
     )
 }
@@ -145,20 +179,11 @@ private fun labelFor(
     labels: List<String>,
 ): String? = word?.let { held -> labels.find { accountWord(it) == accountWord(held) } ?: held }
 
-/**
- * True when two drafts hold the same time. "Once a week" is stored as minutes a week, so the choice
- * on this phone must not be read back from an answer that did not change.
- */
-private fun sameTime(
-    one: SetupDraft,
-    other: SetupDraft,
-): Boolean = one.timeAmount == other.timeAmount && one.timeUnit == other.timeUnit && one.timePeriod == other.timePeriod
-
 private fun timeChoiceOf(draft: SetupDraft): TimeChoice? =
     when {
         draft.timeAmount == null -> null
-        draft.timePeriod == WEEK && draft.timeUnit == HOUR -> TimeChoice.OnceAWeek
-        draft.timePeriod == WEEK -> TimeChoice.MinutesAWeek
-        draft.timeUnit == HOUR -> TimeChoice.HoursADay
+        draft.timePeriod == TIME_ONCE_A_WEEK -> TimeChoice.OnceAWeek
+        draft.timePeriod == TIME_A_WEEK -> TimeChoice.MinutesAWeek
+        draft.timeUnit == TIME_HOUR -> TimeChoice.HoursADay
         else -> TimeChoice.MinutesADay
     }

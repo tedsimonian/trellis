@@ -30,6 +30,7 @@ data class LedgerSpace(
 
 data class GardenLedger(
     val ownerId: String? = null,
+    val accountChecked: Boolean = false,
     val gardenOnAccount: Boolean = false,
     val deleteWaiting: Boolean = false,
     val spaces: List<LedgerSpace> = emptyList(),
@@ -38,10 +39,16 @@ data class GardenLedger(
 
 fun emptyGardenLedger(ownerId: String?): GardenLedger = GardenLedger(ownerId = ownerId)
 
+fun ledgerOwnedBy(
+    ledger: GardenLedger,
+    ownerId: String,
+): GardenLedger = ledger.copy(ownerId = ownerId)
+
 /**
  * Starts over after the gardener deletes the garden. The account is told on the next sync.
  */
-fun ledgerAfterGardenDeleted(ledger: GardenLedger): GardenLedger = GardenLedger(ownerId = ledger.ownerId, deleteWaiting = true)
+fun ledgerAfterGardenDeleted(ledger: GardenLedger): GardenLedger =
+    GardenLedger(ownerId = ledger.ownerId, accountChecked = ledger.accountChecked, deleteWaiting = true)
 
 /**
  * Gives an id to every space, container and plant that has none, and notes the plants that left the
@@ -56,8 +63,7 @@ fun trackGarden(
     drafts: List<SetupDraft>,
     catalogue: List<CataloguePlant>,
 ): GardenLedger {
-    val plantIds = catalogue.associate { it.name to it.id }
-    val held = drafts.mapIndexed { index, draft -> trackSpace(ledger.spaces.getOrNull(index), draft, plantIds) }
+    val held = drafts.mapIndexed { index, draft -> trackSpace(ledger.spaces.getOrNull(index), draft, catalogue) }
     val kept = held.flatMap { space -> space.plants.map { it.id } }.toSet()
     val gone =
         ledger.spaces
@@ -70,15 +76,29 @@ fun trackGarden(
 private fun trackSpace(
     held: LedgerSpace?,
     draft: SetupDraft,
-    plantIds: Map<String, String>,
+    catalogue: List<CataloguePlant>,
 ): LedgerSpace {
     val space = held ?: LedgerSpace(id = newRowId())
     val containers =
         draft.containers().mapIndexed { index, _ ->
             space.containers.getOrNull(index) ?: LedgerContainer(id = newRowId())
         }
-    val plants = draft.plants.distinctBy { it.name }.map { trackPlant(space.plants, it, plantIds[it.name]) }
-    return space.copy(containers = containers, plants = plants)
+    val plants =
+        draft.plants.distinctBy { it.name }.map { trackPlant(space.plants, it, cataloguePlantId(it.name, catalogue)) }
+    return space.copy(containers = containers, plants = plants + rowsSharingAName(space.plants, plants))
+}
+
+/**
+ * Finds the saved rows that share a name with a plant still in the garden. "Beans" and "Bean" are
+ * two rows with one catalogue name, and a new phone shows them as one plant. Neither was removed.
+ */
+private fun rowsSharingAName(
+    held: List<LedgerPlant>,
+    tracked: List<LedgerPlant>,
+): List<LedgerPlant> {
+    val trackedIds = tracked.map { it.id }
+    val names = tracked.map { it.name }
+    return held.filter { it.state == LedgerState.Saved && it.id !in trackedIds && it.name in names }
 }
 
 /**
@@ -123,6 +143,7 @@ fun gardenLedgerText(ledger: GardenLedger): String =
         jsonObject(
             mapOf(
                 "ownerId" to jsonTextOrNull(ledger.ownerId),
+                "accountChecked" to jsonBoolValue(ledger.accountChecked),
                 "gardenOnAccount" to jsonBoolValue(ledger.gardenOnAccount),
                 "deleteWaiting" to jsonBoolValue(ledger.deleteWaiting),
                 "spaces" to JsonValue.Arr(ledger.spaces.map(::ledgerSpaceJson)),
@@ -139,6 +160,7 @@ fun gardenLedgerFrom(text: String?): GardenLedger {
     val fields = text?.let(::parseJson)?.asObject() ?: return GardenLedger()
     return GardenLedger(
         ownerId = fields.stringField("ownerId"),
+        accountChecked = fields.booleanField("accountChecked") ?: false,
         gardenOnAccount = fields.booleanField("gardenOnAccount") ?: false,
         deleteWaiting = fields.booleanField("deleteWaiting") ?: false,
         spaces = fields.objectsIn("spaces").mapNotNull(::ledgerSpaceFrom),

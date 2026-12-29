@@ -149,7 +149,7 @@ private fun plantingFields(
     return mapOf(
         "id" to jsonStringValue(plant.id),
         "plant_id" to jsonStringValue(plant.plantId),
-        "start_method" to jsonTextOrNull(drafted?.startMethod ?: draft.startMethod),
+        "started_as" to jsonTextOrNull(startedAsFrom(drafted?.startMethod ?: draft.startMethod)),
     )
 }
 

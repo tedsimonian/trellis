@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import app.trellis.AccountCheck
 import app.trellis.CatalogueReading
 import app.trellis.DayForecast
 import app.trellis.Destination
@@ -65,6 +66,7 @@ import app.trellis.android.garden.spaceKindOf
 import app.trellis.android.garden.weatherKindOf
 import app.trellis.android.journal.LocalJournalColors
 import app.trellis.android.journal.colorsFor
+import app.trellis.android.screens.AccountCheckScreen
 import app.trellis.android.screens.CatalogueScreen
 import app.trellis.android.screens.ContainerScreen
 import app.trellis.android.screens.CoverActions
@@ -156,7 +158,7 @@ fun TrellisApp(
     }
 
     LaunchedEffect(Unit) {
-        openHeldSession(store, services)
+        store.openHeldBook()
         snapshotFlow { store.syncRequest }.collect { withContext(Dispatchers.IO) { store.syncAccount() } }
     }
 
@@ -182,7 +184,6 @@ fun TrellisApp(
         signInFailed = outcome == SignInOutcome.Failed
         if (outcome == SignInOutcome.SignedIn) {
             coverPassword = ""
-            store.restoreGarden()
         }
         onOauthHandled()
     }
@@ -263,8 +264,19 @@ fun TrellisApp(
             colorsFor(store.book.settings.theme, weather ?: WeatherKind.Overcast)
         }
     CompositionLocalProvider(LocalJournalColors provides colors) {
-        if (shortWait || store.restoring) {
+        if (shortWait) {
             ShortWaitScreen()
+            return@CompositionLocalProvider
+        }
+        if (store.accountCheck != AccountCheck.Settled) {
+            AccountCheckScreen(
+                check = store.accountCheck,
+                conflict = store.gardenConflict,
+                onTryAgain = store::checkAccountAgain,
+                onKeepAccount = store::keepAccountGarden,
+                onKeepPhone = store::keepPhoneGarden,
+                onSignOut = store::signOut,
+            )
             return@CompositionLocalProvider
         }
         val book = store.book
@@ -554,6 +566,7 @@ fun TrellisApp(
                             .orEmpty(),
                     onDiary = { store.go(Destination.Diary) },
                     onSettings = { store.go(Destination.Settings) },
+                    onGarden = { store.go(Destination.GardenBook) },
                     onDidIt = { id -> store.markDone(id, day, nowIso()) },
                     onNotDone = { id, reason, note -> store.markNotDone(id, reason, note, day, nowIso()) },
                     onAddPhoto = {
@@ -586,6 +599,7 @@ fun TrellisApp(
                         GardenBookScreen(
                             book = book,
                             onRemovePlant = { name -> store.removeSavedPlant(name) },
+                            onChooseAgain = store::choosePlantAgain,
                             onAddPlant = {
                                 if (canAddPlant(book.drafts())) {
                                     store.update { it.copy(addingFromBook = true) }
@@ -680,6 +694,7 @@ fun TrellisApp(
                 GardenBookScreen(
                     book = book,
                     onRemovePlant = { name -> store.removeSavedPlant(name) },
+                    onChooseAgain = store::choosePlantAgain,
                     onAddPlant = {
                         if (canAddPlant(book.drafts())) {
                             store.update { it.copy(addingFromBook = true) }
@@ -940,19 +955,6 @@ private fun reverseGeocode(
     return found
 }
 
-private suspend fun openHeldSession(
-    store: GardenStore,
-    services: LiveServices,
-) {
-    val held = (store.sessionState as? SessionState.SignedIn)?.session ?: return
-    val restored = withContext(Dispatchers.IO) { refreshHeldSession(services, held, nowMs()) }
-    if (restored != null) {
-        store.keepIfSignedIn(SignInOutcome.SignedIn, restored)
-    } else {
-        store.signOut()
-    }
-}
-
 /**
  * Follows the phone's signal. The waiting answers and changes go out when it comes back.
  *
@@ -1063,7 +1065,6 @@ private fun applyCoverOutcome(
     )
     if (outcome == SignInOutcome.SignedIn) {
         bind.clearPassword()
-        bind.store.restoreGarden()
     }
 }
 

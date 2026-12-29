@@ -5,8 +5,13 @@ import app.trellis.ANSWER_DONE
 import app.trellis.AnsweredDay
 import app.trellis.AnsweredTask
 import app.trellis.DraftContainer
+import app.trellis.DraftPlant
 import app.trellis.EXPOSURE_OUTDOOR
+import app.trellis.START_SEEDS
 import app.trellis.SetupDraft
+import app.trellis.TIME_A_WEEK
+import app.trellis.TIME_MINUTE
+import app.trellis.TIME_ONCE_A_WEEK
 import app.trellis.android.garden.CachedDiaryDay
 import app.trellis.android.garden.MATERIAL_CLAY
 import app.trellis.android.garden.PLACE_RAISED
@@ -15,6 +20,8 @@ import app.trellis.android.garden.SHAPE_ROUND
 import app.trellis.android.garden.TimeChoice
 import app.trellis.android.garden.withAnsweredDays
 import app.trellis.android.garden.withGarden
+import app.trellis.android.garden.withPlantReplaced
+import app.trellis.android.garden.withTimeAsChosen
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -33,10 +40,31 @@ class AccountBookTest {
     }
 
     @Test
-    fun onceAWeekStaysChosenWhenTheAccountAgrees() {
-        val held = accountDraft().copy(timeUnit = "minute", timePeriod = "week")
-        val book = PhoneBook(setup = held, gardenSaved = true, timeChoice = TimeChoice.OnceAWeek)
-        assertEquals(TimeChoice.OnceAWeek, book.withGarden(listOf(held)).timeChoice)
+    fun onceAWeekComesBackAsOnceAWeek() {
+        val draft = accountDraft().copy(timeUnit = TIME_MINUTE, timePeriod = TIME_ONCE_A_WEEK)
+        assertEquals(TimeChoice.OnceAWeek, PhoneBook().withGarden(listOf(draft)).timeChoice)
+    }
+
+    @Test
+    fun onceAWeekFromAnEarlierBuildIsKept() {
+        val stored = accountDraft().copy(timeUnit = TIME_MINUTE, timePeriod = TIME_A_WEEK)
+        val book = PhoneBook(setup = stored, timeChoice = TimeChoice.OnceAWeek).withTimeAsChosen()
+        assertEquals(TIME_ONCE_A_WEEK, book.setup.timePeriod)
+    }
+
+    @Test
+    fun aPlantChosenAgainKeepsItsPlace() {
+        val greens = DraftPlant("sukuma-wiki", "Sukuma wiki", START_SEEDS, containerIndex = 1)
+        val book = PhoneBook(setup = SetupDraft(plants = listOf(DraftPlant("mint", "Mint"), greens)))
+        val chosen = book.withPlantReplaced("Sukuma wiki", DraftPlant("kale", "Kale"))
+        assertEquals(DraftPlant("kale", "Kale", START_SEEDS, containerIndex = 1), chosen.setup.plants.last())
+        assertEquals(
+            listOf("Mint"),
+            book
+                .withPlantReplaced("Sukuma wiki", DraftPlant("mint", "Mint"))
+                .setup.plants
+                .map { it.name },
+        )
     }
 
     @Test

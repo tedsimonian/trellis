@@ -7,11 +7,13 @@ import androidx.compose.runtime.setValue
 import app.trellis.ANSWER_DECLINED
 import app.trellis.ANSWER_DONE
 import app.trellis.AccountApi
+import app.trellis.AccountCheck
 import app.trellis.ApiClient
 import app.trellis.DayForecast
 import app.trellis.Destination
 import app.trellis.DraftContainer
 import app.trellis.DraftPlant
+import app.trellis.GardenConflict
 import app.trellis.GardenLedger
 import app.trellis.GardenPlace
 import app.trellis.GardenSync
@@ -21,11 +23,17 @@ import app.trellis.JournalUnits
 import app.trellis.LiveServices
 import app.trellis.OfflineMark
 import app.trellis.OfflineQueue
-import app.trellis.PhoneGarden
 import app.trellis.PlaceLookup
 import app.trellis.SessionState
 import app.trellis.SessionStore
 import app.trellis.SetupDraft
+import app.trellis.TIME_A_DAY
+import app.trellis.TIME_A_WEEK
+import app.trellis.TIME_HOUR
+import app.trellis.TIME_MINUTE
+import app.trellis.TIME_ONCE_A_WEEK
+import app.trellis.accountCheckAfter
+import app.trellis.accountCheckBefore
 import app.trellis.canAddPlant
 import app.trellis.canAddSpace
 import app.trellis.destinationAllowed
@@ -33,6 +41,7 @@ import app.trellis.emptyGardenLedger
 import app.trellis.gpsPlaceFromMatch
 import app.trellis.isLocalSession
 import app.trellis.ledgerAfterGardenDeleted
+import app.trellis.ledgerOwnedBy
 import app.trellis.matchingPlaceForCity
 import app.trellis.openingDestination
 import app.trellis.prepareGarden
@@ -68,8 +77,13 @@ class GardenStore(
     var syncRequest by mutableIntStateOf(0)
         private set
 
-    var restoring by mutableStateOf(false)
+    var accountCheck by mutableStateOf(checkBeforeAccountAnswers())
         private set
+
+    var gardenConflict by mutableStateOf<GardenConflict?>(null)
+        private set
+
+    private var plantToReplace: String? = null
 
     private val lock = Any()
 
@@ -77,6 +91,7 @@ class GardenStore(
 
     fun go(next: Destination) {
         if (!destinationAllowed(sessionState, next)) return
+        if (next is Destination.GardenBook) plantToReplace = null
         destination = next
         if (next is Destination.Past) pastDay = next.day
     }
@@ -87,10 +102,40 @@ class GardenStore(
     ): SignInOutcome {
         if (outcome != SignInOutcome.SignedIn || session == null) return outcome
         sessions.write(session)
-        openBookOf(session.userId)
         sessionState = SessionState.SignedIn(session)
-        destination = openingDestination(sessionState, book.setup, book.gardenSaved)
+        openHeldBook()
         return outcome
+    }
+
+    /**
+     * Opens the signed-in gardener's own book. Setup waits until the account has said whether it
+     * holds a garden.
+     */
+    fun openHeldBook() {
+        val session = (sessionState as? SessionState.SignedIn)?.session ?: return
+        openBookOf(session.userId)
+        accountCheck = checkBeforeAccountAnswers()
+        destination = openingDestination(sessionState, book.setup, book.gardenSaved)
+        requestSync()
+    }
+
+    /**
+     * Stores the outcome of a refresh without moving the gardener to another page. Does nothing when
+     * the gardener signed out or signed in again while the refresh was on its way.
+     *
+     * @param refreshed the session to hold, or null when Supabase refused it
+     */
+    fun settleRefresh(
+        held: GardenerSession,
+        refreshed: GardenerSession?,
+    ) {
+        if ((sessionState as? SessionState.SignedIn)?.session != held) return
+        if (refreshed == null) {
+            signOut()
+            return
+        }
+        sessions.write(refreshed)
+        sessionState = SessionState.SignedIn(refreshed)
     }
 
     fun searchPlaces(typed: String): List<GardenPlace> = places.search(typed).orEmpty()
@@ -121,13 +166,30 @@ class GardenStore(
         synchronized(lock) { syncRequest += 1 }
     }
 
-    /**
-     * Holds the page after a new sign-in until the account has said whether it holds a garden.
-     */
-    fun restoreGarden() {
-        restoring = !book.gardenSaved
+    fun checkAccountAgain() {
+        accountCheck = AccountCheck.Checking
         requestSync()
     }
+
+    /**
+     * Drops the garden on this phone, which the account never had, and shows the account's.
+     */
+    fun keepAccountGarden() {
+        keep { it.withoutGarden().copy(ledger = emptyGardenLedger(it.ledger.ownerId)) }
+        destination = openingDestination(sessionState, book.setup, book.gardenSaved)
+        checkAccountAgain()
+    }
+
+    /**
+     * Deletes the garden on the account, then sends the one on this phone in its place.
+     */
+    fun keepPhoneGarden() {
+        keep { it.copy(ledger = ledgerAfterGardenDeleted(it.ledger)) }
+        checkAccountAgain()
+    }
+
+    private fun checkBeforeAccountAnswers(): AccountCheck =
+        if (sessionState is SessionState.SignedIn) accountCheckBefore(book.phoneGarden()) else AccountCheck.Settled
 
     private fun keep(change: (PhoneBook) -> PhoneBook): PhoneBook =
         synchronized(lock) {
@@ -146,7 +208,7 @@ class GardenStore(
         val ownerId = book.ledger.ownerId
         if (ownerId == userId) return
         if (ownerId == null) {
-            keep { it.copy(ledger = it.ledger.copy(ownerId = userId)) }
+            keep { it.copy(ledger = ledgerOwnedBy(it.ledger, userId)) }
             return
         }
         disk.setAside(ownerId, book)
@@ -179,7 +241,21 @@ class GardenStore(
         }
     }
 
+    /**
+     * Opens the plant list to choose a plant the account could not name. The earlier plant stays
+     * until another one is chosen.
+     */
+    fun choosePlantAgain(name: String) {
+        update { it.copy(addingFromBook = true) }
+        go(Destination.GardenAddPlant)
+        plantToReplace = name
+    }
+
     fun togglePlant(name: String) {
+        plantToReplace?.let { earlierName ->
+            plantToReplace = null
+            return update { it.withPlantReplaced(earlierName, DraftPlant(cropSlug(name), name)) }
+        }
         val drafts = book.drafts()
         updateSetup { draft ->
             val plants = draft.plants.toMutableList()
@@ -222,8 +298,13 @@ class GardenStore(
         amount: Int,
         choice: TimeChoice,
     ) {
-        val unit = if (choice == TimeChoice.HoursADay) "hour" else "minute"
-        val period = if (choice == TimeChoice.MinutesAWeek || choice == TimeChoice.OnceAWeek) "week" else "day"
+        val unit = if (choice == TimeChoice.HoursADay) TIME_HOUR else TIME_MINUTE
+        val period =
+            when (choice) {
+                TimeChoice.MinutesADay, TimeChoice.HoursADay -> TIME_A_DAY
+                TimeChoice.MinutesAWeek -> TIME_A_WEEK
+                TimeChoice.OnceAWeek -> TIME_ONCE_A_WEEK
+            }
         update {
             it.copy(
                 timeChoice = choice,
@@ -247,6 +328,7 @@ class GardenStore(
     fun signOut() {
         sessions.clear()
         sessionState = SessionState.SignedOut
+        accountCheck = AccountCheck.Settled
         destination = Destination.Cover
     }
 
@@ -257,6 +339,7 @@ class GardenStore(
         }
         sessions.clear()
         sessionState = SessionState.SignedOut
+        accountCheck = AccountCheck.Settled
         keep { PhoneBook(settings = it.settings) }
         destination = Destination.Cover
     }
@@ -382,25 +465,29 @@ class GardenStore(
      * page already counts them. Runs off the main thread, one at a time.
      */
     fun syncAccount() {
-        val account = freshSession()?.let(services::account)
-        val api = services.api()
-        if (account != null && api != null) {
-            settleAnswers(account)
-            syncSavedGarden(api, account)
-            readJournal(account)
-        }
+        val askedBefore = syncRequest
+        val sync = syncWithAccount()
         if (book.gardenSaved && book.weather == null) refreshWeather(gardenDay())
-        restoring = false
+        val anotherSyncFollows = syncRequest != askedBefore
+        if (anotherSyncFollows || sessionState !is SessionState.SignedIn) return
+        gardenConflict = sync?.conflict ?: gardenConflict
+        accountCheck = accountCheckAfter(accountCheck, sync, book.phoneGarden())
+    }
+
+    private fun syncWithAccount(): GardenSync? {
+        val account = freshSession()?.let(services::account) ?: return null
+        val api = services.api() ?: return null
+        settleAnswers(account)
+        val sync = syncSavedGarden(api, account)
+        if (sync != null && sync.conflict == null) readJournal(account)
+        return sync
     }
 
     private fun freshSession(): GardenerSession? {
         val held = (sessionState as? SessionState.SignedIn)?.session ?: return null
-        val fresh = refreshHeldSession(services, held, Instant.now().toEpochMilli()) ?: return null
-        if (fresh == held) return held
-        if (sessionState != SessionState.SignedIn(held)) return null
-        sessions.write(fresh)
-        sessionState = SessionState.SignedIn(fresh)
-        return fresh
+        val refreshed = refreshHeldSession(services, held, Instant.now().toEpochMilli())
+        if (refreshed != held) settleRefresh(held, refreshed)
+        return refreshed?.takeIf { sessionState == SessionState.SignedIn(it) }
     }
 
     private fun settleAnswers(account: AccountApi) {
@@ -415,13 +502,14 @@ class GardenStore(
     private fun syncSavedGarden(
         api: ApiClient,
         account: AccountApi,
-    ) {
-        val before = book
-        val drafts = if (before.gardenSaved) before.drafts() else emptyList()
-        val ledger = if (before.gardenSaved) prepareGarden(api, PhoneGarden(drafts, before.ledger)) else before.ledger
-        if (!keepLedger(before.ledger, ledger)) return requestSync()
-        val sync = syncGarden(account, drafts, ledger)
-        applySync(drafts, ledger, sync)
+    ): GardenSync? {
+        val phone = book.phoneGarden()
+        val ledger = if (phone.drafts.isEmpty()) phone.ledger else prepareGarden(api, phone)
+        if (!keepLedger(phone.ledger, ledger)) {
+            requestSync()
+            return null
+        }
+        return syncGarden(account, phone.drafts, ledger).also { applySync(phone.drafts, ledger, it) }
     }
 
     /**
@@ -445,7 +533,7 @@ class GardenStore(
         var changedMeanwhile = false
         val after =
             keep {
-                val now = if (it.gardenSaved) it.drafts() else emptyList()
+                val now = it.phoneGarden().drafts
                 changedMeanwhile = it.ledger != ledger || now != sent
                 val drafts = sync.drafts
                 when {

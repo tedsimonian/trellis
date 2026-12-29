@@ -121,27 +121,82 @@ class GardenSyncTest {
 
     @Test
     fun aRefusedPlantIsSentAgainOnceTheCatalogueNamesIt() {
-        val drafts = listOf(gardenDraft("Beans"))
-        val guessed = trackGarden(GardenLedger(), drafts, catalogue = emptyList())
-        val refused = syncGarden(account, drafts, guessed)
+        val drafts = listOf(gardenDraft("Runner"))
+        val refused = sync(drafts, GardenLedger())
         assertTrue(savedPlantIds().isEmpty())
-        sync(refused.drafts!!, refused.ledger)
+        val named = listOf(CataloguePlant("bean", "Runner", adviceWithheld = false, placeNeeds = null))
+        syncGarden(account, drafts, trackGarden(refused.ledger, drafts, named))
         assertEquals(setOf("bean"), savedPlantIds())
     }
 
     @Test
-    fun anAccountThatAlreadyHoldsAGardenKeepsIt() {
+    fun twoDifferentGardensWaitForTheGardenerToChoose() {
         sync(listOf(gardenDraft("Basil")), GardenLedger())
-        val otherPhone = sync(listOf(gardenDraft("Mint")), GardenLedger())
+        val phoneGarden = listOf(gardenDraft("Mint"))
+        val asked = sync(phoneGarden, GardenLedger())
         assertEquals(setOf("basil"), savedPlantIds())
+        assertNull(asked.drafts)
+        assertEquals(GardenConflict(accountPlants = listOf("basil"), phonePlants = listOf("Mint")), asked.conflict)
+
+        val chosen = sync(phoneGarden, ledgerAfterGardenDeleted(asked.ledger))
+        assertNull(chosen.conflict)
+        assertEquals(setOf("mint"), savedPlantIds())
+    }
+
+    @Test
+    fun setupWaitsUntilTheAccountHasAnswered() {
+        val fresh = PhoneGarden(emptyList(), GardenLedger())
+        assertEquals(AccountCheck.Checking, accountCheckBefore(fresh))
+        http.reachable = false
+        val lost = syncGarden(account, fresh.drafts, fresh.ledger)
+        assertEquals(AccountCheck.Unreachable, accountCheckAfter(AccountCheck.Checking, lost, PhoneGarden(emptyList(), lost.ledger)))
+        http.reachable = true
+        val read = syncGarden(account, fresh.drafts, lost.ledger)
+        assertEquals(AccountCheck.Settled, accountCheckAfter(AccountCheck.Unreachable, read, PhoneGarden(emptyList(), read.ledger)))
+    }
+
+    @Test
+    fun aLostSyncDoesNotAnswerTheQuestionOfTwoGardens() {
+        val phone = PhoneGarden(listOf(gardenDraft("Mint")), GardenLedger())
+        assertEquals(AccountCheck.TwoGardens, accountCheckAfter(AccountCheck.TwoGardens, sync = null, phone))
+    }
+
+    @Test
+    fun anUnknownPlantIsNamedAndTheRestIsSaved() {
+        val drafts = listOf(gardenDraft("Basil", "Sukuma wiki"))
+        assertTrue(unsavedGardenIn(PhoneGarden(drafts, GardenLedger())).waitsOnThisPhone)
+        val saved = sync(drafts, GardenLedger())
         assertEquals(
-            listOf("basil"),
-            otherPhone.drafts!!
-                .single()
-                .plants
-                .map { it.cropSlug },
+            UnsavedGarden(plantsToChooseAgain = listOf("Sukuma wiki"), waitsOnThisPhone = false),
+            unsavedGardenIn(PhoneGarden(saved.drafts!!, saved.ledger)),
         )
-        assertEquals(1, otherPhone.ledger.spaces.size)
+    }
+
+    @Test
+    fun twoPlantsWithOneCatalogueNameBothStayOnTheAccount() {
+        sync(listOf(gardenDraft("Beans", "Bean")), GardenLedger())
+        val restored = syncGarden(account, emptyList(), GardenLedger())
+        val again = sync(restored.drafts!!, restored.ledger)
+        assertEquals(2, http.plantings.size)
+        assertEquals(
+            1,
+            again.drafts!!
+                .single()
+                .plants.size,
+        )
+    }
+
+    @Test
+    fun howAPlantWasStartedComesBackAsChosen() {
+        sync(listOf(gardenDraft("Basil").copy(startMethod = START_YOUNG_PLANTS)), GardenLedger())
+        assertEquals(
+            "young_plant",
+            http.plantings.values
+                .single()
+                .stringField("started_as"),
+        )
+        val restored = syncGarden(account, emptyList(), GardenLedger())
+        assertEquals(START_YOUNG_PLANTS, restored.drafts!!.single().startMethod)
     }
 
     @Test
@@ -150,7 +205,7 @@ class GardenSyncTest {
         http.forgetGarden()
         val sync = sync(saved.drafts!!, saved.ledger)
         assertEquals(emptyList(), sync.drafts)
-        assertEquals(GardenLedger(ownerId = "person-1"), sync.ledger)
+        assertEquals(GardenLedger(ownerId = "person-1", accountChecked = true), sync.ledger)
     }
 
     @Test

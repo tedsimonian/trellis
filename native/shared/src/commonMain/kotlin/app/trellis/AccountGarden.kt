@@ -129,9 +129,27 @@ private fun plantingIn(fields: Map<String, JsonValue>): AccountPlanting? {
         containerId = fields.stringField("container_id") ?: return null,
         plantId = plantId,
         name = fields.stringField("name") ?: plantId,
-        startMethod = fields.stringField("start_method"),
+        startMethod = startMethodFrom(fields.stringField("started_as")),
     )
 }
+
+private const val STARTED_AS_SEED = "seed"
+
+private const val STARTED_AS_YOUNG_PLANT = "young_plant"
+
+private fun startMethodFrom(startedAs: String?): String? =
+    when (startedAs) {
+        STARTED_AS_SEED -> START_SEEDS
+        STARTED_AS_YOUNG_PLANT -> START_YOUNG_PLANTS
+        else -> null
+    }
+
+internal fun startedAsFrom(startMethod: String?): String? =
+    when (startMethod) {
+        START_SEEDS -> STARTED_AS_SEED
+        START_YOUNG_PLANTS -> STARTED_AS_YOUNG_PLANT
+        else -> null
+    }
 
 private const val SETTING_OUTDOORS = "outdoors"
 

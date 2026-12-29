@@ -110,7 +110,7 @@ internal fun bookFromJson(json: JSONObject): PhoneBook =
         askedMoreContainers = json.optBoolean("askedMoreContainers"),
         pendingContainer = json.optJSONObject("pendingContainer")?.let(::containerFromJson),
         ledger = gardenLedgerFrom(json.optString("ledger").ifEmpty { null }),
-    )
+    ).withTimeAsChosen()
 
 private fun setupToJson(setup: SetupDraft): JSONObject =
     JSONObject()
