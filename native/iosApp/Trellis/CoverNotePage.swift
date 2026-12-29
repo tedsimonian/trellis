@@ -24,7 +24,7 @@ struct CoverNotePage: View {
                 CoverNoticeText(notice: notice, paperWidth: paperWidth)
             }
             CoverInkLink(title: CoverCopy.backToSignIn, theme: .cleanWhite, paperWidth: paperWidth) {
-                session.turnCover(to: .signIn)
+                session.turnCover(to: .signin)
             }
         }
         .frame(width: box.width, alignment: .topLeading)
@@ -34,7 +34,7 @@ struct CoverNotePage: View {
 
     @ViewBuilder
     private var field: some View {
-        if session.cover.step == CoverStep.forgotPassword {
+        if session.cover.step == CoverStep.forgotpassword {
             inkField(placeholder: JournalCopy.email, text: $session.email, kind: .email)
         } else if session.choosingPassword {
             inkField(placeholder: CoverCopy.newPassword, text: $session.password, kind: .newPassword)

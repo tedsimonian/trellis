@@ -4,15 +4,15 @@ import Shared
 extension JournalSession {
     var offersEmail: Bool { emailAccounts != nil }
 
-    var choosingPassword: Bool { cover.step == CoverStep.choosePassword }
+    var choosingPassword: Bool { cover.step == CoverStep.choosepassword }
 
-    var creatingAccount: Bool { cover.step == CoverStep.createAccount }
+    var creatingAccount: Bool { cover.step == CoverStep.createaccount }
 
     /**
      Turns to another page of the cover. A reset session nobody finished with is dropped.
      */
     func turnCover(to step: CoverStep) {
-        if step == CoverStep.forgotPassword || choosingPassword {
+        if step == CoverStep.forgotpassword || choosingPassword {
             password = ""
         }
         recovered = nil
@@ -26,7 +26,7 @@ extension JournalSession {
     func startCoverOver() {
         email = ""
         password = ""
-        turnCover(to: .signIn)
+        turnCover(to: .signin)
     }
 
     /**

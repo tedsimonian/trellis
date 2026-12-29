@@ -110,14 +110,14 @@ struct CoverSignInPage: View {
             theme: .cleanWhite,
             paperWidth: paperWidth
         ) {
-            session.turnCover(to: session.creatingAccount ? .signIn : .createAccount)
+            session.turnCover(to: session.creatingAccount ? .signin : .createaccount)
         }
         .placed(in: linkRow, alignment: .topLeading)
     }
 
     private var forgotLink: some View {
         CoverInkLink(title: CoverCopy.forgotPassword, theme: .cleanWhite, paperWidth: paperWidth) {
-            session.turnCover(to: .forgotPassword)
+            session.turnCover(to: .forgotpassword)
         }
         .placed(in: box(CoverLayoutKt.COVER_FORGOT), alignment: .topTrailing)
     }
