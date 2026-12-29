@@ -128,25 +128,6 @@ final class JournalSession: ObservableObject {
         signInFailed = false
     }
 
-    func signOut() {
-        Task { await finishSignOut() }
-    }
-
-    func finishSignOut() async {
-        await ClerkGardenAuth.signOut()
-        sessionStore.clear()
-        password = ""
-        needsCode = false
-        creatingAccount = false
-        signInFailed = false
-        settingsPane = "main"
-        route = .cover
-        releasedTasks = []
-        pendingTasks = []
-        pendingDay = ""
-        TaskNotice.cancel()
-    }
-
     func open(_ next: JournalRoute) {
         guard JournalBridge.allowed(next, store: sessionStore) else { return }
         if sessionStore.read() != nil && !garden.setupComplete && !next.isSetup && next != .cover {

@@ -6,6 +6,22 @@ extension JournalSession {
         Task { await finishClerkGoogle() }
     }
 
+    func signOut() {
+        Task { await finishSignOut() }
+    }
+
+    func finishSignOut() async {
+        await ClerkGardenAuth.signOut()
+        sessionStore.clear()
+        password = ""
+        needsCode = false
+        creatingAccount = false
+        signInFailed = false
+        settingsPane = "main"
+        route = .cover
+        clearReleasedReminders()
+    }
+
     func deleteAccount() {
         Task { await finishDeleteAccount() }
     }
@@ -45,5 +61,13 @@ extension JournalSession {
         settingsPane = "main"
         persist()
         route = .cover
+        clearReleasedReminders()
+    }
+
+    private func clearReleasedReminders() {
+        releasedTasks = []
+        pendingTasks = []
+        pendingDay = ""
+        TaskNotice.cancel()
     }
 }
