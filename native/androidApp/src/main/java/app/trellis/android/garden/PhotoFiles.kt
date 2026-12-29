@@ -6,13 +6,16 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
+import app.trellis.PHOTO_QUALITY_PERCENTS
 import app.trellis.photoFileName
+import app.trellis.photoFits
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
+import java.io.OutputStream
 
 private const val PHOTO_FOLDER = "journal-photos"
 private const val LONGEST_SIDE_PIXELS = 2048
-private const val JPEG_QUALITY = 82
 private const val QUARTER_TURN = 90f
 private const val HALF_TURN = 180f
 private const val THREE_QUARTER_TURN = 270f
@@ -28,8 +31,8 @@ class PhotoFiles(
     private val folder = File(context.filesDir, PHOTO_FOLDER)
 
     /**
-     * Copies a picked photo, upright and no larger than a page needs. The copy is drawn afresh, so
-     * the place the photo was taken stays behind.
+     * Copies a picked photo, upright and small enough to send, however large it was. The copy is
+     * drawn afresh, so the place the photo was taken stays behind.
      *
      * @returns false when the picked photo cannot be read
      */
@@ -40,21 +43,51 @@ class PhotoFiles(
         runCatching {
             val source = Uri.parse(uri)
             val photo = uprightPhoto { resolver.openInputStream(source) } ?: return false
-            folder.mkdirs()
-            val unfinished = File(folder, "$photoId.part")
-            unfinished.outputStream().use { photo.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
-            unfinished.renameTo(fileOf(photoId))
+            write(photoId, jpegThatFits(photo) ?: return false)
         }.getOrDefault(false)
+
+    /**
+     * Keeps a photo the account sent. Answers false when this phone has no room for it.
+     */
+    fun write(
+        photoId: String,
+        jpeg: ByteArray,
+    ): Boolean = runCatching { writeWhole(photoId) { it.write(jpeg) } }.getOrDefault(false)
 
     fun fileOf(photoId: String): File = File(folder, photoFileName(photoId))
 
     fun bytesOf(photoId: String): ByteArray? = fileOf(photoId).takeIf { it.isFile }?.readBytes()
 
+    fun delete(photoIds: List<String>) {
+        photoIds.forEach { fileOf(it).delete() }
+    }
+
+    /**
+     * Clears images no page holds, left by a change that was cut short. Only safe before a photo can
+     * be added, because an image is written before its page names it.
+     */
     fun keepOnly(photoIds: List<String>) {
         val kept = photoIds.map(::photoFileName).toSet()
         folder.listFiles()?.filter { it.name !in kept }?.forEach { it.delete() }
     }
+
+    private fun writeWhole(
+        photoId: String,
+        fill: (OutputStream) -> Unit,
+    ): Boolean {
+        folder.mkdirs()
+        val unfinished = File(folder, "$photoId.part")
+        unfinished.outputStream().use(fill)
+        return unfinished.renameTo(fileOf(photoId))
+    }
 }
+
+private fun jpegThatFits(photo: Bitmap): ByteArray? =
+    PHOTO_QUALITY_PERCENTS.firstNotNullOfOrNull { quality ->
+        val jpeg = ByteArrayOutputStream()
+        photo.compress(Bitmap.CompressFormat.JPEG, quality, jpeg)
+        jpeg.toByteArray().takeIf { photoFits(it.size) }
+    }
 
 /**
  * Reads a stored photo at about the size it is shown.

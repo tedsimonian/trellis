@@ -16,12 +16,15 @@ import app.trellis.OfflineMark
 import app.trellis.SetupDraft
 import app.trellis.TASK_STATUS_RELEASED
 import app.trellis.TemperatureUnit
+import app.trellis.gardenLedgerFrom
+import app.trellis.gardenLedgerText
 import app.trellis.photoStateNamed
 import org.json.JSONArray
 import org.json.JSONObject
 
 private const val BOOK_PREFS = "trellis.book"
 private const val BOOK_KEY = "book"
+private const val SET_ASIDE_KEY_PREFIX = "book."
 
 class GardenDisk(
     context: Context,
@@ -36,7 +39,37 @@ class GardenDisk(
     fun write(book: PhoneBook) {
         prefs.edit().putString(BOOK_KEY, bookToJson(book).toString()).apply()
     }
+
+    /**
+     * Puts one person's book away while another person uses this phone.
+     */
+    fun setAside(
+        ownerId: String,
+        book: PhoneBook,
+    ) {
+        prefs.edit().putString(SET_ASIDE_KEY_PREFIX + ownerId, bookToJson(book).toString()).apply()
+    }
+
+    /**
+     * Takes back the book put away for this person. Answers null when there is none.
+     */
+    fun takeBack(ownerId: String): PhoneBook? {
+        val key = SET_ASIDE_KEY_PREFIX + ownerId
+        val stored = prefs.getString(key, null) ?: return null
+        prefs.edit().remove(key).apply()
+        return bookFromJson(JSONObject(stored))
+    }
+
+    /**
+     * Names every photo on this phone, with those in a book put away for someone else.
+     */
+    fun everyPhotoId(): List<String> =
+        prefs.all.values
+            .filterIsInstance<String>()
+            .let(::photoIdsIn)
 }
+
+internal fun photoIdsIn(storedBooks: List<String>): List<String> = storedBooks.flatMap { bookFromJson(JSONObject(it)).photos }.map { it.id }
 
 internal fun bookToJson(book: PhoneBook): JSONObject =
     JSONObject()
@@ -59,6 +92,7 @@ internal fun bookToJson(book: PhoneBook): JSONObject =
         .put("addingFromBook", book.addingFromBook)
         .put("askedMoreContainers", book.askedMoreContainers)
         .put("pendingContainer", book.pendingContainer?.let(::containerToJson))
+        .put("ledger", gardenLedgerText(book.ledger))
 
 internal fun bookFromJson(json: JSONObject): PhoneBook =
     PhoneBook(
@@ -87,7 +121,8 @@ internal fun bookFromJson(json: JSONObject): PhoneBook =
         addingFromBook = json.optBoolean("addingFromBook"),
         askedMoreContainers = json.optBoolean("askedMoreContainers"),
         pendingContainer = json.optJSONObject("pendingContainer")?.let(::containerFromJson),
-    )
+        ledger = gardenLedgerFrom(json.optString("ledger").ifEmpty { null }),
+    ).withTimeAsChosen()
 
 private fun setupToJson(setup: SetupDraft): JSONObject =
     JSONObject()
@@ -100,6 +135,7 @@ private fun setupToJson(setup: SetupDraft): JSONObject =
         .put("greenhouseKind", setup.greenhouseKind)
         .put("plants", JSONArray(setup.plants.map(::plantToJson)))
         .put("startMethod", setup.startMethod)
+        .put("startedAsNote", setup.startedAsNote)
         .put("container", setup.container?.let(::containerToJson))
         .put("extraContainers", JSONArray(setup.extraContainers.map(::containerToJson)))
         .put("spacesSeen", setup.spacesSeen)
@@ -119,6 +155,7 @@ private fun setupFromJson(json: JSONObject): SetupDraft =
         greenhouseKind = json.optString("greenhouseKind").ifEmpty { null },
         plants = json.optJSONArray("plants").objects(::plantFromJson),
         startMethod = json.optString("startMethod").ifEmpty { null },
+        startedAsNote = json.optString("startedAsNote").ifEmpty { null },
         container = json.optJSONObject("container")?.let(::containerFromJson),
         extraContainers = json.optJSONArray("extraContainers").objects(::containerFromJson),
         spacesSeen = json.optBoolean("spacesSeen"),
@@ -154,6 +191,7 @@ private fun plantToJson(plant: DraftPlant): JSONObject =
         .put("cropSlug", plant.cropSlug)
         .put("name", plant.name)
         .put("startMethod", plant.startMethod)
+        .put("startedAsNote", plant.startedAsNote)
         .put("containerIndex", plant.containerIndex)
 
 private fun plantFromJson(json: JSONObject): DraftPlant =
@@ -161,6 +199,7 @@ private fun plantFromJson(json: JSONObject): DraftPlant =
         cropSlug = json.optString("cropSlug"),
         name = json.optString("name"),
         startMethod = json.optString("startMethod").ifEmpty { null },
+        startedAsNote = json.optString("startedAsNote").ifEmpty { null },
         containerIndex = json.optInt("containerIndex"),
     )
 
@@ -245,7 +284,6 @@ private fun diaryFromJson(json: JSONObject): CachedDiaryDay =
 private fun photoToJson(photo: JournalPhoto): JSONObject =
     JSONObject()
         .put("id", photo.id)
-        .put("ownerId", photo.ownerId)
         .put("day", photo.day)
         .put("taskId", photo.taskId)
         .put("state", photo.state.name)
@@ -257,7 +295,6 @@ private fun photoToJson(photo: JournalPhoto): JSONObject =
 private fun photoFromJson(json: JSONObject): JournalPhoto =
     JournalPhoto(
         id = json.optString("id"),
-        ownerId = json.optString("ownerId"),
         day = json.optString("day"),
         taskId = json.optString("taskId"),
         state = photoStateNamed(json.optString("state")),
@@ -272,6 +309,7 @@ private fun markToJson(mark: OfflineMark): JSONObject =
         .put("note", mark.note)
         .put("photoPath", mark.photoPath)
         .put("synced", mark.synced)
+        .put("reason", mark.reason)
 
 private fun markFromJson(json: JSONObject): OfflineMark =
     OfflineMark(
@@ -282,6 +320,7 @@ private fun markFromJson(json: JSONObject): OfflineMark =
         note = json.optString("note").ifEmpty { null },
         photoPath = json.optString("photoPath").ifEmpty { null },
         synced = json.optBoolean("synced"),
+        reason = json.optString("reason").ifEmpty { null },
     )
 
 private inline fun <reified T : Enum<T>> enumValue(

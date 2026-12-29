@@ -27,14 +27,37 @@ struct TapedPhotosView: View {
 
 struct FullPhotoView: View {
     @EnvironmentObject private var session: JournalSession
+    @State private var asking = false
     let photo: JournalPhoto
 
     var body: some View {
+        ZStack {
+            fullPhoto
+            if asking {
+                Color.black.opacity(0.18).ignoresSafeArea()
+                ConfirmAsk(
+                    theme: session.theme,
+                    ask: JournalCopy.removePhotoAsk,
+                    keep: JournalCopy.keepPhoto,
+                    act: JournalCopy.removePhoto,
+                    onKeep: { asking = false },
+                    onAct: { session.removePhoto(photo) }
+                )
+            }
+        }
+    }
+
+    private var fullPhoto: some View {
         VStack {
             StoredPhotoView(photoId: photo.id, longestSide: longestKeptSide, fills: false)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            CircledButton(title: JournalCopy.close, theme: session.theme) {
-                session.openedPhoto = nil
+            HStack(spacing: 10) {
+                CircledButton(title: JournalCopy.close, theme: session.theme) {
+                    session.openedPhoto = nil
+                }
+                CircledButton(title: JournalCopy.removePhoto, theme: session.theme) {
+                    asking = true
+                }
             }
         }
         .padding(24)

@@ -52,26 +52,11 @@ extension JournalSession {
     }
 
     func showPending(_ tasks: [JournalTask]) {
-        releasedTasks = JournalPageKt.withoutSampleCoaching(tasks: tasks)
-        let page = JournalBridge.todayPage(
-            day: gardenDayKey,
-            weather: weather,
-            pending: releasedTasks,
-            offline: offline
-        )
-        var cards: [JournalCard] = []
-        if let task = page.task {
-            cards.append(JournalBridge.card(from: task))
-        }
-        if page.anotherTaskWaiting {
-            cards.append(contentsOf: releasedTasks.dropFirst().map(JournalBridge.card))
-        }
-        pendingTasks = cards
+        pendingTasks = JournalPageKt.withoutSampleCoaching(tasks: tasks).map(JournalBridge.card)
     }
 
     func record(task: JournalCard, outcome: TaskOutcome, reason: String?) {
         pendingTasks.removeAll { $0.id == task.id }
-        releasedTasks.removeAll { $0.id == task.id }
         let key = gardenDayKey
         let line = DiaryLine(
             id: UUID(),
@@ -95,38 +80,28 @@ extension JournalSession {
         }
         photos = JournalPhotoKt.photosAnswered(photos: photos, taskId: task.id, day: key)
         persist()
-        queueMark(task: task, outcome: outcome, note: line.note, day: key)
-        showPending(releasedTasks)
+        queueMark(line, day: key)
     }
 
-    func queueMark(task: JournalCard, outcome: TaskOutcome, note: String?, day: String) {
+    func queueMark(_ line: DiaryLine, day: String) {
         let mark = OfflineMark(
-            taskKey: task.id,
+            taskKey: line.taskId,
             occurredAt: JournalBridge.isoNow(),
-            answer: outcome == .done ? OfflineQueueKt.ANSWER_DONE : OfflineQueueKt.ANSWER_DECLINED,
+            answer: line.outcome == .done ? OfflineQueueKt.ANSWER_DONE : OfflineQueueKt.ANSWER_DECLINED,
             answeredOn: day,
-            note: note,
-            photoPath: photoPath(taskId: task.id, day: day),
-            synced: false
+            note: line.note,
+            photoPath: photoPath(taskId: line.taskId, day: day),
+            synced: false,
+            reason: line.reason
         )
         offlineQueue.enqueue(mark: mark)
         persistMarks()
-        if !offline {
-            Task {
-                await syncOfflineMarks()
-                await sendPhotos()
-            }
-        }
+        Task { await syncAccount() }
     }
 
     private func photoPath(taskId: String, day: String) -> String? {
         JournalPhotoKt.photosBesideTask(photos: photos, taskId: taskId, day: day)
             .last
             .map { JournalPhotoKt.photoFileName(photoId: $0.id) }
-    }
-
-    func syncOfflineMarks() async {
-        guard let session = sessionStore.read(), JournalBridge.isSignedIn(session) else { return }
-        askProductGarden(session)
     }
 }

@@ -14,10 +14,14 @@ data class HttpRequest(
 
 fun bodyBytes(request: HttpRequest): ByteArray? = request.bytes ?: request.body?.encodeToByteArray()
 
-data class HttpResponse(
+class HttpResponse(
     val status: Int,
-    val body: String,
-)
+    val bytes: ByteArray,
+) {
+    constructor(status: Int, body: String) : this(status, body.encodeToByteArray())
+
+    val body: String by lazy { bytes.decodeToString() }
+}
 
 fun interface HttpCall {
     /**

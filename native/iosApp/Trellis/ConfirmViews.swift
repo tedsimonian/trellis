@@ -1,3 +1,4 @@
+import Shared
 import SwiftUI
 
 private let agreePhrase = "I agree"
@@ -16,6 +17,7 @@ struct GardenBookView: View {
             ForEach(session.garden.spaces) { space in
                 spaceLines(space)
             }
+            unsavedLines(UnsavedGardenKt.unsavedGardenIn(phone: session.phoneGarden()))
             WrittenLink(title: JournalCopy.addAPlant, theme: session.theme) {
                 guard session.gardenPlantCount() < FreeAccount.plantLimit else { return }
                 session.garden.addingFromBook = true
@@ -53,6 +55,31 @@ struct GardenBookView: View {
             Spacer()
         }
         .foregroundStyle(session.theme.ink)
+    }
+
+    @ViewBuilder
+    private func unsavedLines(_ unsaved: UnsavedGarden) -> some View {
+        ForEach(unsaved.plantsToChooseAgain, id: \.self) { name in
+            mutedLine(JournalCopy.plantNotListed(name))
+            WrittenLink(title: JournalCopy.choosePlantAgain(name), theme: session.theme) {
+                session.choosePlantAgain(name)
+            }
+        }
+        if let spot = unsaved.containerToFinish {
+            mutedLine(JournalCopy.containerUnfinished)
+            WrittenLink(title: JournalCopy.finishContainer, theme: session.theme) {
+                session.finishContainer(spot)
+            }
+        }
+        if unsaved.waitsOnThisPhone {
+            mutedLine(JournalCopy.gardenWaitsHere)
+        }
+    }
+
+    private func mutedLine(_ line: String) -> some View {
+        Text(line)
+            .font(JournalFont.hand(JournalMeasure.handwrittenBody))
+            .foregroundStyle(session.theme.muted)
     }
 
     private func spaceLines(_ space: JournalSpace) -> some View {

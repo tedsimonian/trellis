@@ -110,6 +110,7 @@ enum JournalCopy {
     static let oneSpaceOnly = String(localized: "A free account holds one space.")
     static let howMuchTime = String(localized: "How much time?")
     static let minutesADay = String(localized: "minutes a day")
+    static let hoursADay = String(localized: "hours a day")
     static let minutesAWeek = String(localized: "minutes a week")
     static let onceAWeek = String(localized: "once a week")
     static let isThisCorrect = String(localized: "Is this correct?")
@@ -169,8 +170,54 @@ enum JournalCopy {
     static let keepAccount = String(localized: "Keep my account")
     static let keepGarden = String(localized: "Keep my garden")
     static let keepPlant = String(localized: "Keep this plant")
+    static let removePhoto = String(localized: "Remove")
+    static let keepPhoto = String(localized: "Keep this photo")
+    static let removePhotoAsk = String(
+        localized: "This photo will be removed from your journal and your account."
+    )
     static let deleteGardenAsk = String(localized: "Delete this garden?")
+    static let plantsNeedChoosing = String(localized: "A plant needs choosing again")
+    static let containerUnfinished = String(
+        localized: "One container has no shape or material yet, so it and its plants are not on your account."
+    )
+    static let finishContainer = String(localized: "Finish this container")
+    static let gardenWaitsHere = String(
+        localized: "Not all of this garden is on your account yet. It is kept on this phone."
+    )
+    static let accountOutOfReach = String(localized: "Your account cannot be reached.")
+    static let accountOutOfReachHint = String(
+        localized: "Trellis checks for a garden on your account before you set up a new one."
+    )
+    static let tryAgain = String(localized: "Try again")
+    static let twoGardens = String(localized: "You have two gardens")
+    static let twoGardensHint = String(
+        localized: "Your account holds one and this phone holds another. Only one can be kept."
+    )
+    static let noPlantsYet = String(localized: "no plants yet")
+    static let keepAccountGarden = String(localized: "Keep the account's garden")
+    static let keepPhoneGarden = String(localized: "Keep this phone's garden")
+    static let deletePhoneGardenAsk = String(localized: "The garden on this phone will be deleted.")
+    static let deleteAccountGardenAsk = String(
+        localized: "The garden on your account and its diary will be deleted."
+    )
+    static let goBack = String(localized: "Go back")
     static let versionLine = String(localized: "Version 0.1.0-beta")
+
+    static func plantNotListed(_ name: String) -> String {
+        "\(name) is not a name in the plant list, so it gets no tasks yet."
+    }
+
+    static func choosePlantAgain(_ name: String) -> String {
+        "Choose \(name) again"
+    }
+
+    static func gardenOnAccount(_ plants: String) -> String {
+        "On your account: \(plants)"
+    }
+
+    static func gardenOnPhone(_ plants: String) -> String {
+        "On this phone: \(plants)"
+    }
 
     static func removePlantAsk(_ name: String) -> String {
         "Remove \(name)?"

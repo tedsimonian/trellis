@@ -11,15 +11,19 @@ struct PhotoFolder: Sendable {
     }
 
     /**
-     Copies a picked photo, upright and no larger than a page needs. The copy is drawn afresh as a
-     JPEG, so the place it was taken stays behind and the API can read it. Returns false when the
+     Copies a picked photo, upright and small enough to send, however large it was. The copy is drawn
+     afresh as a JPEG, so the place it was taken stays behind and the API can read it. Returns false when the
      photo cannot be read or kept.
      */
     func keep(_ picked: Data, photoId: String) -> Bool {
         guard let source = CGImageSourceCreateWithData(picked as CFData, nil),
               let photo = drawnPhoto(from: source, longestSide: longestKeptSide),
-              let jpeg = photo.jpegData(compressionQuality: jpegQuality)
+              let jpeg = jpegThatFits(photo)
         else { return false }
+        return write(jpeg, photoId: photoId)
+    }
+
+    func write(_ jpeg: Data, photoId: String) -> Bool {
         do {
             try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
             try jpeg.write(to: file(photoId), options: .atomic)
@@ -42,6 +46,12 @@ struct PhotoFolder: Sendable {
         return drawnPhoto(from: source, longestSide: longestSide)
     }
 
+    func delete(_ photoIds: [String]) {
+        for photoId in photoIds {
+            try? FileManager.default.removeItem(at: file(photoId))
+        }
+    }
+
     func keepOnly(_ photoIds: [String]) {
         let kept = Set(photoIds.map { JournalPhotoKt.photoFileName(photoId: $0) })
         let names = (try? FileManager.default.contentsOfDirectory(atPath: url.path)) ?? []
@@ -52,7 +62,15 @@ struct PhotoFolder: Sendable {
 }
 
 let longestKeptSide = 2048
-private let jpegQuality: CGFloat = 0.82
+private let percentInAWhole: CGFloat = 100
+
+private func jpegThatFits(_ photo: UIImage) -> Data? {
+    for quality in JournalPhotoKt.PHOTO_QUALITY_PERCENTS {
+        let jpeg = photo.jpegData(compressionQuality: CGFloat(quality.intValue) / percentInAWhole)
+        if let jpeg, JournalPhotoKt.photoFits(byteCount: Int32(jpeg.count)) { return jpeg }
+    }
+    return nil
+}
 
 private func drawnPhoto(from source: CGImageSource, longestSide: Int) -> UIImage? {
     let options: [CFString: Any] = [

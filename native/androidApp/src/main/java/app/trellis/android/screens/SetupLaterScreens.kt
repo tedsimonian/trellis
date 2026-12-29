@@ -22,7 +22,17 @@ import app.trellis.DraftContainer
 import app.trellis.LengthUnit
 import app.trellis.SetupDraft
 import app.trellis.android.R
+import app.trellis.android.garden.MATERIAL_CEMENT
+import app.trellis.android.garden.MATERIAL_CLAY
+import app.trellis.android.garden.MATERIAL_PLASTIC
+import app.trellis.android.garden.MATERIAL_TERRACOTTA
+import app.trellis.android.garden.PLACE_GROUND
+import app.trellis.android.garden.PLACE_PALLET
+import app.trellis.android.garden.PLACE_RAISED
 import app.trellis.android.garden.PhoneBook
+import app.trellis.android.garden.SHAPE_LONG
+import app.trellis.android.garden.SHAPE_ROUND
+import app.trellis.android.garden.SHAPE_SQUARE
 import app.trellis.android.garden.SpaceKind
 import app.trellis.android.garden.TimeChoice
 import app.trellis.android.garden.emptyContainer
@@ -37,17 +47,6 @@ import app.trellis.android.journal.SmallSize
 import app.trellis.android.journal.TitleSize
 import app.trellis.android.journal.UnderlinedLink
 import app.trellis.android.journal.journalColors
-
-private const val SHAPE_ROUND = "Round"
-private const val SHAPE_LONG = "Long"
-private const val SHAPE_SQUARE = "Square"
-private const val MATERIAL_PLASTIC = "Plastic"
-private const val MATERIAL_CLAY = "Clay"
-private const val MATERIAL_TERRACOTTA = "Terracotta"
-private const val MATERIAL_CEMENT = "Cement"
-private const val PLACE_RAISED = "Raised bed"
-private const val PLACE_PALLET = "Pallet bed"
-private const val PLACE_GROUND = "In the ground"
 
 @Composable
 fun ContainerScreen(

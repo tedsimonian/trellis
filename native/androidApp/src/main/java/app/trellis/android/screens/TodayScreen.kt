@@ -41,6 +41,7 @@ import app.trellis.TodayPageKind
 import app.trellis.android.R
 import app.trellis.android.garden.CachedDiaryDay
 import app.trellis.android.garden.PhoneBook
+import app.trellis.android.garden.phoneGarden
 import app.trellis.android.garden.weatherKindOf
 import app.trellis.android.journal.BodySize
 import app.trellis.android.journal.CircledButton
@@ -56,6 +57,7 @@ import app.trellis.android.journal.journalColors
 import app.trellis.howToLink
 import app.trellis.notesFor
 import app.trellis.photosOnPage
+import app.trellis.unsavedGardenIn
 import java.io.File
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -71,8 +73,10 @@ fun TodayScreen(
     page: TodayPage,
     photos: List<JournalPhoto>,
     photoFile: (String) -> File,
+    onRemovePhoto: (String) -> Unit,
     onDiary: () -> Unit,
     onSettings: () -> Unit,
+    onGarden: () -> Unit,
     onDidIt: (String) -> Unit,
     onNotDone: (String, String, String) -> Unit,
     onAddPhoto: () -> Unit,
@@ -119,8 +123,12 @@ fun TodayScreen(
                     FootnotedHeadline(task.headline, notes) { openNote = it }
                     Spacer(Modifier.height(14.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                        UnderlinedLink(stringResource(R.string.see_more)) { seeMore = !seeMore }
-                        UnderlinedLink(howToLink(task.headline)) { howTo = !howTo }
+                        if (task.body.isNotBlank()) {
+                            UnderlinedLink(stringResource(R.string.see_more)) { seeMore = !seeMore }
+                        }
+                        if (task.instructions.isNotBlank()) {
+                            UnderlinedLink(howToLink(task.headline)) { howTo = !howTo }
+                        }
                     }
                     if (seeMore) {
                         Spacer(Modifier.height(10.dp))
@@ -143,12 +151,16 @@ fun TodayScreen(
                     Spacer(Modifier.height(16.dp))
                     HandText(stringResource(R.string.offline_can_mark), color = journalColors().mute)
                 }
-                TapedPhotos(photos, photoFile)
+                TapedPhotos(photos, photoFile, onRemovePhoto)
             }
             Spacer(Modifier.weight(1f))
             if (task != null && page.anotherTaskWaiting) {
                 HandText(stringResource(R.string.another_task_waiting), color = journalColors().mute)
                 Spacer(Modifier.height(18.dp))
+            }
+            if (unsavedGardenIn(book.phoneGarden()).plantsToChooseAgain.isNotEmpty()) {
+                UnderlinedLink(stringResource(R.string.plants_need_choosing), onClick = onGarden)
+                Spacer(Modifier.height(12.dp))
             }
             UnderlinedLink(stringResource(R.string.today_settings), onClick = onSettings)
         }
@@ -189,6 +201,7 @@ fun PastScreen(
     book: PhoneBook,
     pages: List<CachedDiaryDay>,
     photoFile: (String) -> File,
+    onRemovePhoto: (String) -> Unit,
     onDiary: () -> Unit,
     onEarlier: (String) -> Unit,
     onChange: (Int, Boolean) -> Unit,
@@ -220,7 +233,7 @@ fun PastScreen(
                 Spacer(Modifier.height(12.dp))
             }
         }
-        TapedPhotos(photosOnPage(book.photos, pageDate), photoFile)
+        TapedPhotos(photosOnPage(book.photos, pageDate), photoFile, onRemovePhoto)
         Spacer(Modifier.height(16.dp))
         val earlier =
             pages

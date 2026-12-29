@@ -47,7 +47,7 @@ stateDiagram-v2
   s3 --> s5: you open the diary
   s3 --> s6: you open Settings from today
   s4 --> s3: the garden is saved
-  s1 --> s3: you sign in on the cover [the phone holds your garden]
+  s1 --> s3: you sign in on the cover [your garden is on the phone or the account]
   s5 --> s3: you go back to today
   s5 --> s1: you sign out
   s5 --> s7: you tap a past day
@@ -144,6 +144,7 @@ TLC reached 14 states and 29 steps. The chart draws 5 states and 11 arrows.
 - See more, How to, footnotes, and a photo taped to the task. FEATURE-MAP.md has them.
 - The reason dialog after Not done, and a note or a photo with that answer.
 - How a photo waits on the phone until the API has it. FEATURE-MAP.md says when it is sent.
+- Removing a photo, which asks first. It changes no task or answer. FEATURE-MAP.md has it.
 - Changing a past page, and the warning that later tasks may be redone.
 - A live coach rewrite after an answer. The phones still hold marks locally.
 

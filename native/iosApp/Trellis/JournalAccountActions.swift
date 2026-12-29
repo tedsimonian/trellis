@@ -11,15 +11,22 @@ extension JournalSession {
     }
 
     func deleteGarden() {
+        clearGarden()
+        offlineQueue.restore(stored: [])
+        persistMarks()
+        ledger = GardenLedgerKt.ledgerAfterGardenDeleted(ledger: ledger)
+        settingsPane = "main"
+        persist()
+        route = .setupLocation
+        Task { await syncAccount() }
+    }
+
+    func clearGarden() {
         garden = .empty()
         pendingTasks = []
         diaryDays = []
         removeEveryPhoto()
         weather = nil
-        settingsPane = "main"
-        persist()
-        route = .setupLocation
-        Task { await sendPhotos() }
     }
 
     func removePlant(_ name: String) {
@@ -37,14 +44,10 @@ extension JournalSession {
         password = ""
         needsCode = false
         creatingAccount = false
-        garden = .empty()
-        pendingTasks = []
-        diaryDays = []
-        photos = []
-        openedPhoto = nil
-        photoFolder.keepOnly([])
-        weather = nil
+        clearGarden()
+        ledger = GardenLedgerKt.emptyGardenLedger(ownerId: nil)
         settingsPane = "main"
+        accountCheck = .settled
         persist()
         route = .cover
     }

@@ -29,10 +29,9 @@ extension JournalSession {
     }
 
     func addPhoto(_ picked: Data) async {
-        guard let taskId = todayTask?.id, let ownerId = sessionStore.read()?.userId else { return }
+        guard let taskId = todayTask?.id else { return }
         let photo = JournalPhoto(
             id: UUID().uuidString.lowercased(),
-            ownerId: ownerId,
             day: gardenDayKey,
             taskId: taskId,
             state: .waiting
@@ -43,36 +42,99 @@ extension JournalSession {
         guard kept else { return }
         photos.append(photo)
         persist()
-        await sendPhotos()
+        await syncAccount()
     }
 
     /**
-     Sends waiting photos to the product API and tells it which were removed. A photo that cannot go
-     now stays on the phone for the next pass.
+     Takes a photo off its page at once. The account is told on the next pass that reaches it.
      */
-    func sendPhotos() async {
-        guard !sendingPhotos, let client = live.photos(), let ownerId = sessionStore.read()?.userId else { return }
-        photos = JournalPhotoKt.photosClaimed(photos: photos, ownerId: ownerId)
-        sendingPhotos = true
-        defer { sendingPhotos = false }
+    func removePhoto(_ photo: JournalPhoto) {
+        photos = JournalPhotoKt.photosWithout(photos: photos, photoId: photo.id)
+        photoFolder.delete([photo.id])
+        openedPhoto = nil
+        persist()
+        if case let .past(dayId) = route, !diaryPages.contains(where: { $0.id == dayId }) {
+            open(.diary)
+        }
+        Task { await syncAccount() }
+    }
+
+    /**
+     Carries waiting photos to the account, removes the ones the gardener removed, then brings down the
+     ones this phone lacks. Runs after each sync, and stops as soon as another is asked for, so a deleted
+     garden is told to the account before anything else is sent.
+     */
+    func movePhotos() async {
+        guard !syncAsked, !offline, let session = await freshSession(),
+              let client = live.photos(session: session),
+              JournalPhotoKt.photosMayMove(held: heldPhotos, personId: session.userId),
+              let onAccount = await Task.detached({ client.list() }).value
+        else { return }
+        dropPhotosRemovedElsewhere(onAccount, personId: session.userId)
+        let missing = JournalPhotoKt.photosToFetch(onAccount: onAccount, held: photos)
+        await settlePhotos()
+        await fetchPhotos(missing)
+    }
+
+    private var heldPhotos: HeldPhotos { HeldPhotos(ledger: ledger, photos: photos) }
+
+    private func dropPhotosRemovedElsewhere(_ onAccount: [JournalPhoto], personId: String) {
+        guard JournalPhotoKt.photosMayMove(held: heldPhotos, personId: personId) else { return }
+        let left = JournalPhotoKt.photosStillOnAccount(photos: photos, onAccount: onAccount)
+        let gone = Set(photos.map(\.id)).subtracting(left.map(\.id))
+        guard !gone.isEmpty else { return }
+        photos = left
+        photoFolder.delete(Array(gone))
+        if let opened = openedPhoto, gone.contains(opened.id) {
+            openedPhoto = nil
+        }
+        persist()
+    }
+
+    private func settlePhotos() async {
         var tried: [JournalPhoto] = []
-        while let held = await freshSession(),
-              let photo = JournalPhotoKt.nextPhotoToSend(photos: photos, ownerId: held.userId, tried: tried) {
+        while !syncAsked, !offline, let session = await freshSession(), let client = live.photos(session: session) {
+            guard let photo = JournalPhotoKt.nextPhotoToSettle(
+                held: heldPhotos,
+                personId: session.userId,
+                tried: tried
+            ) else { return }
             tried.append(photo)
             let jpeg = photoFolder.data(photo.id).map { FoundationBytesKt.kotlinBytes(data: $0) }
-            let answer = await Task.detached {
-                client.settle(photo: photo, jpeg: jpeg, accessToken: held.accessToken)
-            }.value
+            let answer = await Task.detached { client.settle(photo: photo, jpeg: jpeg) }.value
             photos = JournalPhotoKt.photosAfter(photos: photos, sent: photo, answer: answer)
             persist()
             if answer == .stopForNow { return }
         }
     }
 
+    private func fetchPhotos(_ missing: [JournalPhoto]) async {
+        guard let session = await freshSession(), let client = live.photos(session: session) else { return }
+        for photo in missing {
+            let photoId = photo.id
+            guard !syncAsked, let reading = await Task.detached({ client.read(photoId: photoId) }).value else { return }
+            if let jpeg = reading.jpeg {
+                keepFetched(photo, jpeg: FoundationBytesKt.foundationData(bytes: jpeg), personId: session.userId)
+            }
+        }
+    }
+
+    /**
+     Tapes a photo the account sent to its page, unless the garden was deleted or another person signed
+     in while it was on its way.
+     */
+    private func keepFetched(_ photo: JournalPhoto, jpeg: Data, personId: String) {
+        guard JournalPhotoKt.photosMayMove(held: heldPhotos, personId: personId),
+              photoFolder.write(jpeg, photoId: photo.id)
+        else { return }
+        photos.append(photo)
+        persist()
+    }
+
     func removeEveryPhoto() {
-        photos = JournalPhotoKt.photosRemoved(photos: photos)
+        photoFolder.delete(photos.map(\.id))
+        photos = []
         openedPhoto = nil
-        photoFolder.keepOnly([])
     }
 
     func persistPhotos() {
@@ -81,11 +143,34 @@ extension JournalSession {
 
     func restorePhotos() {
         let stored: [StoredPhoto] = decode(photosKey) ?? []
-        photos = stored.compactMap { $0.photo ?? carriedPhoto($0) }
-        photoFolder.keepOnly(JournalPhotoKt.tapedPhotos(photos: photos).map(\.id))
+        let state = carriedPhotoState
+        photos = stored.compactMap { $0.photo ?? carriedPhoto($0, state: state) }
+        if stored.contains(where: { $0.photo == nil }) {
+            persistPhotos()
+        }
     }
 
-    private func carriedPhoto(_ stored: StoredPhoto) -> JournalPhoto? {
+    /**
+     Clears images no page holds, in any book on this phone. Only safe before a photo can be added,
+     because an image is written before its page names it.
+     */
+    func clearUnusedPhotoFiles() {
+        let keys = UserDefaults.standard.dictionaryRepresentation().keys.filter { $0.hasPrefix(photosKey) }
+        let books: [[StoredPhoto]?] = keys.map { decode($0) }
+        guard !books.contains(where: { $0 == nil }) else { return }
+        photoFolder.keepOnly(books.compactMap { $0 }.joined().map(\.id))
+    }
+
+    /**
+     A photo from before photos had owners goes to the account this phone already held. With none, it
+     stays on this phone, so it never reaches a person who signs in later.
+     */
+    private var carriedPhotoState: PhotoState {
+        let ownerId = ledger.ownerId ?? sessionStore.read()?.userId
+        return ownerId == nil ? .onlyOnThisPhone : .waiting
+    }
+
+    private func carriedPhoto(_ stored: StoredPhoto, state: PhotoState) -> JournalPhoto? {
         guard let jpeg = stored.jpeg else { return nil }
         let photoId = stored.id.lowercased()
         let taskId = stored.taskId ?? ""
@@ -93,10 +178,9 @@ extension JournalSession {
         guard photoFolder.keep(jpeg, photoId: photoId) else { return nil }
         return JournalPhoto(
             id: photoId,
-            ownerId: sessionStore.read()?.userId ?? "",
             day: answeredDay?.id ?? gardenDayKey,
             taskId: taskId,
-            state: .waiting
+            state: state
         )
     }
 }

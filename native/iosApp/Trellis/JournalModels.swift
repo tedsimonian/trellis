@@ -209,12 +209,18 @@ enum LengthFormat {
     }
 }
 
+struct PlantStart: Codable, Equatable {
+    var method: String
+    var note: String?
+}
+
 struct JournalSpace: Codable, Equatable, Identifiable {
     var id: UUID
     var kind: SpaceKind?
     var outdoorPlace: OutdoorPlace?
     var greenhousePlace: JournalGreenhouse?
     var plants: [String]
+    var plantStarts: [String: PlantStart]
     var container: JournalPot
     var extraContainers: [JournalPot]
 
@@ -225,7 +231,8 @@ struct JournalSpace: Codable, Equatable, Identifiable {
         greenhousePlace: JournalGreenhouse?,
         plants: [String],
         container: JournalPot,
-        extraContainers: [JournalPot]
+        extraContainers: [JournalPot],
+        plantStarts: [String: PlantStart] = [:]
     ) {
         self.id = id
         self.kind = kind
@@ -234,6 +241,7 @@ struct JournalSpace: Codable, Equatable, Identifiable {
         self.plants = plants
         self.container = container
         self.extraContainers = extraContainers
+        self.plantStarts = plantStarts
     }
 
     init(from decoder: Decoder) throws {
@@ -245,6 +253,7 @@ struct JournalSpace: Codable, Equatable, Identifiable {
         plants = try container.decodeIfPresent([String].self, forKey: .plants) ?? []
         self.container = try container.decodeIfPresent(JournalPot.self, forKey: .container) ?? .blank()
         extraContainers = try container.decodeIfPresent([JournalPot].self, forKey: .extraContainers) ?? []
+        plantStarts = try container.decodeIfPresent([String: PlantStart].self, forKey: .plantStarts) ?? [:]
     }
 
     static func blank() -> JournalSpace {
@@ -260,6 +269,20 @@ struct JournalSpace: Codable, Equatable, Identifiable {
     }
 
     var containers: [JournalPot] { [container] + extraContainers }
+
+    mutating func replaceContainer(at index: Int, with pot: JournalPot) {
+        if index == 0 {
+            container = pot
+        } else {
+            extraContainers[index - 1] = pot
+        }
+    }
+
+    /// Adds a plant. With no start of its own it takes the answer setup asked for all its plants.
+    mutating func add(plant: String, start: PlantStart?) {
+        plants.append(plant)
+        plantStarts[plant] = start
+    }
 
     var heading: String {
         switch kind {

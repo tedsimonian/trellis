@@ -233,6 +233,18 @@ private class JsonReader(
     }
 }
 
+internal fun jsonString(value: String): String = value.map(::escapedJsonChar).joinToString(prefix = "\"", separator = "", postfix = "\"")
+
+private fun escapedJsonChar(char: Char): String =
+    when {
+        char == '\\' -> "\\\\"
+        char == '"' -> "\\\""
+        char < FIRST_PRINTABLE_CHAR -> "\\u" + char.code.toString(HEX_RADIX).padStart(HEX_ESCAPE_DIGITS, '0')
+        else -> char.toString()
+    }
+
+private const val FIRST_PRINTABLE_CHAR = ' '
+
 private const val HEX_ESCAPE_DIGITS = 4
 
 private const val HEX_RADIX = 16

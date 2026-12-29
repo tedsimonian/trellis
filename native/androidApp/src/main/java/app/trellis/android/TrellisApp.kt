@@ -9,6 +9,7 @@ import android.location.Geocoder
 import android.location.Location
 import android.location.LocationManager
 import android.net.ConnectivityManager
+import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Build
 import android.speech.RecognizerIntent
@@ -18,6 +19,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -27,6 +29,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import app.trellis.AccountCheck
 import app.trellis.CatalogueReading
 import app.trellis.DayForecast
 import app.trellis.Destination
@@ -53,6 +57,7 @@ import app.trellis.android.garden.SignInOutcome
 import app.trellis.android.garden.SpaceKind
 import app.trellis.android.garden.WeatherKind
 import app.trellis.android.garden.diaryPages
+import app.trellis.android.garden.drafts
 import app.trellis.android.garden.emptyContainer
 import app.trellis.android.garden.greenhouseKindOf
 import app.trellis.android.garden.greenhouseLabel
@@ -63,6 +68,7 @@ import app.trellis.android.garden.spaceKindOf
 import app.trellis.android.garden.weatherKindOf
 import app.trellis.android.journal.LocalJournalColors
 import app.trellis.android.journal.colorsFor
+import app.trellis.android.screens.AccountCheckScreen
 import app.trellis.android.screens.CatalogueScreen
 import app.trellis.android.screens.ContainerScreen
 import app.trellis.android.screens.CoverActions
@@ -133,8 +139,6 @@ fun TrellisApp(
             )
         }
     val photoPost = remember { PhotoPost(store, photoFiles, services) }
-    val connected = rememberConnected()
-    val gardenerId = (store.sessionState as? SessionState.SignedIn)?.session?.userId
     val emailSignIn = remember { EmailPasswordSignIn(services.env, http) }
     val googlePkce = remember { GooglePkce(services.env, http) }
     var signInFailed by remember { mutableStateOf(false) }
@@ -155,17 +159,27 @@ fun TrellisApp(
     val day = store.gardenDay()
 
     LaunchedEffect(Unit) {
-        store.online = phoneOnline(context)
-        store.freshSession()
-        if (store.book.gardenSaved) {
-            withContext(Dispatchers.IO) { store.refreshGarden(day) }
-            store.online = phoneOnline(context)
+        if (store.book.gardenSaved) withContext(Dispatchers.IO) { store.refreshWeather(day) }
+    }
+
+    LaunchedEffect(Unit) {
+        store.openHeldBook()
+        snapshotFlow { store.syncRequest }.collect { asked ->
+            withContext(Dispatchers.IO) {
+                store.syncAccount()
+                photoPost.run(asked)
+            }
         }
     }
 
-    LaunchedEffect(gardenerId, connected) {
-        if (gardenerId == null || !connected) return@LaunchedEffect
-        snapshotFlow { store.book.photos }.collect { photoPost.send() }
+    DisposableEffect(Unit) {
+        val stopWatching = watchNetwork(context, store)
+        onDispose { stopWatching() }
+    }
+
+    LifecycleResumeEffect(Unit) {
+        store.requestSync()
+        onPauseOrDispose { }
     }
 
     LaunchedEffect(oauthCallback) {
@@ -180,7 +194,6 @@ fun TrellisApp(
         signInFailed = outcome == SignInOutcome.Failed
         if (outcome == SignInOutcome.SignedIn) {
             coverPassword = ""
-            store.askProductGarden()
         }
         onOauthHandled()
     }
@@ -263,6 +276,17 @@ fun TrellisApp(
     CompositionLocalProvider(LocalJournalColors provides colors) {
         if (shortWait) {
             ShortWaitScreen()
+            return@CompositionLocalProvider
+        }
+        if (store.accountCheck != AccountCheck.Settled) {
+            AccountCheckScreen(
+                check = store.accountCheck,
+                conflict = store.gardenConflict,
+                onTryAgain = store::checkAccountAgain,
+                onKeepAccount = store::keepAccountGarden,
+                onKeepPhone = store::keepPhoneGarden,
+                onSignOut = store::signOut,
+            )
             return@CompositionLocalProvider
         }
         val book = store.book
@@ -493,9 +517,9 @@ fun TrellisApp(
 
             Destination.SetupSpaces -> {
                 SpacesScreen(
-                    drafts = book.extraSetups + book.setup,
+                    drafts = book.drafts(),
                     onAddSpace = {
-                        if (canAddSpace(book.extraSetups + book.setup)) {
+                        if (canAddSpace(book.drafts())) {
                             store.startAnotherSpace()
                             store.go(Destination.SetupSpace)
                         }
@@ -551,8 +575,10 @@ fun TrellisApp(
                             ?.let { store.photosFor(it.id, day) }
                             .orEmpty(),
                     photoFile = photoFiles::fileOf,
+                    onRemovePhoto = store::removePhoto,
                     onDiary = { store.go(Destination.Diary) },
                     onSettings = { store.go(Destination.Settings) },
+                    onGarden = { store.go(Destination.GardenBook) },
                     onDidIt = { id -> store.markDone(id, day, nowIso()) },
                     onNotDone = { id, reason, note -> store.markNotDone(id, reason, note, day, nowIso()) },
                     onAddPhoto = {
@@ -575,6 +601,7 @@ fun TrellisApp(
                     book = book,
                     pages = book.diaryPages(day),
                     photoFile = photoFiles::fileOf,
+                    onRemovePhoto = store::removePhoto,
                     onDiary = { store.go(Destination.Diary) },
                     onEarlier = { date -> store.go(Destination.Past(date)) },
                     onChange = { index, done -> store.changePast(dest.day, index, done) },
@@ -587,8 +614,10 @@ fun TrellisApp(
                         GardenBookScreen(
                             book = book,
                             onRemovePlant = { name -> store.removeSavedPlant(name) },
+                            onChooseAgain = store::choosePlantAgain,
+                            onFinishContainer = store::finishContainer,
                             onAddPlant = {
-                                if (canAddPlant(book.extraSetups + book.setup)) {
+                                if (canAddPlant(book.drafts())) {
                                     store.update { it.copy(addingFromBook = true) }
                                     store.go(Destination.GardenAddPlant)
                                 }
@@ -604,7 +633,7 @@ fun TrellisApp(
                                 store.go(Destination.GardenAddContainer)
                             },
                             onAddSpace = {
-                                if (!canAddSpace(book.extraSetups + book.setup)) return@GardenBookScreen
+                                if (!canAddSpace(book.drafts())) return@GardenBookScreen
                             },
                             onDeleteGarden = {
                                 settingsPane = "main"
@@ -681,8 +710,10 @@ fun TrellisApp(
                 GardenBookScreen(
                     book = book,
                     onRemovePlant = { name -> store.removeSavedPlant(name) },
+                    onChooseAgain = store::choosePlantAgain,
+                    onFinishContainer = store::finishContainer,
                     onAddPlant = {
-                        if (canAddPlant(book.extraSetups + book.setup)) {
+                        if (canAddPlant(book.drafts())) {
                             store.update { it.copy(addingFromBook = true) }
                             store.go(Destination.GardenAddPlant)
                         }
@@ -941,6 +972,32 @@ private fun reverseGeocode(
     return found
 }
 
+/**
+ * Follows the phone's signal. The waiting answers and changes go out when it comes back.
+ *
+ * @returns the call that stops watching
+ */
+private fun watchNetwork(
+    context: Context,
+    store: GardenStore,
+): () -> Unit {
+    val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    val callback =
+        object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                store.online = true
+                store.requestSync()
+            }
+
+            override fun onLost(network: Network) {
+                store.online = false
+            }
+        }
+    store.online = phoneOnline(context)
+    manager.registerDefaultNetworkCallback(callback)
+    return { manager.unregisterNetworkCallback(callback) }
+}
+
 private fun phoneOnline(context: Context): Boolean {
     val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
     val network = manager.activeNetwork ?: return false
@@ -1025,7 +1082,6 @@ private fun applyCoverOutcome(
     )
     if (outcome == SignInOutcome.SignedIn) {
         bind.clearPassword()
-        bind.store.askProductGarden()
     }
 }
 

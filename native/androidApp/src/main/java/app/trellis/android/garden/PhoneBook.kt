@@ -2,6 +2,8 @@ package app.trellis.android.garden
 
 import app.trellis.DayWeather
 import app.trellis.DraftContainer
+import app.trellis.GardenLedger
+import app.trellis.HeldPhotos
 import app.trellis.JournalPhoto
 import app.trellis.JournalSettings
 import app.trellis.JournalTask
@@ -42,7 +44,10 @@ data class PhoneBook(
     val addingFromBook: Boolean = false,
     val askedMoreContainers: Boolean = false,
     val pendingContainer: DraftContainer? = null,
+    val ledger: GardenLedger = GardenLedger(),
 )
+
+fun PhoneBook.heldPhotos(): HeldPhotos = HeldPhotos(ledger, photos)
 
 /**
  * Every page the diary can open: the written ones, and earlier days that hold only a photo.

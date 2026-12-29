@@ -1,14 +1,10 @@
 package app.trellis
 
 import kotlinx.cinterop.ExperimentalForeignApi
-import platform.Foundation.NSData
 import platform.Foundation.NSHTTPURLResponse
 import platform.Foundation.NSMutableURLRequest
-import platform.Foundation.NSString
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLSession
-import platform.Foundation.NSUTF8StringEncoding
-import platform.Foundation.create
 import platform.Foundation.dataTaskWithRequest
 import platform.Foundation.setHTTPBody
 import platform.Foundation.setHTTPMethod
@@ -32,22 +28,19 @@ private fun sendWithUrlSession(request: HttpRequest): HttpResponse? {
     }
     bodyBytes(request)?.let { urlRequest.setHTTPBody(foundationData(it)) }
     var status: Int? = null
-    var text = ""
+    var answer = ByteArray(0)
     val done = dispatch_semaphore_create(0)
     val task =
         NSURLSession.sharedSession.dataTaskWithRequest(urlRequest) { data, response, _ ->
             val http = response as? NSHTTPURLResponse
             status = http?.statusCode?.toInt()
-            text = data?.utf8Text() ?: ""
+            data?.let { answer = kotlinBytes(it) }
             dispatch_semaphore_signal(done)
         }
     task.resume()
     dispatch_semaphore_wait(done, DISPATCH_TIME_FOREVER)
     val code = status ?: return null
-    return HttpResponse(status = code, body = text)
+    return HttpResponse(status = code, bytes = answer)
 }
-
-@OptIn(ExperimentalForeignApi::class)
-private fun NSData.utf8Text(): String = NSString.create(this, NSUTF8StringEncoding) as String
 
 private const val MILLIS_PER_SECOND = 1000.0

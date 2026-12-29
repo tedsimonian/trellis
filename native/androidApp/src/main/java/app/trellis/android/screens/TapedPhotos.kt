@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -45,12 +46,14 @@ private val SmallPhotoSide = 72.dp
 private val FullPhotoHeight = 560.dp
 
 /**
- * Tapes photos onto a page, each at its own slight angle. A tap opens one full size.
+ * Tapes photos onto a page, each at its own slight angle. A tap opens one full size, where it can be
+ * removed.
  */
 @Composable
 fun TapedPhotos(
     photos: List<JournalPhoto>,
     photoFile: (String) -> File,
+    onRemove: (String) -> Unit,
 ) {
     if (photos.isEmpty()) return
     var opened by remember { mutableStateOf<String?>(null) }
@@ -63,7 +66,9 @@ fun TapedPhotos(
             SmallPhoto(photoFile(photo.id), photoTilt(place).toFloat()) { opened = photo.id }
         }
     }
-    opened?.let { id -> FullPhoto(photoFile(id)) { opened = null } }
+    photos.find { it.id == opened }?.let { photo ->
+        FullPhoto(photoFile(photo.id), onClose = { opened = null }, onRemove = { onRemove(photo.id) })
+    }
 }
 
 @Composable
@@ -95,7 +100,9 @@ private fun SmallPhoto(
 private fun FullPhoto(
     file: File,
     onClose: () -> Unit,
+    onRemove: () -> Unit,
 ) {
+    var asking by remember { mutableStateOf(false) }
     val picture = pictureIn(file, FULL_PHOTO_PIXELS)
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
@@ -111,7 +118,21 @@ private fun FullPhoto(
                 )
             }
             Spacer(Modifier.height(12.dp))
-            CircledButton(stringResource(R.string.close), onClick = onClose)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CircledButton(stringResource(R.string.close), onClick = onClose)
+                CircledButton(stringResource(R.string.remove_photo)) { asking = true }
+            }
+        }
+    }
+    if (asking) {
+        Dialog(onDismissRequest = { asking = false }) {
+            ConfirmAsk(
+                ask = stringResource(R.string.remove_photo_ask),
+                keep = stringResource(R.string.keep_photo),
+                act = stringResource(R.string.remove_photo),
+                onKeep = { asking = false },
+                onAct = onRemove,
+            )
         }
     }
 }

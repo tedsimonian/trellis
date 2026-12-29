@@ -43,71 +43,6 @@ class SupabaseClient(
     }
 
     /**
-     * Reads a PostgREST path. Answers null and sends nothing when this build has no publishable key
-     * or no signed-in session.
-     *
-     * @param accessToken the gardener's session, or null when nobody is signed in
-     */
-    fun restGet(
-        path: String,
-        accessToken: String?,
-    ): HttpResponse? {
-        val key = publishableKey ?: return null
-        val token = accessToken ?: return null
-        return http.send(
-            HttpRequest(
-                method = "GET",
-                url = joinUrl(url, path),
-                headers = supabaseHeaders(key, token),
-                timeoutMs = SERVICE_TIMEOUT_MS,
-            ),
-        )
-    }
-
-    /**
-     * Posts JSON to a PostgREST path. Answers null and sends nothing without a publishable key or a
-     * signed-in session.
-     */
-    fun restPost(
-        path: String,
-        body: String,
-        accessToken: String?,
-    ): HttpResponse? {
-        val key = publishableKey ?: return null
-        val token = accessToken ?: return null
-        return http.send(
-            HttpRequest(
-                method = "POST",
-                url = joinUrl(url, path),
-                headers = supabaseHeaders(key, token) + jsonContentHeader(),
-                body = body,
-                timeoutMs = SERVICE_TIMEOUT_MS,
-            ),
-        )
-    }
-
-    /**
-     * Calls a PostgREST RPC. The caller decides whether a failed call may be sent again.
-     *
-     * @param accessToken the gardener's session, or null when nobody is signed in
-     */
-    fun rpc(
-        name: String,
-        body: String,
-        accessToken: String?,
-    ): HttpResponse? = restPost("/rest/v1/rpc/$name", body, accessToken)
-
-    /**
-     * Calls a garden-minting RPC once. Never retry this: a retried timeout gives the gardener two
-     * beds.
-     */
-    fun rpcOnce(
-        name: String,
-        body: String,
-        accessToken: String?,
-    ): HttpResponse? = rpc(name, body, accessToken)
-
-    /**
      * Turns an Apple or Google id token into a Supabase session. Answers null when this build has no
      * publishable key, or when the host cannot be reached.
      */
@@ -280,44 +215,45 @@ class ApiClient(
     }
 
     /**
-     * Reads the rebuild garden the product API holds for this person. Answers null without a
-     * Supabase session. The phone does not parse this body into the old public garden_spaces rows.
-     *
-     * @param accessToken the gardener's Supabase session, or null when nobody is signed in
-     */
-    fun readGarden(accessToken: String?): HttpResponse? = signedGet("/garden", accessToken)
-
-    /**
      * Deletes the signed-in person and their Supabase Auth user. Answers null without a session.
      *
      * @param accessToken the gardener's Supabase session, or null when nobody is signed in
      */
     fun deleteAccount(accessToken: String?): HttpResponse? {
         val token = accessToken ?: return null
+        return signedCall("DELETE", "/account", token)
+    }
+
+    /**
+     * Makes one signed-in call. Answers null when the host cannot be reached.
+     */
+    fun signedCall(
+        method: String,
+        path: String,
+        accessToken: String,
+        body: String? = null,
+    ): HttpResponse? {
+        val authorization = mapOf("Authorization" to "Bearer $accessToken")
         return http.send(
             HttpRequest(
-                method = "DELETE",
-                url = joinUrl(url, "/account"),
-                headers = mapOf("Authorization" to "Bearer $token"),
+                method = method,
+                url = joinUrl(url, path),
+                headers = if (body == null) authorization else authorization + jsonContentHeader(),
+                body = body,
                 timeoutMs = SERVICE_TIMEOUT_MS,
             ),
         )
     }
 
-    private fun signedGet(
+    /**
+     * Writes a garden object once. Never retry this inside one sync: only a write that names its own
+     * row id may be sent again, on a later sync.
+     */
+    fun sendOnce(
         path: String,
-        accessToken: String?,
-    ): HttpResponse? {
-        val token = accessToken ?: return null
-        return http.send(
-            HttpRequest(
-                method = "GET",
-                url = joinUrl(url, path),
-                headers = mapOf("Authorization" to "Bearer $token"),
-                timeoutMs = SERVICE_TIMEOUT_MS,
-            ),
-        )
-    }
+        accessToken: String,
+        body: String,
+    ): HttpResponse? = signedCall("POST", path, accessToken, body)
 }
 
 class LiveServices(
@@ -336,11 +272,13 @@ class LiveServices(
     }
 
     /**
-     * Opens garden reads and writes for a signed-in session. Garden reads wait for that session.
+     * Opens the signed-in garden calls. Answers null when this build has no product API, or nobody
+     * is signed in.
      */
-    fun gardenAccount(session: GardenerSession?): GardenAccount? {
-        val client = supabase() ?: return null
-        return GardenAccount(client, session)
+    fun account(session: GardenerSession?): AccountApi? {
+        val api = api() ?: return null
+        val token = sessionAccessToken(session) ?: return null
+        return AccountApi(api, token)
     }
 
     fun posthog(): PostHogClient? {
@@ -354,9 +292,10 @@ class LiveServices(
         return ApiClient(url, http)
     }
 
-    fun photos(): PhotoClient? {
+    fun photos(session: GardenerSession?): PhotoClient? {
         val url = env.apiUrl ?: return null
-        return PhotoClient(url, http)
+        val token = sessionAccessToken(session) ?: return null
+        return PhotoClient(url, http, token)
     }
 
     /**
@@ -467,9 +406,4 @@ internal fun joinUrl(
     val trimmedBase = base.trimEnd('/')
     val trimmedPath = if (path.startsWith("/")) path else "/$path"
     return trimmedBase + trimmedPath
-}
-
-internal fun jsonString(value: String): String {
-    val escaped = value.replace("\\", "\\\\").replace("\"", "\\\"")
-    return "\"$escaped\""
 }

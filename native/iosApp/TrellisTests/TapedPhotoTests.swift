@@ -63,13 +63,22 @@ private func properties(of data: Data) throws -> [CFString: Any] {
     let picked = try photoTakenAtHome(type: .png)
     #expect(folder.keep(picked, photoId: "tomato"))
     #expect(folder.keep(picked, photoId: "basil"))
-    folder.keepOnly(["basil"])
+    folder.delete(["tomato"])
     #expect(folder.data("tomato") == nil)
     #expect(folder.data("basil") != nil)
 }
 
+@Test func aRemovalStillWaitsAfterARestart() throws {
+    let photo = JournalPhoto(id: "a", day: "2026-12-22", taskId: "pinch", state: .kept)
+    let removed = JournalPhotoKt.photosWithout(photos: [photo], photoId: "a")
+    let stored = try JSONEncoder().encode(removed.map(StoredPhoto.init))
+    let read = try JSONDecoder().decode([StoredPhoto].self, from: stored).compactMap(\.photo)
+    #expect(read.map(\.state) == [.removing])
+    #expect(JournalPhotoKt.photosOnPage(photos: read, day: "2026-12-22").isEmpty)
+}
+
 @Test func aStoredPhotoReadsBackAfterARestart() throws {
-    let photo = JournalPhoto(id: "a", ownerId: "me", day: "2026-12-22", taskId: "pinch", state: .kept)
+    let photo = JournalPhoto(id: "a", day: "2026-12-22", taskId: "pinch", state: .kept)
     let stored = try JSONEncoder().encode([StoredPhoto(photo)])
     let read = try JSONDecoder().decode([StoredPhoto].self, from: stored)
     #expect(read.compactMap(\.photo) == [photo])

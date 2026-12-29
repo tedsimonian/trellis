@@ -22,9 +22,9 @@ internal fun sendWithUrlConnection(request: HttpRequest): HttpResponse? =
         }
         val status = connection.responseCode
         val stream = if (status >= 400) connection.errorStream else connection.inputStream
-        val text = stream?.bufferedReader()?.readText() ?: ""
+        val answer = stream?.use { it.readBytes() } ?: ByteArray(0)
         connection.disconnect()
-        HttpResponse(status = status, body = text)
+        HttpResponse(status = status, bytes = answer)
     } catch (_: Exception) {
         null
     }

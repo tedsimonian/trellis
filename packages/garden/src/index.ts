@@ -10,12 +10,14 @@ export {
 } from './limits.js';
 export {
   containerWriteSchema,
+  gardenWriteSchema,
   journalAnswerWriteSchema,
   placeWriteSchema,
   plantingWriteSchema,
   spaceWriteSchema,
   timeWriteSchema,
   type ContainerWrite,
+  type GardenWrite,
   type JournalAnswerWrite,
   type PlaceWrite,
   type PlantingWrite,
