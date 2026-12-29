@@ -2,7 +2,14 @@ import Foundation
 import Shared
 
 extension JournalSession {
+    /**
+     Signs in with Google. A tap while a sign-in is open does nothing, because a second Google sheet
+     would replace the first one and make it fail.
+     */
     func finishGoogle() async {
+        guard !signInOpen else { return }
+        signInOpen = true
+        defer { signInOpen = false }
         switch await GardenAuth.signInWithGoogle() {
         case let .signedIn(session):
             keepSession(session)

@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import app.trellis.CoverStep
 import app.trellis.DayForecast
 import app.trellis.Destination
@@ -137,6 +138,11 @@ fun TrellisApp(
         store.keepIfSignedIn(SignInOutcome.SignedIn, session)
         store.askProductGarden()
         desk.clearArrived()
+    }
+
+    val backInFront = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(backInFront) {
+        if (backInFront) desk.leaveGoogle()
     }
 
     LaunchedEffect(typedPlace) {

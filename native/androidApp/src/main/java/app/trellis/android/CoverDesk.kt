@@ -49,6 +49,7 @@ class CoverDesk(
 
     private var recovered: GardenerSession? = null
     private var asking = false
+    private val signInOpen: Boolean get() = asking || google.pageOpen
 
     val choosingPassword: Boolean get() = state.step == CoverStep.ChoosePassword
 
@@ -78,20 +79,27 @@ class CoverDesk(
     }
 
     /**
-     * Starts Google sign-in. Answers the address to open, or null when this build has no Supabase
-     * keys.
+     * Starts Google sign-in. Answers the address to open, or null when there is nothing to open: this
+     * build has no Supabase keys, or a sign-in is open already and a second one would make it fail.
      */
     fun startGoogle(): String? {
+        if (signInOpen) return null
         val address = google.start()
         if (address == null) showGoogleFailed()
         return address
     }
 
     /**
+     * Lets the cover take taps again. The browser never says that a gardener left Google's page
+     * without finishing, so the app calls this whenever it is back in front.
+     */
+    fun leaveGoogle() = google.leavePage()
+
+    /**
      * Sends this page. A second tap waits for the first answer, so it cannot send a second email.
      */
     fun submit() {
-        if (asking) return
+        if (signInOpen) return
         val signIn = accounts ?: return
         val entry = CoverEntry(state.step, EmailLogin(email, password), recovered)
         ask { submitCover(signIn, entry, nowMs()) }

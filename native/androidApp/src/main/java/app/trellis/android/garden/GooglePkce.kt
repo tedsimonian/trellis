@@ -25,6 +25,9 @@ class GooglePkce(
     var verifier: String? = null
         private set
 
+    var pageOpen = false
+        private set
+
     /**
      * Starts Google sign-in. Answers the authorize address, or null when this build has no
      * Supabase keys.
@@ -34,7 +37,16 @@ class GooglePkce(
         if (env.supabasePublishableKey == null) return null
         val next = PhonePkce.next()
         verifier = next.verifier
+        pageOpen = true
         return googleAuthorizeUrl(supabaseUrl, next.challenge)
+    }
+
+    /**
+     * Lets the next tap start a sign-in again. The browser never says that a gardener left Google's
+     * page without finishing, so the phone calls this when they are back on the cover.
+     */
+    fun leavePage() {
+        pageOpen = false
     }
 
     fun finish(

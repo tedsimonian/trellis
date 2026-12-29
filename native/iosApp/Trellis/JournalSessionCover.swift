@@ -33,7 +33,7 @@ extension JournalSession {
      Sends this page. A second tap waits for the first answer, so it cannot send a second email.
      */
     func submitCover() async {
-        guard !askingCover, let accounts = emailAccounts else { return }
+        guard !signInOpen, let accounts = emailAccounts else { return }
         let entry = CoverEntry(
             step: cover.step,
             login: EmailLogin(email: email, password: password),
@@ -52,9 +52,9 @@ extension JournalSession {
     }
 
     private func askCover(_ request: @escaping () -> EmailAnswer) async {
-        askingCover = true
+        signInOpen = true
         let answer = await Task.detached { request() }.value
-        askingCover = false
+        signInOpen = false
         await settleCover(answer)
     }
 

@@ -45,8 +45,8 @@ final class JournalSession: ObservableObject {
     let offlineQueue = OfflineQueue()
     let emailAccounts: EmailAccounts?
     var recovered: GardenerSession?
-    var askingCover = false
     var releasedTasks: [JournalTask] = []
+    var signInOpen = false
 
     let gardenKey = "journal.garden"
     let settingsKey = "journal.settings"
