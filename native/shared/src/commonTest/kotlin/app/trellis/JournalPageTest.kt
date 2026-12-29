@@ -40,15 +40,8 @@ class JournalPageTest {
 
     @Test
     fun missingWeatherStaysOffThePage() {
-        val page =
-            todayPageFrom(
-                "2026-12-22",
-                weather = null,
-                pending = emptyList(),
-                offline = false,
-                answeredToday = false,
-            )
+        val page = todayPageFrom("2026-12-22", weather = null, pending = emptyList(), offline = false)
         assertEquals(null, page.weather)
-        assertEquals(TodayPageKind.NoTasksToday, page.kind)
+        assertEquals(TodayPageKind.WrittenTasksDone, page.kind)
     }
 }

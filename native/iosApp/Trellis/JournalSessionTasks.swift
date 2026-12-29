@@ -73,8 +73,7 @@ extension JournalSession {
             day: gardenDayKey,
             weather: weather,
             pending: releasedTasks,
-            offline: offline,
-            answeredToday: answeredToday
+            offline: offline
         )
         var cards: [JournalCard] = []
         if let task = page.task {

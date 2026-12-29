@@ -15,7 +15,6 @@ class JournalTaskTest {
                 weather = DayWeather(WEATHER_SUNNY, 18.0),
                 pending = listOf(sampleJournalTask("cover"), sampleJournalTask("water")),
                 offline = false,
-                answeredToday = false,
             )
         assertEquals(TodayPageKind.TaskOpen, page.kind)
         assertEquals("cover", page.task?.id)
@@ -26,23 +25,16 @@ class JournalTaskTest {
     @Test
     fun answeredTasksStayOffThePage() {
         val done = sampleJournalTask("cover").copy(status = TASK_STATUS_COMPLETED)
-        val page = todayPageFrom("2026-12-22", null, listOf(done), offline = false, answeredToday = true)
+        val page = todayPageFrom("2026-12-22", null, listOf(done), offline = false)
         assertEquals(TodayPageKind.WrittenTasksDone, page.kind)
         assertNull(page.task)
         assertFalse(page.anotherTaskWaiting)
     }
 
     @Test
-    fun anEmptyDayWithNoAnswerSaysNothingIsWritten() {
-        val page = todayPageFrom("2026-12-22", null, emptyList(), offline = false, answeredToday = false)
-        assertEquals(TodayPageKind.NoTasksToday, page.kind)
-        assertNull(page.task)
-    }
-
-    @Test
-    fun offlineWithNothingPendingCouldNotLoad() {
-        val page = todayPageFrom("2026-12-22", null, emptyList(), offline = true, answeredToday = false)
-        assertEquals(TodayPageKind.CouldNotLoad, page.kind)
+    fun offlineWithNothingPendingAsksForAConnection() {
+        val page = todayPageFrom("2026-12-22", null, emptyList(), offline = true)
+        assertEquals(TodayPageKind.OfflineMoreTasks, page.kind)
         assertTrue(page.offline)
     }
 }

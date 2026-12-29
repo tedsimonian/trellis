@@ -103,7 +103,16 @@ fun TodayScreen(
             )
             Spacer(Modifier.height(18.dp))
             if (task == null) {
-                TodayEmptyNote(page.kind)
+                HandText(
+                    stringResource(
+                        if (page.offline) R.string.could_not_load_today else R.string.written_tasks_done,
+                    ),
+                    size = TitleSize,
+                )
+                if (page.kind == TodayPageKind.OfflineMoreTasks) {
+                    Spacer(Modifier.height(18.dp))
+                    HandText(stringResource(R.string.offline_more_tasks), color = journalColors().mute)
+                }
             } else {
                 Column(
                     modifier =
@@ -185,21 +194,6 @@ fun TodayScreen(
     }
     openPhoto?.let { uri ->
         FullPhoto(uri) { openPhoto = null }
-    }
-}
-
-@Composable
-private fun TodayEmptyNote(kind: TodayPageKind) {
-    val title =
-        when (kind) {
-            TodayPageKind.WrittenTasksDone -> R.string.written_tasks_done
-            TodayPageKind.CouldNotLoad -> R.string.could_not_load_today
-            else -> R.string.no_tasks_today
-        }
-    HandText(stringResource(title), size = TitleSize)
-    if (kind == TodayPageKind.CouldNotLoad) {
-        Spacer(Modifier.height(18.dp))
-        HandText(stringResource(R.string.offline_more_tasks), color = journalColors().mute)
     }
 }
 

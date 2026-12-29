@@ -1,5 +1,4 @@
 import PhotosUI
-import Shared
 import SwiftUI
 import UIKit
 
@@ -120,27 +119,16 @@ struct TodayPageView: View {
 
     private var emptyBlock: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(emptyTitle)
+            Text(session.offline ? JournalCopy.couldNotLoad : JournalCopy.writtenTasksDone)
                 .font(JournalFont.hand(JournalMeasure.handwrittenTitle))
                 .foregroundStyle(session.theme.ink)
-            if session.todayPageKind == .couldNotLoad {
+            if session.offline {
                 Text(JournalCopy.offlineMore)
                     .font(JournalFont.hand(JournalMeasure.handwrittenBody))
                 Text(JournalCopy.offlineAdvice)
                     .font(JournalFont.hand(JournalMeasure.handwrittenBody))
                     .foregroundStyle(session.theme.muted)
             }
-        }
-    }
-
-    private var emptyTitle: String {
-        switch session.todayPageKind {
-        case .writtenTasksDone:
-            return JournalCopy.writtenTasksDone
-        case .couldNotLoad:
-            return JournalCopy.couldNotLoad
-        default:
-            return JournalCopy.noTasksToday
         }
     }
 

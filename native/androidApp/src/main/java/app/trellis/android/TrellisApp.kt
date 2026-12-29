@@ -557,13 +557,7 @@ fun TrellisApp(
                 TodayScreen(
                     book = book,
                     page =
-                        todayPageFrom(
-                            day,
-                            book.weather,
-                            book.pending,
-                            !store.online,
-                            book.diary.any { it.day == day },
-                        ),
+                        todayPageFrom(day, book.weather, book.pending, !store.online),
                     photos =
                         book.pending
                             .firstOrNull()
