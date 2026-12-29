@@ -5,10 +5,58 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - seed
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing cauliflower in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-cauliflower'
+      locator: A quick guide to cauliflower
+      written_for_region: Minnesota
+place_needs:
+  sun: null
+  frost: null
+  heat: 'dense, flavorful curds grow in cool temperatures, between 50°F and 70°F'
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing cauliflower in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-cauliflower'
+      locator: A quick guide to cauliflower
+      written_for_region: Minnesota
+spacing:
+  between_plants_cm: 45.72
+  between_rows_cm: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing cauliflower in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-cauliflower'
+      locator: Place the seedlings 18 inches apart
+      written_for_region: Minnesota
 container: null
 companions: null
-jobs: null
-risks: null
+jobs:
+  names:
+    - sow
+    - transplant
+    - water
+    - harvest
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing cauliflower in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-cauliflower'
+      locator: A quick guide to cauliflower
+      written_for_region: Minnesota
+risks:
+  place_record_ids:
+    - 44.98_-93.26
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Common insects in vegetable crops
+      url: 'https://extension.umn.edu/agriculture/specialty-crops/vegetable-farming/common-insects-in-vegetable-crops'
+      locator: 'Brassica insects, flea beetles'
+      written_for_region: Minnesota

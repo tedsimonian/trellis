@@ -5,10 +5,52 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - seed
+    - young plant
+  sources:
+    - publisher: Utah State University Extension
+      title: Watermelon in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/watermelon-in-the-garden'
+      locator: Planting and spacing
+      written_for_region: Utah
+place_needs:
+  sun: full sun
+  frost: plant watermelon when soils are 65°F or after all frost danger has past
+  heat: null
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: Utah State University Extension
+      title: Watermelon in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/watermelon-in-the-garden'
+      locator: Planting and spacing
+      written_for_region: Utah
 spacing: null
 container: null
 companions: null
-jobs: null
-risks: null
+jobs:
+  names:
+    - sow
+    - transplant
+    - thin
+    - water
+    - harvest
+  sources:
+    - publisher: Utah State University Extension
+      title: Watermelon in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/watermelon-in-the-garden'
+      locator: Planting and spacing
+      written_for_region: Utah
+risks:
+  place_record_ids:
+    - 35.14_-111.67
+  sources:
+    - publisher: University of Arizona Cooperative Extension
+      title: Powdery Mildew
+      url: 'https://extension.arizona.edu/sites/extension.arizona.edu/files/pubs/az1033.pdf'
+      locator: 'Environmental conditions, higher elevations, and vegetable gardens'
+      written_for_region: Arizona

@@ -33,7 +33,15 @@ place_needs:
       url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-sweet-corn'
       locator: Watering
       written_for_region: Minnesota
-spacing: null
+spacing:
+  between_plants_cm: 20.32
+  between_rows_cm: 76.2
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing sweet corn in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-sweet-corn'
+      locator: Space plants 8 to 12 inches apart in rows 30 to 36 inches apart
+      written_for_region: Minnesota
 container: null
 companions: null
 jobs:

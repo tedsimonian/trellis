@@ -5,10 +5,43 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - sucker
+    - rhizome piece
+  sources:
+    - publisher: UF/IFAS Extension
+      title: Banana Growing in the Florida Home Landscape
+      url: 'https://ask.ifas.ufl.edu/publication/MG040'
+      locator: Propagation and planting
+      written_for_region: Florida
+place_needs:
+  sun: full sun
+  frost: susceptibility to frost keeps the banana from spreading beyond the tropics and the warm subtropics
+  heat: null
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: UF/IFAS Extension
+      title: Banana Growing in the Florida Home Landscape
+      url: 'https://ask.ifas.ufl.edu/publication/MG040'
+      locator: Propagation and planting
+      written_for_region: Florida
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - plant
+    - water
+    - mulch
+    - harvest
+  sources:
+    - publisher: UF/IFAS Extension
+      title: Banana Growing in the Florida Home Landscape
+      url: 'https://ask.ifas.ufl.edu/publication/MG040'
+      locator: Propagation and planting
+      written_for_region: Florida
 risks: null

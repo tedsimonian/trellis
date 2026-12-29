@@ -5,10 +5,44 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - seed
+    - cutting
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing geraniums in Minnesota
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-geraniums-in-minnesota'
+      locator: A quick guide
+      written_for_region: Minnesota
+place_needs:
+  sun: full sun
+  frost: planted after any chance of frost has passed
+  heat: null
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: true
+  grows_indoors: true
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing geraniums in Minnesota
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-geraniums-in-minnesota'
+      locator: A quick guide
+      written_for_region: Minnesota
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - sow
+    - plant
+    - water
+    - deadhead
+    - pinch
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing geraniums in Minnesota
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-geraniums-in-minnesota'
+      locator: A quick guide
+      written_for_region: Minnesota
 risks: null

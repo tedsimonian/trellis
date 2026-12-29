@@ -28,7 +28,15 @@ place_needs:
       url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-peas'
       locator: Starting seeds
       written_for_region: Minnesota
-spacing: null
+spacing:
+  between_plants_cm: 15.24
+  between_rows_cm: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing peas in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-peas'
+      locator: Sow seeds 6 to 7 inches apart in the trench
+      written_for_region: Minnesota
 container: null
 companions: null
 jobs:

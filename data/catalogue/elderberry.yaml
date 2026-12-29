@@ -5,10 +5,52 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - bare-root plant
+    - potted plant
+    - cutting
+  sources:
+    - publisher: Utah State University Extension
+      title: Elderberry in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/elderberry-in-the-garden'
+      locator: Planting and spacing
+      written_for_region: Utah
+place_needs:
+  sun: full sun
+  frost: container plants should not be planted until danger of hard frosts has past
+  heat: null
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: Utah State University Extension
+      title: Elderberry in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/elderberry-in-the-garden'
+      locator: Planting and spacing
+      written_for_region: Utah
+spacing:
+  between_plants_cm: 60.96
+  between_rows_cm: 182.88
+  sources:
+    - publisher: Utah State University Extension
+      title: Elderberry in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/elderberry-in-the-garden'
+      locator: 'In rows, plants 2 to 4 feet apart; 6 to 8 feet between rows'
+      written_for_region: Utah
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - plant
+    - water
+    - prune
+    - harvest
+  sources:
+    - publisher: Utah State University Extension
+      title: Elderberry in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/elderberry-in-the-garden'
+      locator: Planting and spacing
+      written_for_region: Utah
 risks: null

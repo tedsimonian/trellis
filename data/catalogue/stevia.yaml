@@ -5,10 +5,42 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - stem cutting
+    - seed
+  sources:
+    - publisher: North Carolina State Extension
+      title: Stevia rebaudiana
+      url: 'https://plants.ces.ncsu.edu/plants/stevia-rebaudiana/'
+      locator: Culture
+      written_for_region: North Carolina
+place_needs:
+  sun: full sun
+  frost: brought indoors before the first frost
+  heat: null
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: true
+  grows_indoors: true
+  sources:
+    - publisher: North Carolina State Extension
+      title: Stevia rebaudiana
+      url: 'https://plants.ces.ncsu.edu/plants/stevia-rebaudiana/'
+      locator: Culture
+      written_for_region: North Carolina
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - plant
+    - prune
+    - harvest
+  sources:
+    - publisher: North Carolina State Extension
+      title: Stevia rebaudiana
+      url: 'https://plants.ces.ncsu.edu/plants/stevia-rebaudiana/'
+      locator: Culture
+      written_for_region: North Carolina
 risks: null

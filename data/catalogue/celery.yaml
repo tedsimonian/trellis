@@ -5,10 +5,43 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - seed
+    - young plant
+  sources:
+    - publisher: Utah State University Extension
+      title: Celery in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/celery-in-the-garden'
+      locator: Planting and spacing
+      written_for_region: Utah
+place_needs:
+  sun: full sun
+  frost: very susceptible to early and late season frosts
+  heat: 'when temperatures go above 85ºF, water the plants more frequently'
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: Utah State University Extension
+      title: Celery in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/celery-in-the-garden'
+      locator: Planting and spacing
+      written_for_region: Utah
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - sow
+    - transplant
+    - water
+    - harvest
+  sources:
+    - publisher: Utah State University Extension
+      title: Celery in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/celery-in-the-garden'
+      locator: Planting and spacing
+      written_for_region: Utah
 risks: null

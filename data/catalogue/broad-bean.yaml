@@ -5,10 +5,60 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - seed
+    - young plant
+  sources:
+    - publisher: North Carolina State Extension
+      title: Vicia faba
+      url: 'https://plants.ces.ncsu.edu/plants/vicia-faba/'
+      locator: Culture
+      written_for_region: North Carolina
+    - publisher: Royal Horticultural Society
+      title: How to grow broad beans
+      url: 'https://www.rhs.org.uk/vegetables/broad-beans/grow-your-own'
+      locator: Getting Started
+      written_for_region: United Kingdom
+place_needs:
+  sun: full sun
+  frost: null
+  heat: "temperatures in the 60's are ideal"
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: North Carolina State Extension
+      title: Vicia faba
+      url: 'https://plants.ces.ncsu.edu/plants/vicia-faba/'
+      locator: Culture
+      written_for_region: North Carolina
+    - publisher: Royal Horticultural Society
+      title: How to grow broad beans
+      url: 'https://www.rhs.org.uk/vegetables/broad-beans/grow-your-own'
+      locator: Getting Started
+      written_for_region: United Kingdom
+spacing:
+  between_plants_cm: 15
+  between_rows_cm: 45
+  sources:
+    - publisher: Royal Horticultural Society
+      title: How to grow broad beans
+      url: 'https://www.rhs.org.uk/vegetables/broad-beans/grow-your-own'
+      locator: Sow seeds 15–23cm apart; space single rows 45cm apart
+      written_for_region: United Kingdom
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - sow
+    - water
+    - harvest
+  sources:
+    - publisher: Royal Horticultural Society
+      title: How to grow broad beans
+      url: 'https://www.rhs.org.uk/vegetables/broad-beans/grow-your-own'
+      locator: Getting Started
+      written_for_region: United Kingdom
 risks: null

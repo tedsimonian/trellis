@@ -5,10 +5,47 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - bare-root tree
+    - container-grown tree
+    - grafted plant
+  sources:
+    - publisher: Royal Horticultural Society
+      title: How to grow quinces
+      url: 'https://www.rhs.org.uk/fruit/quince/grow-your-own'
+      locator: Planting and care
+      written_for_region: United Kingdom
+place_needs:
+  sun: 'warm, sunny, sheltered spot'
+  frost: spring flowers are susceptible to frost damage
+  heat: null
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: Royal Horticultural Society
+      title: How to grow quinces
+      url: 'https://www.rhs.org.uk/fruit/quince/grow-your-own'
+      locator: Planting and care
+      written_for_region: United Kingdom
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - plant
+    - stake
+    - water
+    - mulch
+    - prune
+    - harvest
+    - repot
+  sources:
+    - publisher: Royal Horticultural Society
+      title: How to grow quinces
+      url: 'https://www.rhs.org.uk/fruit/quince/grow-your-own'
+      locator: Planting and care
+      written_for_region: United Kingdom
 risks: null

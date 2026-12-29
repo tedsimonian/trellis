@@ -5,10 +5,51 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - seed
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing leeks in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-leeks'
+      locator: A quick guide
+      written_for_region: Minnesota
+place_needs:
+  sun: a minimum of eight hours of bright sunlight daily
+  frost: 'tolerant of cold, so you can delay harvest until after the first frosts'
+  heat: null
+  season_length_days: 120
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing leeks in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-leeks'
+      locator: A quick guide
+      written_for_region: Minnesota
+spacing:
+  between_plants_cm: 5.08
+  between_rows_cm: 30.48
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing leeks in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-leeks'
+      locator: 'Plant two to six inches apart, with 12 to 36 inches between rows'
+      written_for_region: Minnesota
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - sow
+    - transplant
+    - hill
+    - water
+    - harvest
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing leeks in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-leeks'
+      locator: A quick guide
+      written_for_region: Minnesota
 risks: null

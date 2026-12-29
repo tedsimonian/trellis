@@ -5,10 +5,58 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - grafted tree
+    - bare-root tree
+    - potted tree
+  sources:
+    - publisher: North Carolina State Extension
+      title: Diospyros kaki
+      url: 'https://plants.ces.ncsu.edu/plants/diospyros-kaki/'
+      locator: Propagation
+      written_for_region: North Carolina
+    - publisher: UF/IFAS Extension
+      title: Japanese Persimmon Cultural Practices in Florida
+      url: 'https://ask.ifas.ufl.edu/publication/HS1389'
+      locator: Planting and spacing
+      written_for_region: Florida
+place_needs:
+  sun: null
+  frost: avoid low pockets to escape late-spring freeze damage
+  heat: null
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: UF/IFAS Extension
+      title: Japanese Persimmon Cultural Practices in Florida
+      url: 'https://ask.ifas.ufl.edu/publication/HS1389'
+      locator: Planting and spacing
+      written_for_region: Florida
+spacing:
+  between_plants_cm: 457.2
+  between_rows_cm: 609.6
+  sources:
+    - publisher: UF/IFAS Extension
+      title: Japanese Persimmon Cultural Practices in Florida
+      url: 'https://ask.ifas.ufl.edu/publication/HS1389'
+      locator: 15 ft between trees and 20 ft between rows
+      written_for_region: Florida
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - plant
+    - water
+    - prune
+    - thin
+    - harvest
+  sources:
+    - publisher: UF/IFAS Extension
+      title: Japanese Persimmon Cultural Practices in Florida
+      url: 'https://ask.ifas.ufl.edu/publication/HS1389'
+      locator: Planting and spacing
+      written_for_region: Florida
 risks: null

@@ -5,10 +5,41 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - seed
+    - cutting
+  sources:
+    - publisher: North Carolina State Extension
+      title: Olea europaea
+      url: 'https://plants.ces.ncsu.edu/plants/olea-europaea/'
+      locator: Culture
+      written_for_region: North Carolina
+place_needs:
+  sun: full sun
+  frost: null
+  heat: performs best in hot/dry summers
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: true
+  grows_indoors: true
+  sources:
+    - publisher: North Carolina State Extension
+      title: Olea europaea
+      url: 'https://plants.ces.ncsu.edu/plants/olea-europaea/'
+      locator: Culture
+      written_for_region: North Carolina
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - plant
+    - harvest
+  sources:
+    - publisher: North Carolina State Extension
+      title: Olea europaea
+      url: 'https://plants.ces.ncsu.edu/plants/olea-europaea/'
+      locator: Culture
+      written_for_region: North Carolina
 risks: null

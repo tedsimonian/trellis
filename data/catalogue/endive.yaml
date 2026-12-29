@@ -29,7 +29,15 @@ place_needs:
       url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-lettuce-endive-and-radicchio'
       locator: Bolting
       written_for_region: Minnesota
-spacing: null
+spacing:
+  between_plants_cm: 25.4
+  between_rows_cm: 45.72
+  sources:
+    - publisher: University of Minnesota Extension
+      title: 'Growing lettuce, endive and radicchio in home gardens'
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-lettuce-endive-and-radicchio'
+      locator: Endive final plant spacing 10 to 12 inches; rows at least 18 inches apart
+      written_for_region: Minnesota
 container: null
 companions: null
 jobs:

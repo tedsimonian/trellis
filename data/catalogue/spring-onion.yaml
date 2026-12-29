@@ -5,10 +5,52 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - seed
+    - young plant
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing scallions in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-scallions-in-home-gardens'
+      locator: A quick guide
+      written_for_region: Minnesota
+place_needs:
+  sun: full sun
+  frost: null
+  heat: null
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing scallions in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-scallions-in-home-gardens'
+      locator: A quick guide
+      written_for_region: Minnesota
+spacing:
+  between_plants_cm: 2.54
+  between_rows_cm: 30.48
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing scallions in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-scallions-in-home-gardens'
+      locator: Thin to one plant every inch; rows 12 to 18 inches apart
+      written_for_region: Minnesota
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - sow
+    - transplant
+    - thin
+    - water
+    - harvest
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing scallions in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-scallions-in-home-gardens'
+      locator: A quick guide
+      written_for_region: Minnesota
 risks: null

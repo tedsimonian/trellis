@@ -5,10 +5,58 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - seed
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing broccoli in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-broccoli'
+      locator: A quick guide to broccoli
+      written_for_region: Minnesota
+place_needs:
+  sun: null
+  frost: continues to grow after the first light frosts in the fall
+  heat: null
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing broccoli in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-broccoli'
+      locator: A quick guide to broccoli
+      written_for_region: Minnesota
+spacing:
+  between_plants_cm: 20.32
+  between_rows_cm: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing broccoli in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-broccoli'
+      locator: Place the seedlings eight to 10 inches apart
+      written_for_region: Minnesota
 container: null
 companions: null
-jobs: null
-risks: null
+jobs:
+  names:
+    - sow
+    - transplant
+    - water
+    - harvest
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing broccoli in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-broccoli'
+      locator: A quick guide to broccoli
+      written_for_region: Minnesota
+risks:
+  place_record_ids:
+    - 44.98_-93.26
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Common insects in vegetable crops
+      url: 'https://extension.umn.edu/agriculture/specialty-crops/vegetable-farming/common-insects-in-vegetable-crops'
+      locator: 'Brassica insects, flea beetles'
+      written_for_region: Minnesota

@@ -5,10 +5,50 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - cutting
+    - division
+  sources:
+    - publisher: Utah State University Extension
+      title: French Tarragon in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/french-tarragon-in-the-garden'
+      locator: Planting and propagation
+      written_for_region: Utah
+place_needs:
+  sun: full sun
+  frost: transplant after the last frost
+  heat: prefers warm but not hot temperatures
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: true
+  grows_indoors: true
+  sources:
+    - publisher: Utah State University Extension
+      title: French Tarragon in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/french-tarragon-in-the-garden'
+      locator: Planting and propagation
+      written_for_region: Utah
+spacing:
+  between_plants_cm: 60.96
+  between_rows_cm: null
+  sources:
+    - publisher: Utah State University Extension
+      title: French Tarragon in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/french-tarragon-in-the-garden'
+      locator: Plant 24 inches apart
+      written_for_region: Utah
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - transplant
+    - water
+    - harvest
+  sources:
+    - publisher: Utah State University Extension
+      title: French Tarragon in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/french-tarragon-in-the-garden'
+      locator: Planting and propagation
+      written_for_region: Utah
 risks: null
