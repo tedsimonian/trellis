@@ -5,13 +5,15 @@
     "src/cli.{ts,tsx}",
     "**/api/**/*.{ts,tsx,js}",
     "*.config.js",
+    "apps/engine/src/site/delete-account/browser/start.ts",
     "tools/app-version/store-changelog.mjs"
   ],
   "ignorePatterns": ["admin/**", "landing/**"],
   "ignoreUnresolvedImports": [
     "../dist/inngest.js",
     "../dist/identity.js",
-    "../../dist/sensors-connect.js"
+    "../../dist/sensors-connect.js",
+    "/delete-account.js"
   ],
   "workspaces": {
     "patterns": ["apps/*", "packages/*", "tools/*"]

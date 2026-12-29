@@ -173,3 +173,14 @@ void test('a token Auth refuses deletes nothing', async () => {
   assert.deepEqual(purged, []);
   assert.deepEqual(usage.asked, []);
 });
+
+void test('a web page may ask to delete, and may read a refusal', async () => {
+  const question = await fetch(`${api}/account`, { method: 'OPTIONS' });
+  assert.equal(question.ok, true);
+  assert.equal(question.headers.get('access-control-allow-methods'), 'DELETE');
+  assert.equal(question.headers.get('access-control-allow-headers'), 'authorization');
+  assert.deepEqual(purged, []);
+  usage.status = 403;
+  const refused = await askToDelete(tokenFor(AUTH_USER_ID));
+  assert.equal(refused.headers.get('access-control-allow-origin'), '*');
+});

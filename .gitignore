@@ -1,6 +1,7 @@
 node_modules/
 dist/
 coverage/
+apps/engine/public/delete-account.js
 *.tsbuildinfo
 .env
 .env.*

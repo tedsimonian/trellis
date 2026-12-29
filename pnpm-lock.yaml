@@ -225,6 +225,9 @@ importers:
 
   apps/engine:
     dependencies:
+      '@supabase/supabase-js':
+        specifier: ^2.112.2
+        version: 2.112.2(@opentelemetry/api@1.9.1)
       '@trellis/climate':
         specifier: workspace:*
         version: link:../../packages/climate

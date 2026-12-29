@@ -7,7 +7,7 @@ import { OPERATOR, OPERATOR_NOT_SET } from '@trellis/domain';
 import { sitePages } from './pages.js';
 import { readNativeLicences } from './read-licences.js';
 
-const SITE_DIR = path.join(REPO_ROOT, 'apps', 'engine', 'public');
+export const SITE_DIR = path.join(REPO_ROOT, 'apps', 'engine', 'public');
 
 export async function writeSite(): Promise<readonly string[]> {
   const unset = Object.entries(OPERATOR).filter(([, value]) => value === OPERATOR_NOT_SET);
