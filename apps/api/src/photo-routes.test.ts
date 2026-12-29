@@ -15,6 +15,7 @@ const STRANGER = 'stranger';
 const PHOTO_ID = '5f0c2f6e-3b1e-4a51-9d0a-0c8a3f6f1b11';
 const TASK_ID = '0d9f3c0a-6a4b-4f43-8a7e-6f4f8f0f2c22';
 const DAY = '2026-06-01';
+const NEXT_DAY = '2026-06-02';
 const PERSON_HEADER = 'x-test-person';
 
 interface HeldPhoto {
@@ -33,16 +34,14 @@ function ownedBy(personId: string, photoId: string): HeldPhoto | undefined {
 const photos: PhotoStore = {
   keep: (personId, write, jpeg) => {
     const found = held.get(write.photoId);
-    if (found !== undefined) {
-      return Promise.resolve(found.personId === personId ? found.photo : null);
-    }
+    if (found !== undefined && found.personId !== personId) return Promise.resolve(null);
     const photo = {
       id: write.photoId,
       local_date: write.localDate,
       task_id: write.taskId,
       taken_at: `${write.localDate}T09:00:00Z`,
     };
-    held.set(write.photoId, { personId, photo, jpeg });
+    held.set(write.photoId, { personId, photo, jpeg: found?.jpeg ?? jpeg });
     return Promise.resolve(photo);
   },
   list: (personId, localDate) =>
@@ -119,6 +118,14 @@ void it('keeps one photo when a phone sends it twice', async () => {
   await upload();
   assert.equal((await upload()).status, 200);
   assert.equal(held.size, 1);
+});
+
+void it('moves a photo to the page the phone names later', async () => {
+  await upload();
+  await upload(`?day=${NEXT_DAY}`);
+  assert.deepEqual(await (await send(`?day=${DAY}`)).json(), { photos: [] });
+  const moved = (await (await send(`?day=${NEXT_DAY}`)).json()) as { photos: JournalPhoto[] };
+  assert.equal(moved.photos.length, 1);
 });
 
 void it('answers a stranger as if the photo were not there', async () => {

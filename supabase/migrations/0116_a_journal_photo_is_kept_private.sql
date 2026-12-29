@@ -49,29 +49,23 @@ BEGIN
   ) THEN
     RETURN NULL;
   END IF;
-  SELECT * INTO v_photo FROM rebuild.journal_photos WHERE id = p_photo_id;
-  IF v_photo.id IS NOT NULL AND v_photo.person_id <> p_person_id THEN
-    RETURN NULL;
-  END IF;
+  INSERT INTO rebuild.journal_days (person_id, local_date)
+  VALUES (p_person_id, p_local_date)
+  ON CONFLICT (person_id, local_date) DO NOTHING;
+  SELECT id INTO v_day
+  FROM rebuild.journal_days
+  WHERE person_id = p_person_id AND local_date = p_local_date;
+  INSERT INTO rebuild.journal_photos AS held (id, day_id, person_id, task_id, storage_path)
+  VALUES (
+    p_photo_id, v_day, p_person_id, p_task_id,
+    p_person_id::text || '/' || p_photo_id::text || '.jpg'
+  )
+  ON CONFLICT (id) DO UPDATE
+  SET day_id = excluded.day_id, task_id = excluded.task_id
+  WHERE held.person_id = excluded.person_id
+  RETURNING * INTO v_photo;
   IF v_photo.id IS NULL THEN
-    INSERT INTO rebuild.journal_days (person_id, local_date)
-    VALUES (p_person_id, p_local_date)
-    ON CONFLICT (person_id, local_date) DO NOTHING;
-    SELECT id INTO v_day
-    FROM rebuild.journal_days
-    WHERE person_id = p_person_id AND local_date = p_local_date;
-    INSERT INTO rebuild.journal_photos (id, day_id, person_id, task_id, storage_path)
-    VALUES (
-      p_photo_id, v_day, p_person_id, p_task_id,
-      p_person_id::text || '/' || p_photo_id::text || '.jpg'
-    )
-    ON CONFLICT (id) DO NOTHING;
-    SELECT * INTO v_photo
-    FROM rebuild.journal_photos
-    WHERE id = p_photo_id AND person_id = p_person_id;
-    IF v_photo.id IS NULL THEN
-      RETURN NULL;
-    END IF;
+    RETURN NULL;
   END IF;
   RETURN jsonb_build_object(
     'storage_path', v_photo.storage_path,
