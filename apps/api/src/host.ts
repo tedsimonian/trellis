@@ -8,6 +8,7 @@ import { createCrashReports } from './crash-reports.js';
 import { loadApiEnv } from './env.js';
 import { createFlagService } from './flags.js';
 import { handleApi } from './handler.js';
+import { createSupabasePhotoStore } from './supabase-photo-store.js';
 import { createSupabaseStore } from './supabase-store.js';
 
 export type ApiHandler = (request: IncomingMessage, response: ServerResponse) => Promise<void>;
@@ -21,6 +22,7 @@ export function createApiHandler(catalogue: readonly PlantRecord[]): ApiHandler 
   const deps = {
     env,
     store: createSupabaseStore(env),
+    photos: createSupabasePhotoStore(env),
     catalogue,
     clock: readWallClock,
     flags: createFlagService(env.posthog),

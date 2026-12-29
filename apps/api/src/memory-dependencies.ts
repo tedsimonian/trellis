@@ -15,6 +15,7 @@ export function createMemoryDependencies(store: GardenStore): ApiDependencies {
       environment: 'test',
     },
     store,
+    photos: unusedPhotos(),
     catalogue: [],
     clock: () => new Date('2026-12-25T00:00:00Z'),
     flags: {
@@ -24,4 +25,12 @@ export function createMemoryDependencies(store: GardenStore): ApiDependencies {
     analytics: { capture: () => Promise.resolve() },
     crashes: { report: () => Promise.resolve() },
   };
+}
+
+function unusedPhotos(): ApiDependencies['photos'] {
+  return new Proxy({} as ApiDependencies['photos'], {
+    get() {
+      throw new Error('This test must not read photos.');
+    },
+  });
 }

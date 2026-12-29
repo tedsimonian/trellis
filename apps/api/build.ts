@@ -9,6 +9,8 @@ import { readServedCatalogue } from './src/served-catalogue.js';
 
 const API_DIR = path.dirname(fileURLToPath(import.meta.url));
 
+const LOADS_ITS_OWN_BINARY = ['sharp'];
+
 const NODE_MAJOR = process.versions.node.split('.')[0] ?? '';
 
 /**
@@ -33,6 +35,7 @@ await build({
   },
   outfile: path.join(API_DIR, 'dist/handler.js'),
   bundle: true,
+  external: LOADS_ITS_OWN_BINARY,
   sourcemap: 'inline',
   sourcesContent: false,
   platform: 'node',
