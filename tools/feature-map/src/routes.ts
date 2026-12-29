@@ -55,22 +55,35 @@ export function journalRoutesIn(source: string): readonly NamedRoute[] {
   );
 }
 
+const PUBLIC_API_MARKERS: readonly {
+  readonly marker: string;
+  readonly routes: readonly NamedRoute[];
+}[] = [
+  {
+    marker: "url.pathname === '/health'",
+    routes: [{ id: 'GET /health', box: apiBoxId('GET', '/health') }],
+  },
+  {
+    marker: "matchesPrefix(url.pathname, '/catalogue')",
+    routes: [
+      { id: 'GET /catalogue', box: apiBoxId('GET', '/catalogue') },
+      { id: 'GET /catalogue/:id', box: apiBoxId('GET', '/catalogue/id') },
+    ],
+  },
+  {
+    marker: "call.url.pathname !== '/climate'",
+    routes: [{ id: 'GET /climate', box: apiBoxId('GET', '/climate') }],
+  },
+  {
+    marker: "call.url.pathname !== '/places'",
+    routes: [{ id: 'GET /places', box: apiBoxId('GET', '/places') }],
+  },
+];
+
 function publicApiRoutes(handler: string): readonly NamedRoute[] {
-  const routes: NamedRoute[] = [];
-  if (handler.includes("url.pathname === '/health'")) {
-    routes.push({ id: 'GET /health', box: apiBoxId('GET', '/health') });
-  }
-  if (handler.includes("matchesPrefix(url.pathname, '/catalogue')")) {
-    routes.push({ id: 'GET /catalogue', box: apiBoxId('GET', '/catalogue') });
-    routes.push({ id: 'GET /catalogue/:id', box: apiBoxId('GET', '/catalogue/id') });
-  }
-  if (handler.includes("call.url.pathname !== '/climate'")) {
-    routes.push({ id: 'GET /climate', box: apiBoxId('GET', '/climate') });
-  }
-  if (handler.includes("call.url.pathname !== '/places'")) {
-    routes.push({ id: 'GET /places', box: apiBoxId('GET', '/places') });
-  }
-  return routes;
+  return PUBLIC_API_MARKERS.flatMap((entry) =>
+    handler.includes(entry.marker) ? entry.routes : [],
+  );
 }
 
 function signedApiRoutes(signed: string): readonly NamedRoute[] {

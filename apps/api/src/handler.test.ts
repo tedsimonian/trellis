@@ -84,6 +84,23 @@ await test('GET /climate needs no session and returns the derived cell facts', a
   assert.equal(body.hardiness_zone, '5a');
 });
 
+await test('GET /climate refuses a request that does not name a real place', async () => {
+  const server = http.createServer((request, response) => {
+    void handleApi(climateDeps(), request, response);
+  });
+  await listen(server);
+  try {
+    const address = server.address();
+    if (address === null || typeof address === 'string') {
+      throw new Error('The test API did not bind a port.');
+    }
+    const response = await fetch(`http://127.0.0.1:${String(address.port)}/climate`);
+    assert.equal(response.status, 400);
+  } finally {
+    await close(server);
+  }
+});
+
 await test('GET /catalogue/:id needs no session', async () => {
   const body = await getJson('/catalogue/basil');
   assert.equal(body.id, 'basil');
