@@ -209,26 +209,48 @@ class PostHogClient(
      * Wraps one event for PostHog and writes the installed app version onto that event.
      */
     fun captureBody(eventJson: String): String =
-        """{"api_key":${jsonString(key)},"batch":[${eventWithAppVersion(eventJson, appVersion)}]}"""
+        """{"api_key":${jsonString(key)},"batch":[${eventWithPhoneCapture(eventJson, appVersion)}]}"""
+
+    /**
+     * Builds the PostHog flags body a phone may send. geoip_disable keeps the request from storing
+     * a place worked out from the address.
+     */
+    fun flagsBody(installation: String): String = postHogFlagsBody(key, installation)
 }
 
 internal const val APP_VERSION_PROPERTY = "\$app_version"
 
+internal const val GEOIP_DISABLE_PROPERTY = "\$geoip_disable"
+
 /**
- * Writes the installed app version onto a PostHog event. Leaves the event unchanged when the
- * version is blank or the text is not a JSON object.
+ * Writes the installed app version and `$geoip_disable` onto a PostHog event. Leaves the event
+ * unchanged when the text is not a JSON object. A blank version still gets `$geoip_disable`.
  */
-internal fun eventWithAppVersion(
+internal fun eventWithPhoneCapture(
     eventJson: String,
     appVersion: String,
 ): String {
-    if (appVersion.isEmpty()) return eventJson
     val event = parseJson(eventJson)?.asObject()?.toMutableMap() ?: return eventJson
     val properties = event.objectField("properties")?.toMutableMap() ?: linkedMapOf()
-    properties[APP_VERSION_PROPERTY] = jsonStringValue(appVersion)
+    if (appVersion.isNotEmpty()) properties[APP_VERSION_PROPERTY] = jsonStringValue(appVersion)
+    properties[GEOIP_DISABLE_PROPERTY] = jsonBoolValue(true)
     event["properties"] = jsonObject(properties)
     return encodeJson(jsonObject(event))
 }
+
+internal fun postHogFlagsBody(
+    key: String,
+    installation: String,
+): String =
+    encodeJson(
+        jsonObject(
+            mapOf(
+                "token" to jsonStringValue(key),
+                "distinct_id" to jsonStringValue(installation),
+                "geoip_disable" to jsonBoolValue(true),
+            ),
+        ),
+    )
 
 class ApiClient(
     private val url: String,
