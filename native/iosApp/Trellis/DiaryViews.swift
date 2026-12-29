@@ -101,6 +101,11 @@ struct PastDayView: View {
                         .font(JournalFont.hand(JournalMeasure.handwrittenTitle, bold: true))
                     Text(answerLine(line))
                         .font(JournalFont.hand(JournalMeasure.handwrittenBody))
+                        .foregroundStyle(session.theme.muted)
+                    if let note = line.note {
+                        Text(note)
+                            .font(JournalFont.hand(JournalMeasure.handwrittenBody))
+                    }
                     if session.changingPast {
                         HStack {
                             CircledButton(title: JournalCopy.didIt, theme: session.theme) {

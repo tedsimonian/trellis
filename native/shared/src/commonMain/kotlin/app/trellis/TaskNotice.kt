@@ -3,14 +3,17 @@ package app.trellis
 const val PENDING_TASK_NOTICE_DELAY_SECONDS = 8
 
 /**
- * Names the pending task a local notice should carry. Answered tasks stay off the notice.
+ * Names the task a local notice should carry. A task answered already, or written for another day,
+ * stays off the notice.
  *
- * @param pending tasks already stored on the phone
- * @returns the first released headline, or null when nothing is waiting
+ * @returns the first waiting headline, or null when nothing is waiting on this garden day
  */
-fun pendingTaskNoticeHeadline(pending: List<JournalTask>): String? =
-    pending
-        .firstOrNull { it.status == TASK_STATUS_RELEASED }
+fun pendingTaskNoticeHeadline(
+    day: String,
+    held: HeldPage,
+): String? =
+    tasksOn(day, held)
+        .firstOrNull()
         ?.headline
         ?.trim()
         ?.takeIf { it.isNotEmpty() }

@@ -1,5 +1,6 @@
 package app.trellis.android.garden
 
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -19,6 +20,7 @@ import app.trellis.GardenConflict
 import app.trellis.GardenLedger
 import app.trellis.GardenPlace
 import app.trellis.GardenSync
+import app.trellis.GardenToday
 import app.trellis.GardenerSession
 import app.trellis.JournalSettings
 import app.trellis.JournalTheme
@@ -39,8 +41,11 @@ import app.trellis.TIME_A_WEEK
 import app.trellis.TIME_HOUR
 import app.trellis.TIME_MINUTE
 import app.trellis.TIME_ONCE_A_WEEK
+import app.trellis.TodayPage
 import app.trellis.accountCheckAfter
 import app.trellis.accountCheckBefore
+import app.trellis.answersToSend
+import app.trellis.awaitsPage
 import app.trellis.canAddPlant
 import app.trellis.canAddSpace
 import app.trellis.containerAt
@@ -52,6 +57,7 @@ import app.trellis.isLocalSession
 import app.trellis.ledgerAfterGardenDeleted
 import app.trellis.ledgerOwnedBy
 import app.trellis.matchingPlaceForCity
+import app.trellis.notDoneOutcome
 import app.trellis.openingDestination
 import app.trellis.prepareGarden
 import app.trellis.readDaysBefore
@@ -60,9 +66,12 @@ import app.trellis.sessionAccessToken
 import app.trellis.sessionStateFrom
 import app.trellis.startedAsNoteFor
 import app.trellis.syncGarden
-import app.trellis.withoutSampleCoaching
+import app.trellis.todayPageFrom
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
+
+private val PAGE_ASK_INTERVAL = Duration.ofMinutes(5)
 
 class GardenStore(
     private val disk: GardenDisk,
@@ -70,6 +79,7 @@ class GardenStore(
     private val places: PlaceLookup,
     private val forecast: DayForecast,
     private val services: LiveServices,
+    private val notEnoughTime: String,
 ) {
     var sessionState by mutableStateOf(sessionStateFrom(dropLeftoverLocalSession(sessions)))
         private set
@@ -93,6 +103,14 @@ class GardenStore(
 
     var gardenConflict by mutableStateOf<GardenConflict?>(null)
         private set
+
+    private var checkedAt by mutableStateOf(Instant.now())
+
+    val day by derivedStateOf { gardenDayIso(book.setup.location?.timezone, checkedAt) }
+
+    private var askedAccountOn by mutableStateOf("")
+
+    private var pageAskedAt = Instant.EPOCH
 
     private var plantToReplace: String? = null
 
@@ -132,6 +150,7 @@ class GardenStore(
     fun openHeldBook() {
         val session = (sessionState as? SessionState.SignedIn)?.session ?: return
         openBookOf(session.userId)
+        askedAccountOn = ""
         accountCheck = checkBeforeAccountAnswers()
         destination = openingDestination(sessionState, book.setup, book.gardenSaved)
         requestSync()
@@ -222,7 +241,7 @@ class GardenStore(
      * already holds, and stays without an owner when there is none.
      */
     private fun bookAtLaunch(): PhoneBook {
-        val stored = disk.read().withoutSampleCoaching()
+        val stored = disk.read()
         val heldUserId = (sessionState as? SessionState.SignedIn)?.session?.userId
         if (stored.ledger.ownerId != null || heldUserId == null) return stored
         return stored.copy(ledger = ledgerOwnedBy(stored.ledger, heldUserId)).also(disk::write)
@@ -438,15 +457,40 @@ class GardenStore(
         }
     }
 
+    /**
+     * Reads the day's weather for the garden's place. A failed read keeps what the phone holds, and a
+     * reading for a place this book no longer has is dropped.
+     */
     fun refreshWeather(day: String) {
         val owner = book.ledger.ownerId
         val place = book.setup.location ?: return
-        val weather = forecast.today(place, day)
+        val weather = forecast.today(place, day) ?: return
         update {
             val sameGarden = it.ledger.ownerId == owner && it.setup.location == place
-            if (sameGarden) it.copy(weather = weather, todayIso = day) else it
+            if (sameGarden) it.copy(weather = weather, weatherDay = day) else it
         }
     }
+
+    /**
+     * Turns to the new page when the garden's day changes, asks again for a page that has not come
+     * yet, and sends again an answer a lost connection kept here. Called over and over while the app
+     * is open.
+     */
+    fun checkDay(now: Instant = Instant.now()) {
+        val shown = day
+        checkedAt = now
+        val askAgain = awaitsPage(todayPage().kind) && Duration.between(pageAskedAt, now) >= PAGE_ASK_INTERVAL
+        val sendAgain = online && answersToSend(book.offlineMarks).isNotEmpty()
+        if (day == shown && !askAgain && !sendAgain) return
+        pageAskedAt = now
+        requestSync()
+    }
+
+    fun todayPage(): TodayPage =
+        todayPageFrom(
+            GardenToday(day, book.weatherOn(day), offline = !online, askedAccount = askedAccountOn == day),
+            book.today,
+        )
 
     /**
      * Writes the local garden. Today opens only when that write holds a complete garden. The account
@@ -461,8 +505,6 @@ class GardenStore(
             it.copy(
                 gardenSaved = true,
                 setup = it.setup.copy(reviewAccepted = true),
-                todayIso = day,
-                pending = withoutSampleCoaching(it.pending),
                 addingFromBook = false,
             )
         }
@@ -490,7 +532,7 @@ class GardenStore(
         day: String,
         nowIso: String,
     ) {
-        mark(GivenAnswer(taskId, ANSWER_DECLINED, reason, note.ifBlank { null }, day, nowIso))
+        mark(GivenAnswer(taskId, notDoneOutcome(reason, notEnoughTime), reason, note.ifBlank { null }, day, nowIso))
     }
 
     fun addPhoto(
@@ -525,10 +567,8 @@ class GardenStore(
         update { it.copy(diary = diary) }
     }
 
-    fun gardenDay(): String = gardenDayIso(book.setup.location?.timezone)
-
     private fun mark(given: GivenAnswer) {
-        val task = book.pending.find { it.id == given.taskId } ?: return
+        val task = book.today.tasks.find { it.id == given.taskId } ?: return
         val mark =
             OfflineMark(
                 taskKey = given.taskId,
@@ -554,7 +594,9 @@ class GardenStore(
     fun syncAccount() {
         val askedBefore = syncRequest
         val sync = syncWithAccount()
-        if (book.gardenSaved && book.weather == null) refreshWeather(gardenDay())
+        val today = gardenDayIso(book.setup.location?.timezone)
+        askedAccountOn = today
+        if (book.gardenSaved && book.weatherOn(today) == null) refreshWeather(today)
         val anotherSyncFollows = syncRequest != askedBefore
         if (anotherSyncFollows || sessionState !is SessionState.SignedIn) return
         gardenConflict = sync?.conflict ?: gardenConflict
@@ -654,12 +696,13 @@ class GardenStore(
         userId: String,
     ) {
         if (!book.gardenSaved || book.ledger.ownerId != userId) return
+        val askedFor = gardenDayIso(book.setup.location?.timezone)
         val today = account.readToday()
         val newest = account.readAnsweredDays(before = null).orEmpty()
         val days = newest + olderDays(account, newest)
         keep {
             if (!it.gardenSaved || it.ledger.ownerId != userId) return@keep it
-            val read = if (today == null) it else it.withToday(today, queue.snapshot())
+            val read = if (today == null) it else it.withToday(today, askedFor, queue.snapshot())
             read.withAnsweredDays(days)
         }
     }
@@ -685,8 +728,6 @@ private fun dropLeftoverLocalSession(sessions: SessionStore): SessionStore {
 }
 
 private val PHOTO_TILTS = listOf(-7f, 4f, -3f, 6f)
-
-private fun PhoneBook.withoutSampleCoaching(): PhoneBook = copy(pending = withoutSampleCoaching(pending))
 
 /**
  * The garden's local calendar day. A missing or unknown timezone uses the phone's zone.

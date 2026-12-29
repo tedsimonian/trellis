@@ -11,8 +11,11 @@ final class JournalSession: ObservableObject {
     }
     @Published var garden = GardenDraft.empty()
     @Published var settings = JournalPrefs.starting()
-    @Published var weather: WeatherReading?
-    @Published var pendingTasks: [JournalCard] = []
+    @Published var heldWeather: WeatherReading?
+    @Published var heldWeatherDay: String?
+    @Published var heldPage = HeldPageKt.heldPageIn(text: nil)
+    @Published var askedAccountOn: String?
+    @Published var checkedAt = Date()
     @Published var diaryDays: [JournalDiaryDay] = []
     @Published var photos: [TapedPhoto] = []
     @Published var offline = false
@@ -45,7 +48,6 @@ final class JournalSession: ObservableObject {
     let places: PlaceLookupServing
     let weatherService: WeatherServing
     let catalogue: PlantCatalogueServing
-    let journal: GardenJournalServing
     let phoneLocation: PhoneLocationServing
     let sessionStore: SessionStore
     let live: LiveServices
@@ -55,6 +57,7 @@ final class JournalSession: ObservableObject {
     var syncing = false
     var syncAsked = false
     var olderDaysWanted = false
+    var pageAskedAt = Date()
     var plantToReplace: String?
     var containerToFinish: ContainerSpot?
 
@@ -63,6 +66,7 @@ final class JournalSession: ObservableObject {
     let diaryKey = "journal.diary"
     let tasksKey = "journal.tasks"
     let weatherKey = "journal.weather"
+    let weatherDayKey = "journal.weather-day"
     let photosKey = "journal.photos"
     let marksKey = "journal.offline-marks"
     let ledgerKey = "journal.ledger"
@@ -74,7 +78,6 @@ final class JournalSession: ObservableObject {
             places: SharedPlaceLookup(http: http),
             weatherService: SharedDayWeather(http: http),
             catalogue: LivePlantCatalogue(api: live.api()),
-            journal: EmptyGardenJournal(),
             phoneLocation: PhoneLocation(),
             sessionStore: KeychainSessionStore(),
             live: live
@@ -85,7 +88,6 @@ final class JournalSession: ObservableObject {
         places: PlaceLookupServing,
         weatherService: WeatherServing,
         catalogue: PlantCatalogueServing,
-        journal: GardenJournalServing,
         phoneLocation: PhoneLocationServing,
         sessionStore: SessionStore,
         live: LiveServices
@@ -93,7 +95,6 @@ final class JournalSession: ObservableObject {
         self.places = places
         self.weatherService = weatherService
         self.catalogue = catalogue
-        self.journal = journal
         self.phoneLocation = phoneLocation
         self.sessionStore = sessionStore
         self.live = live
@@ -108,13 +109,14 @@ final class JournalSession: ObservableObject {
         garden.spaces[garden.currentSpaceIndex]
     }
 
-    var todayTask: JournalCard? { pendingTasks.first }
-
-    var laterTaskWaiting: Bool { pendingTasks.count > 1 }
+    var todayTask: JournalCard? { todayPage.task.map(JournalBridge.card) }
 
     var gardenTimezone: String? { garden.place?.timezone }
 
-    var gardenDayKey: String { JournalDayFormat.key(Date(), timezone: gardenTimezone) }
+    var gardenDayKey: String { JournalDayFormat.key(checkedAt, timezone: gardenTimezone) }
+
+    /// Today's weather, or nil when the weather this phone holds is another day's.
+    var weather: WeatherReading? { heldWeatherDay == gardenDayKey ? heldWeather : nil }
 
     func photosForToday() -> [TapedPhoto] {
         guard let taskId = todayTask?.id else { return [] }

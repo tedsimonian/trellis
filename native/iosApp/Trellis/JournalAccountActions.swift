@@ -22,10 +22,11 @@ extension JournalSession {
 
     func clearGarden() {
         garden = .empty()
-        pendingTasks = []
+        heldPage = HeldPageKt.heldPageIn(text: nil)
         diaryDays = []
         photos = []
-        weather = nil
+        heldWeather = nil
+        heldWeatherDay = nil
     }
 
     func removePlant(_ name: String) {

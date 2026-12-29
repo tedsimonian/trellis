@@ -33,15 +33,10 @@ class JournalPageTest {
     }
 
     @Test
-    fun howToLinkNamesTheTaskVerb() {
-        assertEquals("How to pinch", howToLink("Pinch the basil"))
-        assertEquals("How to do this", howToLink("   "))
-    }
-
-    @Test
-    fun missingWeatherStaysOffThePage() {
-        val page = todayPageFrom("2026-12-22", weather = null, pending = emptyList(), offline = false)
-        assertEquals(null, page.weather)
-        assertEquals(TodayPageKind.WrittenTasksDone, page.kind)
+    fun howToLinkNamesTheJob() {
+        val task = sampleJournalTask("harden").copy(headline = "Start hardening off the basil", actionName = "How to harden off")
+        assertEquals("How to harden off", howToLink(task))
+        assertEquals("How to pinch", howToLink(task.copy(headline = "Pinch the basil", actionName = null)))
+        assertEquals("How to do this", howToLink(task.copy(headline = "   ", actionName = null)))
     }
 }

@@ -1,6 +1,8 @@
 import Shared
 import SwiftUI
 
+private let dayCheckInterval = Duration.seconds(30)
+
 struct JournalRootView: View {
     @EnvironmentObject private var session: JournalSession
     @Environment(\.scenePhase) private var scenePhase
@@ -17,7 +19,16 @@ struct JournalRootView: View {
         .environment(\.font, JournalFont.hand(JournalMeasure.handwrittenBody))
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
+            session.checkDay()
             Task { await session.syncAccount() }
+        }
+        .task { await watchDay() }
+    }
+
+    private func watchDay() async {
+        while !Task.isCancelled {
+            session.checkDay()
+            try? await Task.sleep(for: dayCheckInterval)
         }
     }
 

@@ -3,8 +3,8 @@ package app.trellis.android.garden
 import app.trellis.DayWeather
 import app.trellis.DraftContainer
 import app.trellis.GardenLedger
+import app.trellis.HeldPage
 import app.trellis.JournalSettings
-import app.trellis.JournalTask
 import app.trellis.JournalTheme
 import app.trellis.JournalUnits
 import app.trellis.LengthUnit
@@ -45,9 +45,9 @@ data class PhoneBook(
             notificationsOn = true,
         ),
     val gardenSaved: Boolean = false,
-    val todayIso: String = "",
+    val weatherDay: String = "",
     val weather: DayWeather? = null,
-    val pending: List<JournalTask> = emptyList(),
+    val today: HeldPage = HeldPage(),
     val diary: List<CachedDiaryDay> = emptyList(),
     val photos: List<TapedPhoto> = emptyList(),
     val offlineMarks: List<OfflineMark> = emptyList(),

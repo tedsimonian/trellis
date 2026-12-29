@@ -25,17 +25,27 @@ data class JournalTask(
     val weatherDependent: Boolean,
     val diaryHeadline: String?,
     val diaryNote: String?,
+    val actionName: String? = null,
 )
 
 enum class TodayPageKind {
     TaskOpen,
     WrittenTasksDone,
-    OfflineMoreTasks,
+    NotWrittenYet,
+    AskingAccount,
+    CouldNotLoad,
 }
 
 data class DayWeather(
     val word: String,
     val temperatureC: Double,
+)
+
+data class GardenToday(
+    val day: String,
+    val weather: DayWeather?,
+    val offline: Boolean,
+    val askedAccount: Boolean,
 )
 
 data class TodayPage(
@@ -60,32 +70,42 @@ data class PastDayPage(
 )
 
 /**
- * Builds today's journal page from released tasks. One pending task is shown. Answered tasks stay
- * off the page.
- *
- * @param pending released tasks still waiting, in the order the page should offer them
- * @param offline true when the phone has no signal
+ * Builds today's journal page from the page this phone holds. One task is shown. Answered tasks, and
+ * tasks written for another day, stay off it.
  */
 fun todayPageFrom(
-    day: String,
-    weather: DayWeather?,
-    pending: List<JournalTask>,
-    offline: Boolean,
+    today: GardenToday,
+    held: HeldPage,
 ): TodayPage {
-    val open = pending.filter { it.status == TASK_STATUS_RELEASED }
-    val task = open.firstOrNull()
-    val kind =
-        when {
-            task != null -> TodayPageKind.TaskOpen
-            offline -> TodayPageKind.OfflineMoreTasks
-            else -> TodayPageKind.WrittenTasksDone
-        }
+    val open = tasksOn(today.day, held)
     return TodayPage(
-        day = day,
-        weather = weather,
-        task = task,
+        day = today.day,
+        weather = today.weather,
+        task = open.firstOrNull(),
         anotherTaskWaiting = open.size > 1,
-        kind = kind,
-        offline = offline,
+        kind = if (open.isEmpty()) emptyPageKind(today, held) else TodayPageKind.TaskOpen,
+        offline = today.offline,
     )
 }
+
+/**
+ * True when a later read can still bring today's first page, so the phone should ask again.
+ */
+fun awaitsPage(kind: TodayPageKind): Boolean = kind == TodayPageKind.NotWrittenYet || kind == TodayPageKind.CouldNotLoad
+
+/**
+ * Names why today's page holds no task. Only a page written for today can say its tasks are done.
+ * Only the account can say that nothing is written yet, and that answer is not trusted offline,
+ * because the page can have been written since.
+ */
+private fun emptyPageKind(
+    today: GardenToday,
+    held: HeldPage,
+): TodayPageKind =
+    when {
+        held.writtenFor == today.day -> TodayPageKind.WrittenTasksDone
+        today.offline -> TodayPageKind.CouldNotLoad
+        held.askedFor == today.day -> TodayPageKind.NotWrittenYet
+        today.askedAccount -> TodayPageKind.CouldNotLoad
+        else -> TodayPageKind.AskingAccount
+    }

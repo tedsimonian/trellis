@@ -8,9 +8,6 @@ import android.location.Address
 import android.location.Geocoder
 import android.location.Location
 import android.location.LocationManager
-import android.net.ConnectivityManager
-import android.net.Network
-import android.net.NetworkCapabilities
 import android.os.Build
 import android.speech.RecognizerIntent
 import androidx.activity.compose.BackHandler
@@ -29,6 +26,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.trellis.AccountCheck
 import app.trellis.CatalogueReading
@@ -64,6 +62,7 @@ import app.trellis.android.garden.outdoorPlaceOf
 import app.trellis.android.garden.refreshHeldSession
 import app.trellis.android.garden.spaceKindOf
 import app.trellis.android.garden.weatherKindOf
+import app.trellis.android.garden.weatherOn
 import app.trellis.android.journal.LocalJournalColors
 import app.trellis.android.journal.colorsFor
 import app.trellis.android.screens.AccountCheckScreen
@@ -104,7 +103,6 @@ import app.trellis.matchingCatalogueNames
 import app.trellis.pendingTaskNoticeHeadline
 import app.trellis.platformHttpCall
 import app.trellis.recommendedCatalogueNames
-import app.trellis.todayPageFrom
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -115,6 +113,8 @@ import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
+private const val DAY_CHECK_MS = 30_000L
+
 @Composable
 fun TrellisApp(
     services: LiveServices,
@@ -124,6 +124,7 @@ fun TrellisApp(
 ) {
     val context = LocalContext.current
     val http = remember { platformHttpCall() }
+    val notEnoughTime = stringResource(R.string.not_enough_time)
     val store =
         remember {
             GardenStore(
@@ -132,6 +133,7 @@ fun TrellisApp(
                 places = PlaceLookup(http),
                 forecast = DayForecast(http),
                 services = services,
+                notEnoughTime = notEnoughTime,
             )
         }
     val emailSignIn = remember { EmailPasswordSignIn(services.env, http) }
@@ -151,7 +153,7 @@ fun TrellisApp(
     var shortWait by remember { mutableStateOf(false) }
     var loadingStage by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
-    val day = store.gardenDay()
+    val day = store.day
 
     LaunchedEffect(Unit) {
         if (store.book.gardenSaved) withContext(Dispatchers.IO) { store.refreshWeather(day) }
@@ -163,13 +165,20 @@ fun TrellisApp(
     }
 
     DisposableEffect(Unit) {
-        val stopWatching = watchNetwork(context, store)
+        store.online = phoneOnline(context)
+        val stopWatching =
+            watchPhoneNetwork(context) { online ->
+                val cameBack = online && !store.online
+                store.online = online
+                if (cameBack) store.requestSync()
+            }
         onDispose { stopWatching() }
     }
 
     LifecycleResumeEffect(Unit) {
         store.requestSync()
-        onPauseOrDispose { }
+        val dayWatch = scope.launch { watchDay(store) }
+        onPauseOrDispose { dayWatch.cancel() }
     }
 
     LaunchedEffect(oauthCallback) {
@@ -232,8 +241,9 @@ fun TrellisApp(
     val photoPicker =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
             val taskId =
-                store.book.pending
-                    .firstOrNull()
+                store
+                    .todayPage()
+                    .task
                     ?.id
                     .orEmpty()
             if (uri != null) store.addPhoto(uri.toString(), taskId)
@@ -256,7 +266,7 @@ fun TrellisApp(
             }
         }
 
-    val weather = weatherKindOf(store.book.weather?.word)
+    val weather = weatherKindOf(store.book.weatherOn(day)?.word)
     val colors =
         if (store.destination is Destination.Cover) {
             colorsFor(JournalTheme.CleanWhite, WeatherKind.Sunny)
@@ -556,19 +566,16 @@ fun TrellisApp(
             }
 
             Destination.Today -> {
+                val page = store.todayPage()
                 TodayScreen(
                     book = book,
-                    page = todayPageFrom(day, book.weather, book.pending, !store.online),
-                    photos =
-                        book.pending
-                            .firstOrNull()
-                            ?.let { store.photosFor(it.id) }
-                            .orEmpty(),
+                    page = page,
+                    photos = page.task?.let { store.photosFor(it.id) }.orEmpty(),
                     onDiary = { store.go(Destination.Diary) },
                     onSettings = { store.go(Destination.Settings) },
                     onGarden = { store.go(Destination.GardenBook) },
-                    onDidIt = { id -> store.markDone(id, day, nowIso()) },
-                    onNotDone = { id, reason, note -> store.markNotDone(id, reason, note, day, nowIso()) },
+                    onDidIt = { id -> store.markDone(id, page.day, nowIso()) },
+                    onNotDone = { id, reason, note -> store.markNotDone(id, reason, note, page.day, nowIso()) },
                     onAddPhoto = {
                         photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     },
@@ -589,7 +596,7 @@ fun TrellisApp(
                     pageDate = dest.day,
                     book = book,
                     onDiary = { store.go(Destination.Diary) },
-                    onEarlier = { date -> store.go(Destination.Past(date)) },
+                    onFlip = { date -> store.go(Destination.Past(date)) },
                     onChange = { index, done -> store.changePast(dest.day, index, done) },
                 )
             }
@@ -686,7 +693,7 @@ fun TrellisApp(
             Destination.SettingsNotifications -> {
                 NotificationsScreen(
                     on = book.settings.notificationsOn,
-                    pendingHeadline = pendingTaskNoticeHeadline(book.pending),
+                    pendingHeadline = pendingTaskNoticeHeadline(day, book.today),
                     onChange = { on -> store.setNotifications(on) },
                     onBack = { store.go(Destination.Settings) },
                 )
@@ -958,37 +965,11 @@ private fun reverseGeocode(
     return found
 }
 
-/**
- * Follows the phone's signal. The waiting answers and changes go out when it comes back.
- *
- * @returns the call that stops watching
- */
-private fun watchNetwork(
-    context: Context,
-    store: GardenStore,
-): () -> Unit {
-    val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-    val callback =
-        object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) {
-                store.online = true
-                store.requestSync()
-            }
-
-            override fun onLost(network: Network) {
-                store.online = false
-            }
-        }
-    store.online = phoneOnline(context)
-    manager.registerDefaultNetworkCallback(callback)
-    return { manager.unregisterNetworkCallback(callback) }
-}
-
-private fun phoneOnline(context: Context): Boolean {
-    val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-    val network = manager.activeNetwork ?: return false
-    val capabilities = manager.getNetworkCapabilities(network) ?: return false
-    return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+private suspend fun watchDay(store: GardenStore) {
+    while (true) {
+        store.checkDay()
+        delay(DAY_CHECK_MS)
+    }
 }
 
 private data class CoverScreenBind(

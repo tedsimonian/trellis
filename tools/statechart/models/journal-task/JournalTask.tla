@@ -1,26 +1,60 @@
 ---- MODULE JournalTask ----
 
-VARIABLES life, shown, moreWaiting, online
+VARIABLES life, shown, moreWaiting, online, heldPage
 
-vars == <<life, shown, moreWaiting, online>>
+vars == <<life, shown, moreWaiting, online, heldPage>>
 
 Init ==
-    /\ life = "pending"
-    /\ shown = "one"
-    /\ moreWaiting \in BOOLEAN
+    /\ life = "asking"
+    /\ shown = "none"
+    /\ moreWaiting = FALSE
     /\ online \in BOOLEAN
+    /\ heldPage \in {"none", "earlier"}
+
+TodaysPageArrives ==
+    /\ life \in {"asking", "notWritten"}
+    /\ online
+    /\ life' = "pending"
+    /\ shown' = "one"
+    /\ heldPage' = "today"
+    /\ moreWaiting' \in BOOLEAN
+    /\ UNCHANGED online
+
+NoPageIsWrittenYet ==
+    /\ life = "asking"
+    /\ online
+    /\ life' = "notWritten"
+    /\ heldPage' = "none"
+    /\ UNCHANGED <<shown, moreWaiting, online>>
+
+TheAccountDoesNotAnswer ==
+    /\ life = "asking"
+    /\ life' = "couldNotLoad"
+    /\ UNCHANGED <<shown, moreWaiting, online, heldPage>>
+
+TheSignalGoes ==
+    /\ life = "notWritten"
+    /\ online' = FALSE
+    /\ life' = "couldNotLoad"
+    /\ UNCHANGED <<shown, moreWaiting, heldPage>>
+
+ThePhoneAsksAgain ==
+    /\ life = "couldNotLoad"
+    /\ online' = TRUE
+    /\ life' = "asking"
+    /\ UNCHANGED <<shown, moreWaiting, heldPage>>
 
 YouMarkDidIt ==
     /\ life = "pending"
     /\ life' = "didIt"
     /\ shown' = "none"
-    /\ UNCHANGED <<moreWaiting, online>>
+    /\ UNCHANGED <<moreWaiting, online, heldPage>>
 
 YouMarkNotDone ==
     /\ life = "pending"
     /\ life' = "notDone"
     /\ shown' = "none"
-    /\ UNCHANGED <<moreWaiting, online>>
+    /\ UNCHANGED <<moreWaiting, online, heldPage>>
 
 TheNextTaskReplacesIt ==
     /\ life \in {"didIt", "notDone"}
@@ -28,44 +62,32 @@ TheNextTaskReplacesIt ==
     /\ life' = "pending"
     /\ shown' = "one"
     /\ moreWaiting' \in BOOLEAN
-    /\ UNCHANGED online
+    /\ UNCHANGED <<online, heldPage>>
 
 ThePageIsWrittenDone ==
     /\ life \in {"didIt", "notDone"}
     /\ ~moreWaiting
-    /\ online
     /\ life' = "writtenDone"
-    /\ shown' = "none"
-    /\ UNCHANGED <<moreWaiting, online>>
-
-OfflineAsksForAConnection ==
-    /\ life \in {"didIt", "notDone"}
-    /\ ~moreWaiting
-    /\ ~online
-    /\ life' = "offlineWait"
-    /\ shown' = "none"
-    /\ UNCHANGED <<moreWaiting, online>>
-
-AConnectionReturns ==
-    /\ life = "offlineWait"
-    /\ online' = TRUE
-    /\ life' = "writtenDone"
-    /\ UNCHANGED <<shown, moreWaiting>>
+    /\ UNCHANGED <<shown, moreWaiting, online, heldPage>>
 
 ANewDayComes ==
-    /\ life \in {"writtenDone", "offlineWait"}
-    /\ life' = "pending"
-    /\ shown' = "one"
-    /\ moreWaiting' \in BOOLEAN
+    /\ life \in {"pending", "writtenDone", "notWritten", "couldNotLoad"}
+    /\ life' = "asking"
+    /\ shown' = "none"
+    /\ moreWaiting' = FALSE
     /\ online' \in BOOLEAN
+    /\ heldPage' = IF heldPage = "none" THEN "none" ELSE "earlier"
 
 Next ==
+    \/ TodaysPageArrives
+    \/ NoPageIsWrittenYet
+    \/ TheAccountDoesNotAnswer
+    \/ TheSignalGoes
+    \/ ThePhoneAsksAgain
     \/ YouMarkDidIt
     \/ YouMarkNotDone
     \/ TheNextTaskReplacesIt
     \/ ThePageIsWrittenDone
-    \/ OfflineAsksForAConnection
-    \/ AConnectionReturns
     \/ ANewDayComes
 
 Spec == Init /\ [][Next]_vars
@@ -73,5 +95,9 @@ Spec == Init /\ [][Next]_vars
 AnAnsweredTaskLeavesThePage == life \in {"didIt", "notDone"} => shown = "none"
 
 OneTaskAtATime == shown \in {"one", "none"} /\ (shown = "one" => life = "pending")
+
+ATaskShowsOnlyOnItsOwnDay == shown = "one" => heldPage = "today"
+
+DoneMeansAWrittenPage == life = "writtenDone" => heldPage = "today"
 
 ====

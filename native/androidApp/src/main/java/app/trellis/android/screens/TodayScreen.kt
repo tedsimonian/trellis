@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,6 +51,7 @@ import app.trellis.TodayPageKind
 import app.trellis.android.R
 import app.trellis.android.garden.PhoneBook
 import app.trellis.android.garden.TapedPhoto
+import app.trellis.android.garden.answerLine
 import app.trellis.android.garden.phoneGarden
 import app.trellis.android.garden.weatherKindOf
 import app.trellis.android.journal.BodySize
@@ -86,79 +89,77 @@ fun TodayScreen(
     onAddPhoto: () -> Unit,
 ) {
     val task = page.task
-    var seeMore by remember { mutableStateOf(false) }
-    var howTo by remember { mutableStateOf(false) }
-    var notDone by remember { mutableStateOf(false) }
-    var reason by remember { mutableStateOf("") }
-    var note by remember { mutableStateOf("") }
+    var seeMore by remember(task?.id) { mutableStateOf(false) }
+    var howTo by remember(task?.id) { mutableStateOf(false) }
+    var notDone by remember(task?.id) { mutableStateOf(false) }
+    var reason by remember(task?.id) { mutableStateOf("") }
+    var note by remember(task?.id) { mutableStateOf("") }
     var openPhoto by remember { mutableStateOf<String?>(null) }
-    var openNote by remember { mutableStateOf<JournalNote?>(null) }
+    var openNote by remember(task?.id) { mutableStateOf<JournalNote?>(null) }
     var swipe by remember { mutableFloatStateOf(0f) }
     val notes = task?.let(::notesFor).orEmpty()
 
     JournalScaffold(scroll = false) {
         Column(modifier = Modifier.fillMaxSize()) {
-            JournalHead(
-                weather = page.weather,
-                units = book.settings.units.temperature,
-                dateIso = page.day,
-                onDate = onDiary,
-            )
-            Spacer(Modifier.height(18.dp))
-            if (task == null) {
-                HandText(stringResource(R.string.written_tasks_done), size = TitleSize)
-                if (page.kind == TodayPageKind.OfflineMoreTasks) {
-                    Spacer(Modifier.height(18.dp))
-                    HandText(stringResource(R.string.offline_more_tasks), color = journalColors().mute)
-                }
-            } else {
-                Column(
-                    modifier =
-                        Modifier.pointerInput(task.id) {
-                            detectHorizontalDragGestures(
-                                onDragEnd = {
-                                    if (swipe > SWIPE_ANSWER_PX) onDidIt(task.id)
-                                    if (swipe < -SWIPE_ANSWER_PX) notDone = true
-                                    swipe = 0f
-                                },
-                                onHorizontalDrag = { _, amount -> swipe += amount },
-                            )
-                        },
-                ) {
-                    FootnotedHeadline(task.headline, notes) { openNote = it }
-                    Spacer(Modifier.height(14.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                        if (task.body.isNotBlank()) {
-                            UnderlinedLink(stringResource(R.string.see_more)) { seeMore = !seeMore }
+            Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                JournalHead(
+                    weather = page.weather,
+                    units = book.settings.units.temperature,
+                    dateIso = page.day,
+                    onDate = onDiary,
+                )
+                Spacer(Modifier.height(18.dp))
+                if (task == null) {
+                    EmptyToday(page)
+                } else {
+                    Column(
+                        modifier =
+                            Modifier.pointerInput(task.id) {
+                                detectHorizontalDragGestures(
+                                    onDragEnd = {
+                                        if (swipe > SWIPE_ANSWER_PX) onDidIt(task.id)
+                                        if (swipe < -SWIPE_ANSWER_PX) notDone = true
+                                        swipe = 0f
+                                    },
+                                    onHorizontalDrag = { _, amount -> swipe += amount },
+                                )
+                            },
+                    ) {
+                        FootnotedHeadline(task.headline, notes) { openNote = it }
+                        Spacer(Modifier.height(14.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                            if (task.body.isNotBlank()) {
+                                UnderlinedLink(stringResource(R.string.see_more)) { seeMore = !seeMore }
+                            }
+                            if (task.instructions.isNotBlank()) {
+                                UnderlinedLink(howToLink(task)) { howTo = !howTo }
+                            }
                         }
-                        if (task.instructions.isNotBlank()) {
-                            UnderlinedLink(howToLink(task.headline)) { howTo = !howTo }
+                        if (seeMore) {
+                            Spacer(Modifier.height(10.dp))
+                            HandText(task.body)
+                            book.setup.location?.let {
+                                HandText(stringResource(R.string.see_more_place, it.label), color = journalColors().mute)
+                            }
+                        }
+                        if (howTo) {
+                            Spacer(Modifier.height(10.dp))
+                            HandText(task.instructions)
+                        }
+                        Spacer(Modifier.height(16.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            CircledButton(stringResource(R.string.did_it)) { onDidIt(task.id) }
+                            CircledButton(stringResource(R.string.not_done)) { notDone = true }
                         }
                     }
-                    if (seeMore) {
-                        Spacer(Modifier.height(10.dp))
-                        HandText(task.body)
-                        book.setup.location?.let {
-                            HandText(stringResource(R.string.see_more_place, it.label), color = journalColors().mute)
-                        }
+                    if (page.offline) {
+                        Spacer(Modifier.height(16.dp))
+                        HandText(stringResource(R.string.offline_can_mark), color = journalColors().mute)
                     }
-                    if (howTo) {
-                        Spacer(Modifier.height(10.dp))
-                        HandText(task.instructions)
-                    }
-                    Spacer(Modifier.height(16.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        CircledButton(stringResource(R.string.did_it)) { onDidIt(task.id) }
-                        CircledButton(stringResource(R.string.not_done)) { notDone = true }
-                    }
+                    TapedPhotos(photos) { openPhoto = it }
                 }
-                if (page.offline) {
-                    Spacer(Modifier.height(16.dp))
-                    HandText(stringResource(R.string.offline_can_mark), color = journalColors().mute)
-                }
-                TapedPhotos(photos) { openPhoto = it }
             }
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.height(12.dp))
             if (task != null && page.anotherTaskWaiting) {
                 HandText(stringResource(R.string.another_task_waiting), color = journalColors().mute)
                 Spacer(Modifier.height(18.dp))
@@ -203,12 +204,31 @@ fun TodayScreen(
     }
 }
 
+/**
+ * Writes why today's page holds no task. Nothing is written while the account is still being asked.
+ */
+@Composable
+private fun EmptyToday(page: TodayPage) {
+    val title =
+        when (page.kind) {
+            TodayPageKind.TaskOpen, TodayPageKind.AskingAccount -> return
+            TodayPageKind.WrittenTasksDone -> R.string.written_tasks_done
+            TodayPageKind.NotWrittenYet -> R.string.no_tasks_today
+            TodayPageKind.CouldNotLoad -> R.string.could_not_load_today
+        }
+    HandText(stringResource(title), size = TitleSize)
+    if (page.offline) {
+        Spacer(Modifier.height(18.dp))
+        HandText(stringResource(R.string.offline_more_tasks), color = journalColors().mute)
+    }
+}
+
 @Composable
 fun PastScreen(
     pageDate: String,
     book: PhoneBook,
     onDiary: () -> Unit,
-    onEarlier: (String) -> Unit,
+    onFlip: (String) -> Unit,
     onChange: (Int, Boolean) -> Unit,
 ) {
     val page = book.diary.find { it.day == pageDate }
@@ -225,9 +245,10 @@ fun PastScreen(
         if (page == null) {
             HandText(stringResource(R.string.no_pages_yet), size = TitleSize)
         } else {
-            page.written.forEachIndexed { index, line ->
-                HandText(line, size = TitleSize)
-                HandText(page.answers.getOrNull(index).orEmpty(), color = journalColors().mute)
+            page.entries.forEachIndexed { index, entry ->
+                HandText(entry.wording, size = TitleSize)
+                HandText(answerLine(entry), color = journalColors().mute)
+                entry.note?.let { HandText(it) }
                 if (changing) {
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -238,14 +259,7 @@ fun PastScreen(
                 Spacer(Modifier.height(12.dp))
             }
         }
-        val earlier =
-            book.diary
-                .map { it.day }
-                .filter { it < pageDate }
-                .maxOrNull()
-        if (earlier != null) {
-            UnderlinedLink(stringResource(R.string.flip_earlier)) { onEarlier(earlier) }
-        }
+        FlipLinks(days = book.diary.map { it.day }, pageDate = pageDate, onFlip = onFlip)
         if (!changing && page != null) {
             Spacer(Modifier.height(12.dp))
             CircledButton(stringResource(R.string.change)) { warning = true }
@@ -265,6 +279,20 @@ fun PastScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun FlipLinks(
+    days: List<String>,
+    pageDate: String,
+    onFlip: (String) -> Unit,
+) {
+    val earlier = days.filter { it < pageDate }.maxOrNull()
+    val later = days.filter { it > pageDate }.minOrNull()
+    Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        if (earlier != null) UnderlinedLink(stringResource(R.string.flip_earlier)) { onFlip(earlier) }
+        if (later != null) UnderlinedLink(stringResource(R.string.flip_later)) { onFlip(later) }
     }
 }
 

@@ -13,7 +13,7 @@ A gardener signs in on the cover with email and password or with Google. Sign-in
 
 The rebuild keeps each account's plants, garden spaces, credits, and any other offering limit in `rebuild.add_ons`. A signed-up account starts on the free tier: one garden space and up to 10 plants. Friends and family, a Trellis role stored on the person, hold unlimited garden spaces and plants. An admin can raise a free account's limits from the admin dashboard with no payment and no plan upgrade. An upgrade keeps the higher of the new plan and the limit the account already holds.
 
-Today's page shows one pending task, the garden's local day, and the weather only when a reading is present. Sample frost and watering lines are not today's coaching. An unanswered setup fact stays unanswered, and today opens only after the garden is saved on the phone.
+Today's page shows the tasks the account wrote for the garden's local day, one at a time, and the weather only when a reading for that day is present. The phones make up no tasks. A task shows only on the day it was written for, so an old frost task is never shown as tonight's. When no task is left to show, the page says one of three things: nothing is written for today yet, when the account has no page for the day; today's written tasks are done, when a page was written and every task on it was answered; or today's tasks could not be loaded, when the phone could not ask. While the app is open, the phone asks again every five minutes for a page that has not come, and at once when the signal returns, the app is reopened or a new day starts. An unanswered setup fact stays unanswered, and today opens only after the garden is saved on the phone.
 
 The rebuild API keeps a signed-in gardener's journal photos in a private bucket. Each photo belongs to one day's page and, when it has one, to a task on that page. Only its owner can read or delete it, and the place it was taken is dropped before it is stored. Deleting the garden or the account deletes its photos. The phones do not send photos yet. Proof: `photo-routes.test.ts` and `photo-image.test.ts`.
 
@@ -89,7 +89,8 @@ flowchart LR
   two_gardens --> today
 
   subgraph journal [Today's journal]
-    today["Today: one pending task, the garden day, weather only when known<br/>✓ JournalTaskTest.kt<br/>✓ TodayPlanTest.kt<br/>✓ JournalPageTest.kt<br/>✓ GardenDayTest.kt<br/>✓ AccountJournalTest.kt"]
+    today["Today: one task from the account, the garden day, weather only when known<br/>✓ JournalTaskTest.kt<br/>✓ HeldPageTest.kt<br/>✓ TodayPlanTests.swift<br/>✓ JournalPageTest.kt<br/>✓ GardenDayTest.kt<br/>✓ AccountJournalTest.kt"]
+    today_empty["No task to show: nothing written yet, all done, or could not be loaded<br/>✓ JournalTaskTest.kt<br/>✓ TodayPlanTests.swift"]
     see_more["See more, when the task has more to say<br/>✗ unproven"]:::unproven
     how_to["How to, named for the task, when it has steps<br/>✗ unproven"]:::unproven
     footnote["An unfamiliar word opens a footnote<br/>✓ JournalPageTest.kt"]
@@ -97,12 +98,13 @@ flowchart LR
     not_done["Not done: a sticky-note dialog asks why<br/>✗ unproven"]:::unproven
     next_task["The next task replaces the one just answered<br/>✓ JournalTaskTest.kt"]
     photos["A photo taped to the task<br/>✗ unproven"]:::unproven
-    offline["Offline: mark tasks already generated, and garden changes and marks are sent when signal returns<br/>✓ OfflineQueueTest.kt<br/>✓ JournalTaskTest.kt<br/>✓ GardenSyncTest.kt"]
+    offline["Offline: answer the tasks already on the phone, and garden changes and marks are sent when signal returns<br/>✓ OfflineQueueTest.kt<br/>✓ JournalTaskTest.kt<br/>✓ GardenSyncTest.kt"]
     diary["Diary: every past day, older ones read from the account as it opens<br/>✓ AccountJournalTest.kt"]
     past["A past page, which can be changed<br/>✗ unproven"]:::unproven
     past_change["Changing a past page warns that later tasks may be redone<br/>✗ unproven"]:::unproven
   end
 
+  today -->|no task to show| today_empty
   today -->|See more| see_more
   today -->|How to| how_to
   today -->|a dotted underline| footnote

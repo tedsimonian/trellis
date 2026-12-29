@@ -3,9 +3,9 @@ package app.trellis
 private val ACCOUNT_TASK_ID = Regex("[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
 
 data class TodayRead(
+    val day: String?,
     val weather: DayWeather?,
     val tasks: List<JournalTask>,
-    val pageWritten: Boolean,
 )
 
 data class AnsweredTask(
@@ -28,20 +28,20 @@ data class OlderDays(
 )
 
 /**
- * Reads the body of today's page. A day with no page yet has no tasks and is not `pageWritten`,
- * whether the garden is too new or was never saved: the ledger's `gardenOnAccount` says which. A
- * body that is not a page answers null.
+ * Reads the body of today's page. A day with no page yet has no day and no tasks, whether the garden
+ * is too new or was never saved: the ledger's `gardenOnAccount` says which. A body that is not a
+ * page answers null.
  */
 internal fun todayReadFrom(body: String): TodayRead? {
     val fields = parseJson(body)?.asObject() ?: return null
-    if (fields["page"] is JsonValue.Null) return TodayRead(weather = null, tasks = emptyList(), pageWritten = false)
+    if (fields["page"] is JsonValue.Null) return TodayRead(day = null, weather = null, tasks = emptyList())
     val page = fields.objectField("page") ?: return null
     val day = page.stringField("local_date") ?: return null
     val tasks = page.arrayField("tasks") ?: return null
     return TodayRead(
+        day = day,
         weather = dayWeatherIn(page),
         tasks = tasks.mapNotNull { it.asObject()?.let { task -> pageTaskIn(task, day) } },
-        pageWritten = true,
     )
 }
 
@@ -83,7 +83,8 @@ fun tasksStillOpen(
 }
 
 /**
- * True when this answer belongs to a task the account made. An old sample task has no account id.
+ * True when this answer belongs to a task the account made. A task an earlier build made up has no
+ * account id.
  */
 fun isAccountAnswer(mark: OfflineMark): Boolean = ACCOUNT_TASK_ID.matches(mark.taskKey)
 
@@ -119,6 +120,7 @@ private fun pageTaskIn(
         weatherDependent = false,
         diaryHeadline = null,
         diaryNote = null,
+        actionName = fields.stringField("action_name"),
     )
 }
 

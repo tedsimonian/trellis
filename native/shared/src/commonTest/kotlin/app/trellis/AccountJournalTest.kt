@@ -12,13 +12,14 @@ class AccountJournalTest {
         val today = todayReadFrom(TODAY)!!
         val waiting =
             OfflineMark("task-2", "2026-12-29T09:00:00Z", ANSWER_DONE, "2026-12-29", note = null, photoPath = null, synced = false)
+        assertEquals("2026-12-29", today.day)
         assertEquals(DayWeather("sunny", 21.5), today.weather)
         assertEquals(listOf("Water the basil"), tasksStillOpen(today.tasks, listOf(waiting)).map { it.headline })
     }
 
     @Test
     fun aDayWithNoPageIsNotAnUnreachableOne() {
-        assertEquals(TodayRead(weather = null, tasks = emptyList(), pageWritten = false), todayReadFrom("""{"page":null}"""))
+        assertEquals(TodayRead(day = null, weather = null, tasks = emptyList()), todayReadFrom("""{"page":null}"""))
         assertNull(todayReadFrom("<html>"))
         assertNull(todayReadFrom("{}"))
     }

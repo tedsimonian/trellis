@@ -5,13 +5,14 @@ extension JournalSession {
     func markDone() {
         guard let task = todayTask else { return }
         record(task: task, outcome: .done, reason: nil)
+        closeTask()
     }
 
     func keepNotDone(reason: String) {
         let kept = reason.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let task = todayTask, !kept.isEmpty else { return }
         record(task: task, outcome: .notDone, reason: kept)
-        showsNotDone = false
+        closeTask()
         writtenReason = ""
         shortNote = ""
     }
@@ -61,19 +62,23 @@ extension JournalSession {
     func refreshWeather() async {
         guard let place = garden.place else { return }
         let ownerId = ledger.ownerId
-        let reading = await weatherService.reading(for: place, day: gardenDayKey)
-        guard ledger.ownerId == ownerId, garden.place == place else { return }
-        weather = reading
+        let day = gardenDayKey
+        let reading = await weatherService.reading(for: place, day: day)
+        guard let reading, ledger.ownerId == ownerId, garden.place == place else { return }
+        heldWeather = reading
+        heldWeatherDay = day
         persist()
     }
 
-    func showPending(_ tasks: [JournalTask]) {
-        pendingTasks = JournalPageKt.withoutSampleCoaching(tasks: tasks).map(JournalBridge.card)
+    private func closeTask() {
+        showsMore = false
+        showsAction = false
+        showsNotDone = false
     }
 
     func record(task: JournalCard, outcome: TaskOutcome, reason: String?) {
         let taped = photos.filter { $0.taskId == task.id || $0.taskId.isEmpty }
-        pendingTasks.removeAll { $0.id == task.id }
+        heldPage = HeldPageKt.pageWithoutTask(held: heldPage, taskId: task.id)
         let key = gardenDayKey
         let line = DiaryLine(
             id: UUID(),
@@ -104,7 +109,7 @@ extension JournalSession {
         let mark = OfflineMark(
             taskKey: line.taskId,
             occurredAt: JournalBridge.isoNow(),
-            answer: line.outcome == .done ? OfflineQueueKt.ANSWER_DONE : OfflineQueueKt.ANSWER_DECLINED,
+            answer: accountOutcome(of: line),
             answeredOn: day,
             note: line.note,
             photoPath: nil,
@@ -114,5 +119,10 @@ extension JournalSession {
         offlineQueue.enqueue(mark: mark)
         persistMarks()
         Task { await syncAccount() }
+    }
+
+    private func accountOutcome(of line: DiaryLine) -> String {
+        guard line.outcome == .notDone else { return OfflineQueueKt.ANSWER_DONE }
+        return OfflineQueueKt.notDoneOutcome(reason: line.reason ?? "", notEnoughTime: JournalCopy.notEnoughTime)
     }
 }
