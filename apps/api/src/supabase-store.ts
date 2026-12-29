@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type {
   ContainerWrite,
+  JournalAnswerWrite,
   PlaceWrite,
   PlantingWrite,
   SpaceWrite,
@@ -29,8 +30,8 @@ function asJournalDay(data: unknown): JournalDay | null {
 
 function gardenReads(client: SupabaseClient): Pick<GardenStore, 'ensurePerson' | 'readGarden'> {
   return {
-    ensurePerson: (clerkUserId) =>
-      rpc<string>(client, 'rebuild_ensure_person', { p_clerk_user_id: clerkUserId }),
+    ensurePerson: (authUserId) =>
+      rpc<string>(client, 'rebuild_ensure_auth_person', { p_auth_user_id: authUserId }),
     readGarden: async (personId) =>
       asGarden(await rpc<unknown>(client, 'rebuild_read_garden', { p_person_id: personId })),
   };
@@ -129,6 +130,35 @@ export function createSupabaseStore(env: ApiEnv): GardenStore {
           p_local_date: localDate,
         }),
       ),
+    recordJournalAnswer: async (personId, answer) =>
+      recordedAnswerId(await recordJournalAnswer(client, personId, answer)),
     deletePerson: (personId) => rpc(client, 'rebuild_delete_person', { p_person_id: personId }),
   };
+}
+
+function recordJournalAnswer(
+  client: SupabaseClient,
+  personId: string,
+  answer: JournalAnswerWrite,
+): Promise<unknown> {
+  return rpc(client, 'rebuild_record_journal_answer', {
+    p_person_id: personId,
+    p_task_id: answer.task_id,
+    p_outcome: answer.outcome,
+    p_reason: answer.reason,
+    p_note: answer.note,
+  });
+}
+
+function recordedAnswerId(data: unknown): string {
+  const id = answerIdField(data);
+  if (typeof id !== 'string') {
+    throw new Error('rebuild_record_journal_answer returned no answer');
+  }
+  return id;
+}
+
+function answerIdField(data: unknown): unknown {
+  if (typeof data !== 'object' || data === null || !('id' in data)) return null;
+  return data.id;
 }

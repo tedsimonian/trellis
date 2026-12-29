@@ -1,5 +1,6 @@
 import type {
   ContainerWrite,
+  JournalAnswerWrite,
   PlaceWrite,
   PlantingWrite,
   SpaceWrite,
@@ -9,7 +10,7 @@ import type {
 export interface GardenSnapshot {
   readonly person: {
     readonly id: string;
-    readonly clerk_user_id: string;
+    readonly auth_user_id: string | null;
     readonly trellis_role: string | null;
     readonly time_amount: number | null;
     readonly time_period: string | null;
@@ -44,7 +45,7 @@ export interface JournalDay {
 }
 
 export interface GardenStore {
-  ensurePerson(clerkUserId: string): Promise<string>;
+  ensurePerson(authUserId: string): Promise<string>;
   setTrellisRole(personId: string, role: string | null): Promise<void>;
   readGarden(personId: string): Promise<GardenSnapshot>;
   setPlace(personId: string, place: PlaceWrite): Promise<void>;
@@ -53,5 +54,6 @@ export interface GardenStore {
   addContainer(personId: string, container: ContainerWrite): Promise<string>;
   addPlanting(personId: string, planting: PlantingWrite): Promise<string>;
   readJournalDay(personId: string, localDate: string): Promise<JournalDay | null>;
+  recordJournalAnswer(personId: string, answer: JournalAnswerWrite): Promise<string>;
   deletePerson(personId: string): Promise<void>;
 }

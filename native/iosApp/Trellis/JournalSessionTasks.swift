@@ -125,7 +125,7 @@ extension JournalSession {
     }
 
     func syncOfflineMarks() async {
-        guard let session = sessionStore.read(), JournalBridge.isClerk(session) else { return }
+        guard let session = sessionStore.read(), JournalBridge.isSignedIn(session) else { return }
         askProductGarden(session)
     }
 }

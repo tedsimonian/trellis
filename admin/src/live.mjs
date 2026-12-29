@@ -1,6 +1,5 @@
-import { gardenClerkSecret } from './clerk-http.mjs';
 import { listLiveUsers, liveUsersConnected } from './garden.mjs';
-import { gardenStoreConnected, readGardenRows } from './persist.mjs';
+import { gardenStoreConnected, readGardenRows, rebuildGardenReady, rebuildRpc } from './persist.mjs';
 import { chosenAnalytics, posthogConnection } from './posthog.mjs';
 
 const SAMPLE_NOTICE = 'Sample data. Live usage data not connected.';
@@ -8,10 +7,10 @@ const SAMPLE_NOTICE = 'Sample data. Live usage data not connected.';
 /**
  * Says whether any live metrics source is connected.
  *
- * @returns True when garden data, PostHog, or garden Clerk can be read
+ * @returns True when garden data or PostHog can be read
  */
 export function liveMetricsConnected() {
-  return gardenStoreConnected() || posthogConnection().connected || gardenClerkSecret() !== '';
+  return gardenStoreConnected() || posthogConnection().connected;
 }
 
 /**
@@ -22,7 +21,7 @@ export function liveMetricsConnected() {
  */
 export async function liveOverview(state) {
   if (!liveMetricsConnected()) return sampleOverview(state);
-  const runs = await loadRuns();
+  const runs = await loadUsage();
   const users = await liveUserCount();
   const analytics = await chosenAnalytics();
   const week = recentRuns(runs, 7);
@@ -55,7 +54,7 @@ export async function liveUsage(state) {
   if (!liveMetricsConnected()) {
     return { sample: true, notice: SAMPLE_NOTICE, daily: state.daily, byAction: state.byAction, sessions: state.sessions };
   }
-  const runs = await loadRuns();
+  const runs = await loadUsage();
   return {
     sample: false,
     notice: liveNotice(),
@@ -199,7 +198,29 @@ function sampleOverview(state) {
 }
 
 function liveNotice() {
-  return 'Live usage from connected sources. Figures come from garden records, coach runs, Clerk, or PostHog.';
+  return 'Live usage from connected sources. Figures come from garden records, coach runs, or PostHog.';
+}
+
+async function loadUsage() {
+  if (!gardenStoreConnected()) return [];
+  if (await rebuildGardenReady()) return journalRuns(await rebuildRpc('rebuild_list_journal_usage'));
+  return loadRuns();
+}
+
+function journalRuns(rows) {
+  return (Array.isArray(rows) ? rows : []).map((row) => ({
+    id: row.id,
+    profile_id: row.person_id,
+    purpose: row.action_name ?? row.outcome ?? 'journal',
+    model_id: null,
+    input_tokens: 0,
+    output_tokens: 0,
+    cache_read_tokens: 0,
+    cost_usd: 0,
+    degraded_reason: null,
+    started_at: row.answered_at,
+    finished_at: row.answered_at,
+  }));
 }
 
 async function loadRuns() {
