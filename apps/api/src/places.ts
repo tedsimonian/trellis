@@ -3,6 +3,9 @@ import { z } from 'zod';
 const PLACE_SEARCH = 'https://geocoding-api.open-meteo.com/v1/search';
 const PLACE_TIMEOUT_MS = 10_000;
 const PLACE_MATCHES = 5;
+const SAME_PLACE_KM = 100;
+const EARTH_RADIUS_KM = 6371;
+const HALF_TURN_DEGREES = 180;
 
 const placeHitSchema = z.object({
   name: z.string().min(1),
@@ -12,6 +15,8 @@ const placeHitSchema = z.object({
   timezone: z.string().min(1),
   country_code: z.string().min(1),
 });
+
+const placeAnswerSchema = z.object({ results: z.array(placeHitSchema).optional() });
 
 export interface PlaceMatch {
   readonly lookup_name: string;
@@ -31,10 +36,9 @@ export async function searchPlaces(query: string): Promise<readonly PlaceMatch[]
   url.searchParams.set('count', String(PLACE_MATCHES));
   const response = await fetch(url, { signal: AbortSignal.timeout(PLACE_TIMEOUT_MS) });
   if (!response.ok) throw new Error(`Place lookup returned ${String(response.status)}.`);
-  const body = z
-    .object({ results: z.array(placeHitSchema).optional() })
-    .parse(await response.json());
-  return (body.results ?? []).map((hit) => ({
+  const body = placeAnswerSchema.safeParse(await response.json());
+  if (!body.success) throw new Error('Place lookup returned an answer this API cannot read.');
+  return (body.data.results ?? []).map((hit) => ({
     lookup_name: lookupName(hit),
     latitude: hit.latitude,
     longitude: hit.longitude,
@@ -43,14 +47,33 @@ export async function searchPlaces(query: string): Promise<readonly PlaceMatch[]
   }));
 }
 
+/**
+ * Finds the looked-up place a chosen place stands for. A phone's own fix is not the city's centre
+ * and the lookup renames regions over time, so nearness, country and timezone decide.
+ */
 export function placeMatchesLookup(
   matches: readonly PlaceMatch[],
-  chosen: Pick<PlaceMatch, 'lookup_name' | 'latitude' | 'longitude'>,
+  chosen: Pick<PlaceMatch, 'latitude' | 'longitude' | 'timezone' | 'country_code'>,
 ): PlaceMatch | undefined {
   return matches.find(
     (match) =>
-      match.lookup_name === chosen.lookup_name &&
-      match.latitude === chosen.latitude &&
-      match.longitude === chosen.longitude,
+      match.timezone === chosen.timezone &&
+      match.country_code === chosen.country_code &&
+      kilometresBetween(match, chosen) <= SAME_PLACE_KM,
   );
+}
+
+type Coordinate = Pick<PlaceMatch, 'latitude' | 'longitude'>;
+
+function kilometresBetween(from: Coordinate, to: Coordinate): number {
+  const fromLatitude = radians(from.latitude);
+  const toLatitude = radians(to.latitude);
+  const halfNorth = Math.sin((toLatitude - fromLatitude) / 2);
+  const halfEast = Math.sin(radians(to.longitude - from.longitude) / 2);
+  const chord = halfNorth ** 2 + Math.cos(fromLatitude) * Math.cos(toLatitude) * halfEast ** 2;
+  return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(chord));
+}
+
+function radians(degrees: number): number {
+  return (degrees * Math.PI) / HALF_TURN_DEGREES;
 }

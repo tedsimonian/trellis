@@ -14,18 +14,28 @@ import {
 } from './garden-routes.js';
 import { answerJson } from './http.js';
 import { routeKey } from './routes.js';
+import {
+  deleteSavedGarden,
+  plantingIdIn,
+  readAnsweredDays,
+  readSavedGarden,
+  removePlanting,
+  saveWholeGarden,
+} from './saved-garden-routes.js';
 
 function pathOf(url: string | undefined): URL {
   return new URL(url ?? '/', 'http://api.trellis.local');
 }
 
-const SIGNED_ROUTES: Readonly<Record<string, (call: SignedCall) => Promise<void> | void>> = {
+type SignedRoute = (call: SignedCall) => Promise<void> | void;
+
+const SIGNED_ROUTES: Readonly<Record<string, SignedRoute>> = {
   [routeKey('POST', '/session')]: (call) => {
     answerJson(call.response, 200, { person_id: call.caller.personId });
   },
-  [routeKey('GET', '/garden')]: async (call) => {
-    answerJson(call.response, 200, await call.deps.store.readGarden(call.caller.personId));
-  },
+  [routeKey('GET', '/garden')]: readSavedGarden,
+  [routeKey('POST', '/garden')]: saveWholeGarden,
+  [routeKey('DELETE', '/garden')]: deleteSavedGarden,
   [routeKey('GET', '/flags')]: readFlags,
   [routeKey('GET', '/account/limits')]: readLimits,
   [routeKey('POST', '/garden/place')]: savePlace,
@@ -34,6 +44,7 @@ const SIGNED_ROUTES: Readonly<Record<string, (call: SignedCall) => Promise<void>
   [routeKey('POST', '/garden/containers')]: handleGardenWrite,
   [routeKey('POST', '/garden/plantings')]: handleGardenWrite,
   [routeKey('GET', '/journal/today')]: readToday,
+  [routeKey('GET', '/journal/days')]: readAnsweredDays,
   [routeKey('DELETE', '/account')]: async (call) => {
     await call.deps.store.deletePerson(call.caller.personId);
     await deleteAuthUser(call.deps.env, call.caller.authUserId);
@@ -53,21 +64,21 @@ export async function handleSignedIn(
 }
 
 async function dispatchSigned(call: SignedCall, pathname: string): Promise<void> {
-  const flagKey = flagKeyIn(call.request.method ?? 'GET', pathname);
-  if (flagKey !== null) {
-    await readOneFlag(call, flagKey);
-    return;
-  }
-  await runSignedRoute(call, pathname);
-}
-
-async function runSignedRoute(call: SignedCall, pathname: string): Promise<void> {
-  const route = SIGNED_ROUTES[routeKey(call.request.method ?? 'GET', pathname)];
+  const method = call.request.method ?? 'GET';
+  const route = routeForOneItem(method, pathname) ?? SIGNED_ROUTES[routeKey(method, pathname)];
   if (route === undefined) {
     answerJson(call.response, 404, { error: 'No such route.' });
     return;
   }
   await route(call);
+}
+
+function routeForOneItem(method: string, pathname: string): SignedRoute | undefined {
+  const flagKey = flagKeyIn(method, pathname);
+  if (flagKey !== null) return (call) => readOneFlag(call, flagKey);
+  const plantingId = plantingIdIn(method, pathname);
+  if (plantingId !== null) return (call) => removePlanting(call, plantingId);
+  return undefined;
 }
 
 function flagKeyIn(method: string, pathname: string): string | null {

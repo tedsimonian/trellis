@@ -1,29 +1,60 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { containerWriteSchema, spaceWriteSchema, timeWriteSchema } from './writes.js';
+import {
+  containerWriteSchema,
+  gardenWriteSchema,
+  spaceWriteSchema,
+  timeWriteSchema,
+} from './writes.js';
 
-await test('an omitted container size stays null', () => {
+const ID = '11111111-1111-4111-8111-111111111111';
+
+await test('an omitted container size and place stay null', () => {
   const written = containerWriteSchema.parse({
-    space_id: '11111111-1111-4111-8111-111111111111',
-    shape: 'pot',
+    id: ID,
+    space_id: ID,
+    shape: 'round',
     material: 'clay',
   });
   assert.equal(written.name, null);
+  assert.equal(written.place, null);
   assert.equal(written.width, null);
   assert.equal(written.height, null);
   assert.equal(written.size_unit, null);
 });
 
 await test('an omitted outdoor kind stays null', () => {
-  const written = spaceWriteSchema.parse({ setting: 'indoors' });
+  const written = spaceWriteSchema.parse({ id: ID, setting: 'indoors' });
   assert.equal(written.outdoor_kind, null);
   assert.equal(written.greenhouse_kind, null);
   assert.equal(written.name, null);
 });
 
+await test('a garden object without the id its phone gave it is refused', () => {
+  assert.equal(spaceWriteSchema.safeParse({ setting: 'indoors' }).success, false);
+});
+
 await test('an omitted time stays null', () => {
   const written = timeWriteSchema.parse({});
   assert.equal(written.amount, null);
+  assert.equal(written.unit, null);
   assert.equal(written.period, null);
+});
+
+await test('setup answers nobody gave stay null in a whole garden', () => {
+  const written = gardenWriteSchema.parse({
+    place: {
+      lookup_name: 'Nairobi, Nairobi County',
+      latitude: -1.28,
+      longitude: 36.81,
+      timezone: 'Africa/Nairobi',
+      country_code: 'KE',
+    },
+    time: {},
+    spaces: [{ id: ID, setting: 'indoors', containers: [] }],
+  });
+  assert.equal(written.already_growing, null);
+  assert.equal(written.garden_description, null);
+  assert.equal(written.place.location_source, null);
 });
