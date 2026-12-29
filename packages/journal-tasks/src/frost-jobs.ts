@@ -4,10 +4,10 @@ import {
   facesTheOutdoorNight,
   type ForecastDay,
   type ForecastReading,
-  frostWasAnswered,
   type GardenSpace,
   hasEnded,
   lastUsableDate,
+  nightWasAnswered,
   parseIsoDate,
   type Planting,
   type TaskCandidate,
@@ -91,10 +91,10 @@ export function judgeFrostJob(job: ShownJob, view: FrostView): FrostDecision {
 }
 
 function figuresOf(day: ForecastDay | undefined): Partial<TaskCandidate['slot_values']> {
-  if (day === undefined || !frostWasAnswered(day)) return {};
+  if (day === undefined || !nightWasAnswered(day)) return {};
   return {
-    frost_probability_percent: Math.round(day.frost_probability * WHOLE_PERCENT),
-    temperature_min: day.temperature_min_c,
+    frost_probability_percent: Math.round(day.night_ahead.frost_probability * WHOLE_PERCENT),
+    temperature_min: day.night_ahead.temperature_min_c,
   };
 }
 

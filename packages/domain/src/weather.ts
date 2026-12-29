@@ -11,6 +11,14 @@ import {
 
 export type FrostLikelihood = FrostBand;
 
+const nightAheadSchema = z.strictObject({
+  temperature_min_c: z.number(),
+  frost_probability: unitIntervalSchema,
+  frost_band: frostBandSchema,
+  frost_member_count: positiveIntSchema,
+});
+export type NightAhead = z.infer<typeof nightAheadSchema>;
+
 const forecastDayFactsSchema = z.strictObject({
   date: calendarDaySchema,
   temperature_min_c: z.number(),
@@ -24,6 +32,7 @@ const forecastDayFactsSchema = z.strictObject({
   temperature_min_source: temperatureSourceSchema.nullable().default(null),
   temperature_max_source: temperatureSourceSchema.nullable().default(null),
   frost_probability_resolution: frostProbabilityResolutionSchema,
+  night_ahead: nightAheadSchema.optional(),
 });
 
 export const frostAnsweredDaySchema = forecastDayFactsSchema.extend({
@@ -44,6 +53,16 @@ export type ForecastDay = z.infer<typeof forecastDaySchema>;
 
 export function frostWasAnswered(day: ForecastDay): day is FrostAnsweredDay {
   return day.frost_band !== null;
+}
+
+/**
+ * Reports whether the forecast settled the night that begins on this day's evening. The day's own
+ * low runs midnight to midnight, so it never stands in for that night.
+ */
+export function nightWasAnswered(
+  day: ForecastDay,
+): day is ForecastDay & { readonly night_ahead: NightAhead } {
+  return day.night_ahead !== undefined;
 }
 
 const recentRainDaySchema = z.strictObject({

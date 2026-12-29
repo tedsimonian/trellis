@@ -1,4 +1,4 @@
-import { type CalendarDay, type ForecastDay, frostWasAnswered } from '@trellis/domain';
+import { type CalendarDay, type ForecastDay, nightWasAnswered } from '@trellis/domain';
 
 export type FrostPlace = 'same_place' | 'another_place' | 'frost_free';
 
@@ -63,14 +63,15 @@ const RULES_BEFORE_THE_FORECAST: readonly FrostRule[] = [
 ];
 
 /**
- * Reads the newest forecast for a night still ahead. A night with no row, or a row that does not
- * answer frost, is silence and never a thaw. Any chance of frost above none keeps the job.
+ * Reads the newest forecast for a night still ahead, evening to next morning. A night with no row,
+ * or one the hourly temperatures did not settle, is silence and never a thaw, whatever the day's own
+ * low says. Any chance of frost above none keeps the job.
  */
 function byTheForecast({ forecastForTheNight }: FrostJobToJudge): FrostDecision {
-  if (forecastForTheNight === undefined || !frostWasAnswered(forecastForTheNight)) {
+  if (forecastForTheNight === undefined || !nightWasAnswered(forecastForTheNight)) {
     return keep('the_forecast_is_silent');
   }
-  return forecastForTheNight.frost_band === 'none'
+  return forecastForTheNight.night_ahead.frost_band === 'none'
     ? drop('the_night_is_clear')
     : keep('frost_is_still_possible');
 }

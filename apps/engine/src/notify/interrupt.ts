@@ -1,15 +1,13 @@
 import {
   type CalendarDay,
   differenceInDays,
-  type ForecastDay,
   type ForecastReading,
-  frostWasAnswered,
   lastUsableDate,
   NOTIFICATION_POLICY,
+  type NightAhead,
   parseIsoDate,
   type Reading,
   type Task,
-  type UnitPreferences,
 } from '@trellis/domain';
 import {
   familyOf,
@@ -36,14 +34,13 @@ function frostJobsStillToCome(tasks: readonly Task[], today: CalendarDay): reado
   );
 }
 
-function bandBreaksThrough(night: ForecastDay): boolean {
-  if (!frostWasAnswered(night)) return false;
+function bandBreaksThrough(night: NightAhead): boolean {
   const urgency = frostUrgencyForLikelihood(night.frost_band);
   return urgency !== null && urgency >= NOTIFICATION_POLICY.interruptUrgency;
 }
 
-function forecastRowFor(forecast: ForecastReading, night: CalendarDay): ForecastDay | null {
-  return forecast.days.on(night) ?? null;
+function forecastNightOf(forecast: ForecastReading, night: CalendarDay): NightAhead | null {
+  return forecast.days.on(night)?.night_ahead ?? null;
 }
 
 function byNearerEnd(left: Task, right: Task): number {
@@ -56,16 +53,12 @@ function nightsUntil(today: CalendarDay, night: CalendarDay): number {
 
 const INTERRUPT_ON_THE_NIGHT = 0;
 
-function titleFor(night: ForecastDay, nightsAway: number, units: UnitPreferences): string {
-  return frostTitle(nightLow(night.temperature_min_c, units), nightsAway, parseIsoDate(night.date));
-}
-
 function nightWorthWakingFor(
   forecast: ForecastReading,
   night: CalendarDay,
   today: CalendarDay,
-): ForecastDay | null {
-  const row = forecastRowFor(forecast, night);
+): NightAhead | null {
+  const row = forecastNightOf(forecast, night);
   if (row === null || !bandBreaksThrough(row)) return null;
   if (nightsUntil(today, night) > INTERRUPT_ON_THE_NIGHT) return null;
   return row;
@@ -81,7 +74,11 @@ export function composeFrostInterrupt(input: InterruptInput): Notification | nul
   const row = nightWorthWakingFor(input.forecast, night, today);
   if (row === null) return null;
 
-  const title = titleFor(row, nightsUntil(today, night), input.units);
+  const title = frostTitle(
+    nightLow(row.temperature_min_c, input.units),
+    nightsUntil(today, night),
+    parseIsoDate(night),
+  );
   return {
     channel: 'frost.interrupt',
     title,

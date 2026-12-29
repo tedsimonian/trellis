@@ -5,7 +5,7 @@ import {
   type ForecastDay,
   forecastDaySchema,
   formatIsoDate,
-  frostWasAnswered,
+  nightWasAnswered,
   parseIsoDate,
 } from '@trellis/domain';
 
@@ -53,7 +53,9 @@ const ROW_FACTS: Readonly<
 
 function rowWith(seed: ForecastDay, date: CalendarDay, answer: RowAnswer): ForecastDay | null {
   if (answer === 'absent') return null;
-  return forecastDaySchema.parse({ ...seed, date, ...ROW_FACTS[answer] });
+  const facts = ROW_FACTS[answer];
+  const night = answer === 'silent' ? {} : { night_ahead: facts };
+  return forecastDaySchema.parse({ ...seed, date, ...facts, ...night });
 }
 
 export function forecastOf(today: CalendarDay, reading: Reading): Forecast {
@@ -78,6 +80,6 @@ export function readingsFrom(today: CalendarDay, lastNight: CalendarDay): readon
 export function answerIn(forecast: Forecast, night: CalendarDay): RowAnswer {
   const row = forecast.days.find((day) => day.date === night);
   if (row === undefined) return 'absent';
-  if (!frostWasAnswered(row)) return 'silent';
-  return row.frost_band === 'none' ? 'clear' : 'frost';
+  if (!nightWasAnswered(row)) return 'silent';
+  return row.night_ahead.frost_band === 'none' ? 'clear' : 'frost';
 }

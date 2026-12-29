@@ -53,9 +53,11 @@ const FROST_BY_NIGHT = {
 } as const;
 
 function forecastDayFor(date: CalendarDay, night: Exclude<Night, 'no_row'>): ForecastDay {
+  const low = { temperature_min_c: night === 'frosty' ? FROSTY_NIGHT_C : MILD_NIGHT_C };
+  const night_ahead = { ...low, ...FROST_BY_NIGHT[night] };
   return forecastDaySchema.parse({
     date,
-    temperature_min_c: night === 'frosty' ? FROSTY_NIGHT_C : MILD_NIGHT_C,
+    ...low,
     temperature_max_c: MILD_DAY_C,
     precipitation_mm: 0,
     precipitation_probability: 0,
@@ -63,6 +65,7 @@ function forecastDayFor(date: CalendarDay, night: Exclude<Night, 'no_row'>): For
     reference_evapotranspiration_mm: 3,
     frost_probability_resolution: 'ensemble',
     ...FROST_BY_NIGHT[night],
+    ...(night === 'no_answer' ? {} : { night_ahead }),
   });
 }
 

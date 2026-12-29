@@ -33,11 +33,25 @@ export function isFrostCheck(templateId: string): boolean {
   return templateId === FROST_CHECK_TEMPLATE;
 }
 
+/**
+ * Gives the dates whose low a planting was protected from. A night runs into the next morning, so
+ * one covered evening shields both dates the night touches.
+ */
 export function nightsKept(planting: Planting): KeptNights {
-  const protectedNights = new Set(planting.frost_nights_kept);
+  const covered = planting.frost_nights_kept ?? [];
+  const protectedNights = new Set([...covered, ...covered.map(dayAfter)]);
   const saidStillGrowingOn = planting.kept_growing_on;
   if (saidStillGrowingOn === undefined) return protectedNights;
   return { has: (night) => night < saidStillGrowingOn || protectedNights.has(night) };
+}
+
+function dayAfter(day: CalendarDay): CalendarDay {
+  return formatIsoDate(addDays(parseIsoDate(day), 1));
+}
+
+function isRecorded(planting: Planting, night: CalendarDay): boolean {
+  const { frost_nights_kept: covered = [], kept_growing_on: saidOn } = planting;
+  return covered.includes(night) || (saidOn !== undefined && night < saidOn);
 }
 
 function withNight(nights: readonly CalendarDay[] | undefined, night: CalendarDay): CalendarDay[] {
@@ -46,9 +60,7 @@ function withNight(nights: readonly CalendarDay[] | undefined, night: CalendarDa
 
 function keepsTheNight(climate: ClimateCell, planting: Planting, night: CalendarDay): boolean {
   return (
-    planting.status === 'active' &&
-    isAnAutumnNight(climate, night) &&
-    !nightsKept(planting).has(night)
+    planting.status === 'active' && isAnAutumnNight(climate, night) && !isRecorded(planting, night)
   );
 }
 

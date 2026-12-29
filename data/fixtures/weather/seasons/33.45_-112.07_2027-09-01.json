@@ -4,7 +4,7 @@
   "longitude": -112.1,
   "timezone": "America/Phoenix",
   "issued_at": "2026-10-30T00:00:00.000Z",
-  "provenance": "Open-Meteo era5_land and era5 reanalysis archive for 2025-08-01 to 2026-05-27, retrieved 2026-10-30T00:00:00.000Z. Observed, not forecast. Replayed as 2027-08-01 onward: the dates are relabelled and the numbers are not, so this is what the weather did, not what it will do.  Trimmed to 2027-09-01 through 2028-03-01.",
+  "provenance": "Open-Meteo era5_land and era5 reanalysis archive for 2025-08-01 to 2026-05-27, retrieved 2026-10-30T00:00:00.000Z. Observed, not forecast. Replayed as 2027-08-01 onward: the dates are relabelled and the numbers are not, so this is what the weather did, not what it will do.  Trimmed to 2027-09-01 through 2028-03-01. Each night's low backfilled from the same archive's hourly temperatures on 2026-12-29.",
   "days": [
     {
       "date": "2027-09-01",
@@ -21,7 +21,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 29.8,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-09-02",
@@ -38,7 +44,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 27.1,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-09-03",
@@ -55,7 +67,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 25.5,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-09-04",
@@ -72,7 +90,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 25.8,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-09-05",
@@ -89,7 +113,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 25.7,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-09-06",
@@ -106,7 +136,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 27.2,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-09-07",
@@ -123,7 +159,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 29.2,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-09-08",
@@ -140,7 +182,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 28.4,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-09-09",
@@ -157,7 +205,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 26.4,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-09-10",
@@ -174,7 +228,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 24.2,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-09-11",
@@ -191,7 +251,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 23.8,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-09-12",
@@ -208,7 +274,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 21.6,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-09-13",
@@ -225,7 +297,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 20.2,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-09-14",
@@ -242,7 +320,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 20.7,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-09-15",
@@ -259,7 +343,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 25.5,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-09-16",
@@ -276,7 +366,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 26.4,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-09-17",
@@ -293,7 +389,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 25.4,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-09-18",
@@ -310,7 +412,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 23.6,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-09-19",
@@ -327,7 +435,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 23.5,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-09-20",
@@ -344,7 +458,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 24.3,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-09-21",
@@ -361,7 +481,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 24.6,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-09-22",
@@ -378,7 +504,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 22.9,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-09-23",
@@ -395,7 +527,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 24.7,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-09-24",
@@ -412,7 +550,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 25.3,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-09-25",
@@ -429,7 +573,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 22.2,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-09-26",
@@ -446,7 +596,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 19.4,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-09-27",
@@ -463,7 +619,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 18.9,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-09-28",
@@ -480,7 +642,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 19.5,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-09-29",
@@ -497,7 +665,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 19.1,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-09-30",
@@ -514,7 +688,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 19.8,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-10-01",
@@ -531,7 +711,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 18.6,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-10-02",
@@ -548,7 +734,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 20.2,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-10-03",
@@ -565,7 +757,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 17.9,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-10-04",
@@ -582,7 +780,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 14.1,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-10-05",
@@ -599,7 +803,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 14.4,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-10-06",
@@ -616,7 +826,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 15.4,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-10-07",
@@ -633,7 +849,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 18.3,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-10-08",
@@ -650,7 +872,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 23.5,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-10-09",
@@ -667,7 +895,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 23.9,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-10-10",
@@ -684,7 +918,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 22.2,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-10-11",
@@ -701,7 +941,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 21.9,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-10-12",
@@ -718,7 +964,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 20.2,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-10-13",
@@ -735,7 +987,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 18,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-10-14",
@@ -752,7 +1010,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 16.5,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-10-15",
@@ -769,7 +1033,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 12.2,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-10-16",
@@ -786,7 +1056,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 11.6,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-10-17",
@@ -803,7 +1079,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 11.8,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-10-18",
@@ -820,7 +1102,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 12.3,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-10-19",
@@ -837,7 +1125,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 12.5,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-10-20",
@@ -854,7 +1148,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 12.9,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-10-21",
@@ -871,7 +1171,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 16.2,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-10-22",
@@ -888,7 +1194,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 15.9,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-10-23",
@@ -905,7 +1217,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 12.9,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-10-24",
@@ -922,7 +1240,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 13.3,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-10-25",
@@ -939,7 +1263,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 13.4,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-10-26",
@@ -956,7 +1286,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 14.1,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-10-27",
@@ -973,7 +1309,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 14.4,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-10-28",
@@ -990,7 +1332,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 15.7,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-10-29",
@@ -1007,7 +1355,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 13.6,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-10-30",
@@ -1024,7 +1378,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 13,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-10-31",
@@ -1041,7 +1401,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 12.1,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-11-01",
@@ -1058,7 +1424,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 12.8,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-11-02",
@@ -1075,7 +1447,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 13.1,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-11-03",
@@ -1092,7 +1470,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 12.7,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-11-04",
@@ -1109,7 +1493,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 12.1,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-11-05",
@@ -1126,7 +1516,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 12.4,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-11-06",
@@ -1143,7 +1539,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 11.9,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-11-07",
@@ -1160,7 +1562,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 12.5,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-11-08",
@@ -1177,7 +1585,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 13.6,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-11-09",
@@ -1194,7 +1608,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 13.9,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-11-10",
@@ -1211,7 +1631,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 11.4,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-11-11",
@@ -1228,7 +1654,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 13.3,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-11-12",
@@ -1245,7 +1677,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 14.4,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-11-13",
@@ -1262,7 +1700,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 12.9,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-11-14",
@@ -1279,7 +1723,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 12.3,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-11-15",
@@ -1296,7 +1746,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 16.1,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-11-16",
@@ -1313,7 +1769,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 11.7,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-11-17",
@@ -1330,7 +1792,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 14.4,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-11-18",
@@ -1347,7 +1815,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 13.8,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-11-19",
@@ -1364,7 +1838,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 11.3,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-11-20",
@@ -1381,7 +1861,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 10.1,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-11-21",
@@ -1398,7 +1884,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 10.2,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-11-22",
@@ -1415,7 +1907,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 11.8,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-11-23",
@@ -1432,7 +1930,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 9.2,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-11-24",
@@ -1449,7 +1953,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 8.2,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-11-25",
@@ -1466,7 +1976,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 8.2,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-11-26",
@@ -1483,7 +1999,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 8.4,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-11-27",
@@ -1500,7 +2022,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 8.4,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-11-28",
@@ -1517,7 +2045,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 7.8,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-11-29",
@@ -1534,7 +2068,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 7.4,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-11-30",
@@ -1551,7 +2091,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 8.3,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-12-01",
@@ -1568,7 +2114,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 5.4,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-12-02",
@@ -1585,7 +2137,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 6.7,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-12-03",
@@ -1602,7 +2160,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 4.7,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-12-04",
@@ -1619,7 +2183,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 4.4,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-12-05",
@@ -1636,7 +2206,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 4,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-12-06",
@@ -1653,7 +2229,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 4.9,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-12-07",
@@ -1670,7 +2252,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 5.5,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-12-08",
@@ -1687,7 +2275,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 5.4,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-12-09",
@@ -1704,7 +2298,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 6.1,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-12-10",
@@ -1721,7 +2321,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 7.8,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-12-11",
@@ -1738,7 +2344,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 8.2,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-12-12",
@@ -1755,7 +2367,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 7.8,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-12-13",
@@ -1772,7 +2390,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 7.7,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-12-14",
@@ -1789,7 +2413,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 8.1,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-12-15",
@@ -1806,7 +2436,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 7,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-12-16",
@@ -1823,7 +2459,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 7,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-12-17",
@@ -1840,7 +2482,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 6.6,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-12-18",
@@ -1857,7 +2505,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 7.2,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-12-19",
@@ -1874,7 +2528,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 8.5,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-12-20",
@@ -1891,7 +2551,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 7.8,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-12-21",
@@ -1908,7 +2574,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 8,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-12-22",
@@ -1925,7 +2597,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 9.2,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-12-23",
@@ -1942,7 +2620,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 14.7,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-12-24",
@@ -1959,7 +2643,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 15.4,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-12-25",
@@ -1976,7 +2666,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 12.9,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-12-26",
@@ -1993,7 +2689,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 14.3,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-12-27",
@@ -2010,7 +2712,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 6.8,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-12-28",
@@ -2027,7 +2735,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 8.1,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-12-29",
@@ -2044,7 +2758,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 6.7,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-12-30",
@@ -2061,7 +2781,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 9.4,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2027-12-31",
@@ -2078,7 +2804,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 14.3,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-01-01",
@@ -2095,7 +2827,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 12,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-01-02",
@@ -2112,7 +2850,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 10.4,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-01-03",
@@ -2129,7 +2873,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 9.5,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-01-04",
@@ -2146,7 +2896,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 10.8,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-01-05",
@@ -2163,7 +2919,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 6.7,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-01-06",
@@ -2180,7 +2942,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 10.2,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-01-07",
@@ -2197,7 +2965,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 10.4,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-01-08",
@@ -2214,7 +2988,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 3,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-01-09",
@@ -2231,7 +3011,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 1.6,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-01-10",
@@ -2248,7 +3034,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 2.2,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-01-11",
@@ -2265,7 +3057,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 3.3,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-01-12",
@@ -2282,7 +3080,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 3.7,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-01-13",
@@ -2299,7 +3103,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 5.7,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-01-14",
@@ -2316,7 +3126,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 6.9,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-01-15",
@@ -2333,7 +3149,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 5.8,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-01-16",
@@ -2350,7 +3172,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 4.9,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-01-17",
@@ -2367,7 +3195,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 5.1,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-01-18",
@@ -2384,7 +3218,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 4.7,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-01-19",
@@ -2401,7 +3241,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 5.8,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-01-20",
@@ -2418,7 +3264,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 4.3,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-01-21",
@@ -2435,7 +3287,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 9.2,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-01-22",
@@ -2452,7 +3310,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 9.3,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-01-23",
@@ -2469,7 +3333,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 10.6,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-01-24",
@@ -2486,7 +3356,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 4.4,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-01-25",
@@ -2503,7 +3379,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 2.4,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-01-26",
@@ -2520,7 +3402,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 3.5,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-01-27",
@@ -2537,7 +3425,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 5.1,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-01-28",
@@ -2554,7 +3448,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 7.3,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-01-29",
@@ -2571,7 +3471,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 5.8,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-01-30",
@@ -2588,7 +3494,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 6.9,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-01-31",
@@ -2605,7 +3517,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 7.6,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-02-01",
@@ -2622,7 +3540,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 9.5,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-02-02",
@@ -2639,7 +3563,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 8.6,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-02-03",
@@ -2656,7 +3586,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 10.1,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-02-04",
@@ -2673,7 +3609,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 9.8,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-02-05",
@@ -2690,7 +3632,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 10,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-02-06",
@@ -2707,7 +3655,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 9.4,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-02-07",
@@ -2724,7 +3678,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 10.3,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-02-08",
@@ -2741,7 +3701,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 9.5,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-02-09",
@@ -2758,7 +3724,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 10.3,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-02-10",
@@ -2775,7 +3747,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 13.4,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-02-11",
@@ -2792,7 +3770,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 10.2,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-02-12",
@@ -2809,7 +3793,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 14.5,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-02-13",
@@ -2826,7 +3816,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 7.6,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-02-14",
@@ -2843,7 +3839,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 7.8,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-02-15",
@@ -2860,7 +3862,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 9.9,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-02-16",
@@ -2877,7 +3885,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 12,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-02-17",
@@ -2894,7 +3908,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 8.1,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-02-18",
@@ -2911,7 +3931,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 4.5,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-02-19",
@@ -2928,7 +3954,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 8.5,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-02-20",
@@ -2945,7 +3977,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 3.4,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-02-21",
@@ -2962,7 +4000,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 8.2,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-02-22",
@@ -2979,7 +4023,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 8.4,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-02-23",
@@ -2996,7 +4046,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 8.7,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-02-24",
@@ -3013,7 +4069,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 10.9,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-02-25",
@@ -3030,7 +4092,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 12.2,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-02-26",
@@ -3047,7 +4115,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 14.3,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-02-27",
@@ -3064,7 +4138,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 13.6,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-02-28",
@@ -3081,7 +4161,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 13.2,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-02-29",
@@ -3098,7 +4184,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 13.1,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     },
     {
       "date": "2028-03-01",
@@ -3115,7 +4207,13 @@
       "frost_probability_resolution": "observed",
       "frost_probability": 0,
       "frost_band": "none",
-      "frost_member_count": 1
+      "frost_member_count": 1,
+      "night_ahead": {
+        "temperature_min_c": 14.4,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 1
+      }
     }
   ]
 }

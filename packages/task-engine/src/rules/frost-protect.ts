@@ -6,11 +6,11 @@ import {
   FROST_LIKELIHOOD_LOOKAHEAD_DAYS,
   FROST_TOLERANCE_VALUES,
   HEADLINE_MAX_CHARS,
-  type FrostAnsweredDay,
-  frostWasAnswered,
   type GreenhouseProfile,
   lastUsableDate,
   MILLISECONDS_PER_HOUR,
+  type NightAhead,
+  nightWasAnswered,
   parseIsoDate,
   percentOf,
   type Planting,
@@ -22,7 +22,11 @@ import {
 import { type GenerationContext, passDay, type ResolvedPlanting } from '../context.js';
 import { namePhrase } from '../crop-copy.js';
 import { endsAtTheAutumnFrost, isAnAutumnNight } from '../frost/autumn-end.js';
-import { FROST_URGENCY_BY_LIKELIHOOD, isFrostyNight, killingLowC } from '../frost/frost-anchor.js';
+import {
+  FROST_URGENCY_BY_LIKELIHOOD,
+  frostyNightAhead,
+  killingLowC,
+} from '../frost/frost-anchor.js';
 import { frostNightPhrase } from '../frost/frost-night.js';
 import { BRING_IN_TEMPLATE } from '../frost/frost-protection.js';
 import { greenhouseProfileOf, heaterCoversNight } from '../greenhouse.js';
@@ -199,10 +203,14 @@ function frostSpeakerIn(
   return speaker;
 }
 
-function heldByHeater(builder: Builder, resolved: ResolvedPlanting, day: ForecastDay): boolean {
+function heldByHeater(
+  builder: Builder,
+  resolved: ResolvedPlanting,
+  { day, ahead }: NightOf,
+): boolean {
   const profile = greenhouseProfileOf(builder.context.space);
   if (profile === null) return false;
-  if (!heaterCoversNight(profile, day.temperature_min_c)) return false;
+  if (!heaterCoversNight(profile, ahead.temperature_min_c)) return false;
   hold(builder, 'frost.protect', resolved, heaterHoldReason(builder.context, profile, day), {
     aboutDay: day.date,
     said: heaterHoldSaid(builder.context, profile),
@@ -229,21 +237,22 @@ function heaterHoldSaid(context: GenerationContext, profile: GreenhouseProfile):
 }
 
 function heldForSilence(builder: Builder, resolved: ResolvedPlanting, day: ForecastDay): boolean {
-  if (frostWasAnswered(day)) return false;
+  if (nightWasAnswered(day)) return false;
   hold(
     builder,
     'frost.protect',
     resolved,
-    `no national model gave a minimum temperature for ${day.date}, so nothing says whether that night is frosty`,
+    `too few hourly temperatures came for the night of ${day.date}, so nothing says whether it is frosty`,
     { aboutDay: day.date, said: NOTHING_SAID_ABOUT_THAT_NIGHT },
   );
   return true;
 }
 
 function frostCardRaisedFor(builder: Builder, frost: FrostGroup, day: ForecastDay): boolean {
-  if (!isFrostyNight(day)) return false;
-  if (heldByHeater(builder, frost.speaker, day)) return true;
-  return pushFrostProtect(builder, frost, day);
+  const ahead = frostyNightAhead(day);
+  if (ahead === null) return false;
+  if (heldByHeater(builder, frost.speaker, { day, ahead })) return true;
+  return pushFrostProtect(builder, frost, { day, ahead });
 }
 
 function coverFirstFrostyNight(builder: Builder, frost: FrostGroup): void {
@@ -336,13 +345,13 @@ function lastPickingCard(
 function coverCards(
   context: GenerationContext,
   covered: readonly ResolvedPlanting[],
-  day: ForecastDay,
+  { day, ahead }: NightOf,
 ): { readonly cards: readonly FrostCard[]; readonly carried: readonly ResolvedPlanting[] } {
   const needing = covered.filter(
     (resolved) =>
       needsFrostCover(context, resolved) &&
       frostReaches(context, resolved, day) &&
-      !shrugsOffTheLow(resolved, day),
+      !shrugsOffTheLow(resolved, ahead),
   );
   const staying = needing.filter((resolved) => !isCarriedIn(context, resolved));
   return {
@@ -355,10 +364,10 @@ function coverCards(
   };
 }
 
-function shrugsOffTheLow({ crop, planting }: ResolvedPlanting, day: ForecastDay): boolean {
+function shrugsOffTheLow({ crop, planting }: ResolvedPlanting, ahead: NightAhead): boolean {
   return (
     frostToleranceAtStage(crop, planting) === 'half_hardy' &&
-    day.temperature_min_c > killingLowC('half_hardy')
+    ahead.temperature_min_c > killingLowC('half_hardy')
   );
 }
 
@@ -426,7 +435,7 @@ function frostCardsFor(
     night.band === 'high'
       ? frost.group.filter((resolved) => !picking.includes(resolved))
       : frost.group;
-  return { picking, ...coverCards(context, covered, night.day) };
+  return { picking, ...coverCards(context, covered, night) };
 }
 
 function toleratesFrostAtStage({ crop, planting }: ResolvedPlanting): boolean {
@@ -447,10 +456,10 @@ function frostWindow(start: Date, frostNight: Date): FamilyLimitedWindow | null 
   return { start, end, clamped: hours < WINDOW_BOUNDS_BY_FAMILY['frost.protect'].minHours };
 }
 
-function pushFrostProtect(builder: Builder, frost: FrostGroup, day: FrostAnsweredDay): boolean {
+function pushFrostProtect(builder: Builder, frost: FrostGroup, { day, ahead }: NightOf): boolean {
   const { context } = builder;
   const resolved = frost.speaker;
-  const band = day.frost_band === 'high' ? 'high' : 'elevated';
+  const band = ahead.frost_band === 'high' ? 'high' : 'elevated';
   const lookahead = FROST_LIKELIHOOD_LOOKAHEAD_DAYS[band];
   const frostNight = parseIsoDate(day.date);
   const nightsAway = nightsUntil(context, day);
@@ -459,7 +468,7 @@ function pushFrostProtect(builder: Builder, frost: FrostGroup, day: FrostAnswere
       builder,
       'frost.protect',
       resolved,
-      `frost is ${String(Math.round(percentOf(day.frost_probability)))} percent likely on ${day.date}, which is ${String(nightsAway)} days out and beyond the ${String(lookahead)} day lookahead for the ${band} band`,
+      `frost is ${String(Math.round(percentOf(ahead.frost_probability)))} percent likely on ${day.date}, which is ${String(nightsAway)} days out and beyond the ${String(lookahead)} day lookahead for the ${band} band`,
       { aboutDay: day.date },
     );
     return false;
@@ -471,17 +480,21 @@ function pushFrostProtect(builder: Builder, frost: FrostGroup, day: FrostAnswere
       builder,
       'frost.protect',
       resolved,
-      `frost is ${String(Math.round(percentOf(day.frost_probability)))} percent likely on ${day.date}, which is behind ${context.today}, the day this pass is standing on, so that night is already over`,
+      `frost is ${String(Math.round(percentOf(ahead.frost_probability)))} percent likely on ${day.date}, which is behind ${context.today}, the day this pass is standing on, so that night is already over`,
       { aboutDay: day.date },
     );
     return false;
   }
 
-  return pushFrostCards(builder, frost, { day, band, nightsAway, bounds });
+  return pushFrostCards(builder, frost, { day, ahead, band, nightsAway, bounds });
 }
 
-interface FrostNight {
-  readonly day: FrostAnsweredDay;
+interface NightOf {
+  readonly day: ForecastDay;
+  readonly ahead: NightAhead;
+}
+
+interface FrostNight extends NightOf {
   readonly band: 'high' | 'elevated';
   readonly nightsAway: number;
   readonly bounds: FamilyLimitedWindow;
@@ -521,7 +534,7 @@ function rememberBringIn(
 function pushFrostCard(builder: Builder, card: FrostCard, night: FrostNight): void {
   const { context } = builder;
   const { crop, planting } = card.resolved;
-  const { day, band, bounds } = night;
+  const { day, ahead, band, bounds } = night;
   push(
     builder,
     {
@@ -533,8 +546,8 @@ function pushFrostCard(builder: Builder, card: FrostCard, night: FrostNight): vo
         container_label: containerLabel(context, planting.container_id),
         ...card.named,
         frost_night: frostNightPhrase(night.nightsAway, parseIsoDate(day.date)),
-        frost_probability_percent: Math.round(percentOf(day.frost_probability)),
-        temperature_min: day.temperature_min_c,
+        frost_probability_percent: Math.round(percentOf(ahead.frost_probability)),
+        temperature_min: ahead.temperature_min_c,
       },
       urgency: FROST_URGENCY_BY_LIKELIHOOD[band],
       weather_dependent: true,

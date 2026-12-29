@@ -6,6 +6,8 @@ import {
   type CalendarDay,
   type ClimateCell,
   type Forecast,
+  type ForecastDay,
+  forecastDaySchema,
   forecastSchema,
   type GardenSpace,
   type TaskCandidate,
@@ -24,6 +26,20 @@ export async function loadSeasonRecording(file: string): Promise<Forecast> {
   return forecastSchema.parse(
     JSON.parse(await readFile(path.join(SEASON_FIXTURE_DIR, file), 'utf8')),
   );
+}
+
+/**
+ * Changes a recorded day and gives the night that begins on its evening the same low and the same
+ * chance of frost, so one figure moves both.
+ */
+export function dayAndItsNight(day: ForecastDay, change: Record<string, unknown>): ForecastDay {
+  const changed = forecastDaySchema.parse({ ...day, ...change });
+  if (changed.frost_band === null) return { ...changed, night_ahead: undefined };
+  const { temperature_min_c, frost_probability, frost_band, frost_member_count } = changed;
+  return {
+    ...changed,
+    night_ahead: { temperature_min_c, frost_probability, frost_band, frost_member_count },
+  };
 }
 
 export async function loadCropIndex(): Promise<ReadonlyMap<string, CropRecord>> {

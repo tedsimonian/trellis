@@ -7,6 +7,7 @@ import {
   FORECAST_HORIZON_DAYS,
   type ForecastDay,
   type FrostAnsweredDay,
+  type NightAhead,
   RECENT_RAIN_DAYS,
   type RecentRainDay,
   forecastSchema,
@@ -32,8 +33,16 @@ import {
   type FrostProbability,
   type FrostProbabilityProvider,
 } from './frost.js';
+import {
+  EPOCH_TIME_FORMAT,
+  HOURLY_TEMPERATURE_VARIABLE,
+  hourlySchema,
+  nightsByEvening,
+} from './nights.js';
 
 const EVEN_SPLIT = 2;
+
+const DAYS_THAT_CLOSE_THE_LAST_NIGHT = 1;
 
 const FORECAST_PATH = '/v1/forecast';
 
@@ -88,6 +97,7 @@ const forecastResponseSchema = z.object({
 
 const memberResponseSchema = z.object({
   daily: z.record(z.string(), z.union([z.array(z.string()), z.array(z.number().nullable())])),
+  hourly: hourlySchema.optional(),
 });
 
 export type AggregateResponse = z.infer<typeof forecastResponseSchema>;
@@ -101,6 +111,7 @@ interface ForecastResponses {
 
 interface DailySource extends ForecastResponses {
   readonly provider: FrostProbabilityProvider;
+  readonly nights: ReadonlyMap<CalendarDay, NightAhead>;
 }
 
 /**
@@ -234,6 +245,7 @@ function forecastDayAt(source: DailySource, date: CalendarDay, index: number): F
   const memberMaxima = memberReadingsAt(source.members, TEMPERATURE_MAX_VARIABLE, index);
   const statedMinimum = statedTemperature(memberMinima, reading.minimum);
   const statedMaximum = statedTemperature(memberMaxima, reading.maximum);
+  const night = source.nights.get(date);
   return {
     date,
     temperature_min_c: statedMinimum.celsius,
@@ -250,7 +262,23 @@ function forecastDayAt(source: DailySource, date: CalendarDay, index: number): F
     temperature_min_source: statedMinimum.source,
     temperature_max_source: statedMaximum.source,
     ...frostFields(source.provider.compute(memberMinima), source.provider),
+    ...(night === undefined ? {} : { night_ahead: night }),
   };
+}
+
+/** Reads the nights, or none when no hourly temperature came, because the daily low names the wrong night. */
+function nightsOf(
+  { aggregate, members }: ForecastResponses,
+  provider: FrostProbabilityProvider,
+): ReadonlyMap<CalendarDay, NightAhead> {
+  if (members.hourly === undefined) return new Map();
+  return nightsByEvening({
+    hourly: members.hourly,
+    timezone: aggregate.timezone,
+    models: MULTI_MODEL_MEMBERS,
+    toLow: median,
+    provider,
+  });
 }
 
 export function toForecastDays(
@@ -258,7 +286,8 @@ export function toForecastDays(
   members: MemberResponse,
   provider: FrostProbabilityProvider,
 ): ForecastDay[] {
-  const source: DailySource = { aggregate, members, provider };
+  const nights = nightsOf({ aggregate, members }, provider);
+  const source: DailySource = { aggregate, members, provider, nights };
   return aggregate.daily.time.flatMap((date, index) => {
     const day = forecastDayAt(source, date, index);
     return day === null ? [] : [day];
@@ -303,7 +332,10 @@ async function readResponses(request: ForecastRequest): Promise<ForecastResponse
   });
   const memberUrl = buildUrl(request, {
     daily: MEMBER_VARIABLES.join(','),
+    hourly: HOURLY_TEMPERATURE_VARIABLE,
     models: MULTI_MODEL_MEMBERS.join(','),
+    forecast_days: String(FORECAST_HORIZON_DAYS + DAYS_THAT_CLOSE_THE_LAST_NIGHT),
+    ...EPOCH_TIME_FORMAT,
   });
   const [aggregateRaw, memberRaw] = await Promise.all([
     readOpenMeteo(aggregateUrl, request.timeoutMs),
@@ -340,7 +372,8 @@ function splitAtToday({ aggregate, members }: ForecastResponses): SplitAtToday {
 function provenanceOf(issuedAt: Date): string {
   return (
     `Open-Meteo forecast endpoint, ${String(FORECAST_HORIZON_DAYS)} days, daily temperature the ` +
-    `median of and frost probability from ${String(MULTI_MODEL_MEMBERS.length)} national models ` +
+    `median of and frost probability from ${String(MULTI_MODEL_MEMBERS.length)} national models, ` +
+    `each night's low from their hourly temperatures ` +
     `(${MULTI_MODEL_MEMBERS.join(', ')}), retrieved ${issuedAt.toISOString()}.`
   );
 }

@@ -4,7 +4,7 @@
   "longitude": -93.26296,
   "timezone": "America/Chicago",
   "issued_at": "2026-08-18T00:00:00.000Z",
-  "provenance": "Open-Meteo forecast endpoint, 7 days, daily temperature the median of and frost probability from 4 national models (gfs_seamless, ecmwf_ifs025, icon_seamless, gem_seamless), retrieved 2026-08-18T00:00:00.000Z.",
+  "provenance": "Open-Meteo forecast endpoint, 7 days, daily temperature the median of and frost probability from 4 national models (gfs_seamless, ecmwf_ifs025, icon_seamless, gem_seamless), retrieved 2026-08-18T00:00:00.000Z. Each night's low backfilled from the historical forecast endpoint's hourly temperatures for the same models on 2026-12-29.",
   "days": [
     {
       "date": "2026-08-18",
@@ -19,7 +19,13 @@
       "frost_probability": 0,
       "frost_band": "none",
       "frost_probability_resolution": "multi_model",
-      "frost_member_count": 4
+      "frost_member_count": 4,
+      "night_ahead": {
+        "temperature_min_c": 13.399999999999999,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 4
+      }
     },
     {
       "date": "2026-08-19",
@@ -34,7 +40,13 @@
       "frost_probability": 0,
       "frost_band": "none",
       "frost_probability_resolution": "multi_model",
-      "frost_member_count": 4
+      "frost_member_count": 4,
+      "night_ahead": {
+        "temperature_min_c": 15.399999999999999,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 4
+      }
     },
     {
       "date": "2026-08-20",
@@ -49,7 +61,13 @@
       "frost_probability": 0,
       "frost_band": "none",
       "frost_probability_resolution": "multi_model",
-      "frost_member_count": 4
+      "frost_member_count": 4,
+      "night_ahead": {
+        "temperature_min_c": 18.75,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 4
+      }
     },
     {
       "date": "2026-08-21",
@@ -64,7 +82,13 @@
       "frost_probability": 0,
       "frost_band": "none",
       "frost_probability_resolution": "multi_model",
-      "frost_member_count": 4
+      "frost_member_count": 4,
+      "night_ahead": {
+        "temperature_min_c": 16.799999999999997,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 4
+      }
     },
     {
       "date": "2026-08-22",
@@ -79,7 +103,13 @@
       "frost_probability": 0,
       "frost_band": "none",
       "frost_probability_resolution": "multi_model",
-      "frost_member_count": 4
+      "frost_member_count": 4,
+      "night_ahead": {
+        "temperature_min_c": 12.25,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 4
+      }
     },
     {
       "date": "2026-08-23",
@@ -94,7 +124,13 @@
       "frost_probability": 0,
       "frost_band": "none",
       "frost_probability_resolution": "multi_model",
-      "frost_member_count": 4
+      "frost_member_count": 4,
+      "night_ahead": {
+        "temperature_min_c": 13.65,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 4
+      }
     },
     {
       "date": "2026-08-24",
@@ -109,7 +145,13 @@
       "frost_probability": 0,
       "frost_band": "none",
       "frost_probability_resolution": "multi_model",
-      "frost_member_count": 3
+      "frost_member_count": 3,
+      "night_ahead": {
+        "temperature_min_c": 19.549999999999997,
+        "frost_probability": 0,
+        "frost_band": "none",
+        "frost_member_count": 4
+      }
     }
   ]
 }

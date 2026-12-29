@@ -19,6 +19,7 @@ import {
 
 const FIRST_DAY = calendarDay('2027-03-01');
 const RECORDED_FROST_NIGHT = calendarDay('2027-10-24');
+const EVENING_BEFORE_THE_FROST = calendarDay('2027-10-23');
 const COVERED_NIGHT = calendarDay('2027-10-20');
 const AFTER_THE_FROST = calendarDay('2027-10-27');
 const SPRING_NIGHT = calendarDay('2027-04-20');
@@ -71,6 +72,11 @@ await test('a night the gardener protected the plant does not end it', async () 
 
   const protectedOnTheFrost = await settledTomato({ frost_nights_kept: [RECORDED_FROST_NIGHT] });
   assert.notEqual(protectedOnTheFrost.ended_on, RECORDED_FROST_NIGHT);
+
+  const coveredTheEveningBefore = await settledTomato({
+    frost_nights_kept: [EVENING_BEFORE_THE_FROST],
+  });
+  assert.notEqual(coveredTheEveningBefore.ended_on, RECORDED_FROST_NIGHT);
 });
 
 await test('a bring-in is trusted, and a cover is kept until the gardener says how the plant came through', async () => {

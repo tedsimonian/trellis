@@ -7,6 +7,7 @@ import {
   formatIsoDate,
   FROST_THRESHOLD_C,
   isCalendarDay,
+  type NightAhead,
   parseIsoDate,
   positiveInt,
   unitInterval,
@@ -25,7 +26,14 @@ import {
 } from '@trellis/open-meteo';
 import { z } from 'zod';
 
-import { frostBandFor } from './frost.js';
+import { type FrostProbabilityProvider, frostBandFor } from './frost.js';
+import {
+  EPOCH_TIME_FORMAT,
+  HOURLY_TEMPERATURE_VARIABLE,
+  type HourlyBlock,
+  hourlySchema,
+  nightsByEvening,
+} from './nights.js';
 import { WIND_SPEED_UNIT, WIND_SPEED_UNIT_PARAMETER, sunshineFraction } from './open-meteo.js';
 
 const ARCHIVE_MODELS: readonly string[] = ['era5_land', 'era5'];
@@ -38,6 +46,8 @@ const archiveSchema = z.object({
   timezone: z.string(),
   daily: z.record(z.string(), z.union([z.array(z.string()), z.array(z.number().nullable())])),
 });
+
+const hourlyArchiveSchema = z.object({ timezone: z.string(), hourly: hourlySchema });
 
 const VARIABLES: readonly string[] = [
   TEMPERATURE_MIN_VARIABLE,
@@ -74,9 +84,48 @@ export interface ObservedRequest {
   readonly replayAs?: string | undefined;
 }
 
-export function toObservedDays(
-  daily: DailyBlock,
-  time: readonly unknown[],
+const observedProvider: FrostProbabilityProvider = {
+  resolution: 'observed',
+  compute(lowsC) {
+    if (lowsC.length === 0) return null;
+    const probability = unitInterval(lowsC.some((low) => low <= FROST_THRESHOLD_C) ? 1 : 0);
+    return {
+      probability,
+      band: frostBandFor(probability, 'observed'),
+      resolution: 'observed',
+      memberCount: OBSERVED_MEMBER_COUNT,
+    };
+  },
+};
+
+function modelWithHours(hourly: HourlyBlock): readonly string[] {
+  return ARCHIVE_MODELS.filter((model) =>
+    hourly[`${HOURLY_TEMPERATURE_VARIABLE}_${model}`]?.some((value) => value !== null),
+  ).slice(0, 1);
+}
+
+/** Reads the archive's nights, dated by the evening each began, before any replay relabels them. */
+export function toObservedNights(
+  hourly: HourlyBlock,
+  timezone: string,
+): ReadonlyMap<string, NightAhead> {
+  return nightsByEvening({
+    hourly,
+    timezone,
+    models: modelWithHours(hourly),
+    toLow: (lows) => lows[0] ?? null,
+    provider: observedProvider,
+  });
+}
+
+interface ObservedSeries {
+  readonly daily: DailyBlock;
+  readonly time: readonly unknown[];
+  readonly nights: ReadonlyMap<string, NightAhead>;
+}
+
+function toObservedDays(
+  { daily, time, nights }: ObservedSeries,
   replayStart: Date | null,
 ): ForecastDay[] {
   const days: ForecastDay[] = [];
@@ -91,6 +140,7 @@ export function toObservedDays(
     const daylight = firstAvailable(daily, DAYLIGHT_VARIABLE, index);
     if (minimum === null || maximum === null || precipitation === null) return;
 
+    const night = nights.get(date);
     const probability = minimum <= FROST_THRESHOLD_C ? unitInterval(1) : unitInterval(0);
     days.push({
       date: replayStart === null ? date : formatIsoDate(addDays(replayStart, index)),
@@ -108,6 +158,7 @@ export function toObservedDays(
       frost_band: frostBandFor(probability, 'observed'),
       frost_probability_resolution: 'observed',
       frost_member_count: OBSERVED_MEMBER_COUNT,
+      ...(night === undefined ? {} : { night_ahead: night }),
     });
   });
 
@@ -120,6 +171,26 @@ export function replayNoteFor(replayAs: string | undefined): string {
     ` Replayed as ${replayAs} onward: the dates are relabelled and the numbers are not, ` +
     'so this is what the weather did, not what it will do.'
   );
+}
+
+/** Asks for one day more than the span, because its last night runs into the next morning. */
+async function fetchNights(
+  request: ObservedRequest,
+  end: Date,
+): Promise<ReadonlyMap<string, NightAhead>> {
+  const url = archiveUrl({
+    ...request,
+    endDate: formatIsoDate(addDays(end, 1)),
+    daily: [],
+    models: ARCHIVE_MODELS,
+  });
+  url.searchParams.delete('daily');
+  url.searchParams.set('hourly', HOURLY_TEMPERATURE_VARIABLE);
+  for (const [key, value] of Object.entries(EPOCH_TIME_FORMAT)) url.searchParams.set(key, value);
+  const { hourly, timezone } = hourlyArchiveSchema.parse(
+    await readOpenMeteo(url, request.timeoutMs),
+  );
+  return toObservedNights(hourly, timezone);
 }
 
 export async function fetchObserved(
@@ -142,7 +213,8 @@ export async function fetchObserved(
   if (!Array.isArray(time)) throw new Error('The archive returned no time series.');
 
   const replayStart = request.replayAs === undefined ? null : parseIsoDate(request.replayAs);
-  const days = toObservedDays(parsed.daily, time, replayStart);
+  const nights = await fetchNights(request, end);
+  const days = toObservedDays({ daily: parsed.daily, time, nights }, replayStart);
 
   return forecastSchema.parse({
     cell_key: request.cellKey,
