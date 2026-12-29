@@ -2,6 +2,7 @@ package app.trellis.android.garden
 
 import app.trellis.DayWeather
 import app.trellis.DraftContainer
+import app.trellis.GardenLedger
 import app.trellis.JournalSettings
 import app.trellis.JournalTask
 import app.trellis.JournalTheme
@@ -46,6 +47,7 @@ data class PhoneBook(
     val addingFromBook: Boolean = false,
     val askedMoreContainers: Boolean = false,
     val pendingContainer: DraftContainer? = null,
+    val ledger: GardenLedger = GardenLedger(),
 )
 
 fun emptyContainer(): DraftContainer =

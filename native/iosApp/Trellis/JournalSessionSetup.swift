@@ -95,6 +95,7 @@ extension JournalSession {
             return
         }
         loadingStage = 6
+        sendGardenChange()
         await refreshWeather()
         route = .today
     }
@@ -109,6 +110,7 @@ extension JournalSession {
         let index = garden.currentSpaceIndex
         edit(&garden.spaces[index])
         persist()
+        sendGardenChange()
     }
 
     var editingPot: JournalPot {
@@ -132,6 +134,7 @@ extension JournalSession {
         garden.pendingContainer = .blank()
         garden.addingFromBook = false
         persist()
+        sendGardenChange()
         route = .garden
     }
 }

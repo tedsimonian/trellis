@@ -1,42 +1,47 @@
 package app.trellis.android.garden
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.trellis.ANSWER_DECLINED
 import app.trellis.ANSWER_DONE
+import app.trellis.AccountApi
+import app.trellis.ApiClient
 import app.trellis.DayForecast
 import app.trellis.Destination
 import app.trellis.DraftContainer
 import app.trellis.DraftPlant
-import app.trellis.GardenAccount
+import app.trellis.GardenLedger
 import app.trellis.GardenPlace
+import app.trellis.GardenSync
 import app.trellis.GardenerSession
 import app.trellis.JournalTheme
 import app.trellis.JournalUnits
 import app.trellis.LiveServices
 import app.trellis.OfflineMark
 import app.trellis.OfflineQueue
+import app.trellis.PhoneGarden
 import app.trellis.PlaceLookup
 import app.trellis.SessionState
 import app.trellis.SessionStore
 import app.trellis.SetupDraft
-import app.trellis.TASK_STATUS_CANCELLED
-import app.trellis.TASK_STATUS_COMPLETED
-import app.trellis.TaskStatusChange
-import app.trellis.answerRecordJson
 import app.trellis.canAddPlant
 import app.trellis.canAddSpace
 import app.trellis.destinationAllowed
+import app.trellis.emptyGardenLedger
 import app.trellis.gpsPlaceFromMatch
 import app.trellis.isLocalSession
+import app.trellis.ledgerAfterGardenDeleted
 import app.trellis.matchingPlaceForCity
 import app.trellis.openingDestination
+import app.trellis.prepareGarden
+import app.trellis.sendAnswers
 import app.trellis.sessionAccessToken
 import app.trellis.sessionStateFrom
+import app.trellis.syncGarden
 import app.trellis.withoutSampleCoaching
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 
 class GardenStore(
@@ -60,6 +65,14 @@ class GardenStore(
 
     var online by mutableStateOf(true)
 
+    var syncRequest by mutableIntStateOf(0)
+        private set
+
+    var restoring by mutableStateOf(false)
+        private set
+
+    private val lock = Any()
+
     private val queue = OfflineQueue().also { it.restore(book.offlineMarks) }
 
     fun go(next: Destination) {
@@ -74,6 +87,7 @@ class GardenStore(
     ): SignInOutcome {
         if (outcome != SignInOutcome.SignedIn || session == null) return outcome
         sessions.write(session)
+        openBookOf(session.userId)
         sessionState = SessionState.SignedIn(session)
         destination = openingDestination(sessionState, book.setup, book.gardenSaved)
         return outcome
@@ -91,13 +105,54 @@ class GardenStore(
         return gpsPlaceFromMatch(match, latitude, longitude)
     }
 
-    fun write(next: PhoneBook) {
-        book = next
-        disk.write(next)
+    /**
+     * Changes the book and keeps it on the phone. A saved garden that changed is sent to the account.
+     */
+    fun update(change: (PhoneBook) -> PhoneBook) {
+        val before = book
+        val after = keep(change)
+        if (after.gardenSaved && (!before.gardenSaved || before.drafts() != after.drafts())) requestSync()
     }
 
-    fun update(change: (PhoneBook) -> PhoneBook) {
-        write(change(book))
+    /**
+     * Asks for one more sync. Requests made while one runs are answered together by the next.
+     */
+    fun requestSync() {
+        synchronized(lock) { syncRequest += 1 }
+    }
+
+    /**
+     * Holds the page after a new sign-in until the account has said whether it holds a garden.
+     */
+    fun restoreGarden() {
+        restoring = !book.gardenSaved
+        requestSync()
+    }
+
+    private fun keep(change: (PhoneBook) -> PhoneBook): PhoneBook =
+        synchronized(lock) {
+            change(book).also {
+                book = it
+                disk.write(it)
+            }
+        }
+
+    /**
+     * Opens the book of the person who signed in. A book from before accounts held gardens belongs
+     * to the first person who signs in. Another person's book is put away, so it is never sent to
+     * this account.
+     */
+    private fun openBookOf(userId: String) {
+        val ownerId = book.ledger.ownerId
+        if (ownerId == userId) return
+        if (ownerId == null) {
+            keep { it.copy(ledger = it.ledger.copy(ownerId = userId)) }
+            return
+        }
+        disk.setAside(ownerId, book)
+        val own = disk.takeBack(userId) ?: PhoneBook(settings = book.settings, ledger = emptyGardenLedger(userId))
+        synchronized(lock) { queue.restore(own.offlineMarks) }
+        keep { own }
     }
 
     fun updateSetup(change: (SetupDraft) -> SetupDraft) {
@@ -105,17 +160,10 @@ class GardenStore(
     }
 
     fun choosePlace(place: GardenPlace) {
-        val imperial = place.country == "US" || place.country == "LR" || place.country == "MM"
-        val units =
-            if (imperial) {
-                JournalUnits(app.trellis.TemperatureUnit.Fahrenheit, app.trellis.LengthUnit.Inches)
-            } else {
-                JournalUnits(app.trellis.TemperatureUnit.Celsius, app.trellis.LengthUnit.Centimetres)
-            }
         update {
             it.copy(
                 setup = it.setup.copy(location = place),
-                settings = it.settings.copy(units = units),
+                settings = it.settings.copy(units = unitsFor(place.country)),
                 locationDenied = false,
             )
         }
@@ -132,7 +180,7 @@ class GardenStore(
     }
 
     fun togglePlant(name: String) {
-        val drafts = book.extraSetups + book.setup
+        val drafts = book.drafts()
         updateSetup { draft ->
             val plants = draft.plants.toMutableList()
             val index = plants.indexOfFirst { it.name == name }
@@ -146,7 +194,7 @@ class GardenStore(
     }
 
     fun startAnotherSpace() {
-        val drafts = book.extraSetups + book.setup
+        val drafts = book.drafts()
         if (!canAddSpace(drafts)) return
         update {
             it.copy(
@@ -209,45 +257,20 @@ class GardenStore(
         }
         sessions.clear()
         sessionState = SessionState.SignedOut
-        write(PhoneBook(settings = book.settings))
+        keep { PhoneBook(settings = it.settings) }
         destination = Destination.Cover
     }
 
     fun deleteGarden() {
-        write(
-            book.copy(
-                setup = SetupDraft(),
-                extraSetups = emptyList(),
-                gardenSaved = false,
-                pending = emptyList(),
-                diary = emptyList(),
-                photos = emptyList(),
-                weather = null,
-                todayIso = "",
-            ),
-        )
+        keep { it.withoutGarden().copy(ledger = ledgerAfterGardenDeleted(it.ledger)) }
         destination = Destination.SetupLocation
+        requestSync()
     }
 
     fun removeSavedPlant(name: String) {
         updateSetup { draft ->
             draft.copy(plants = draft.plants.filter { it.name != name })
         }
-    }
-
-    fun refreshGarden(day: String) {
-        syncMarks()
-        askProductGarden()
-        refreshWeather(day)
-    }
-
-    /**
-     * Asks the product API for this person's rebuild garden. The phone still reads the old public
-     * garden rows for tasks and writes, so this call proves the Supabase session reaches the API.
-     */
-    fun askProductGarden() {
-        val token = sessionAccessToken((sessionState as? SessionState.SignedIn)?.session) ?: return
-        services.api()?.readGarden(token)
     }
 
     fun refreshWeather(day: String) {
@@ -257,24 +280,23 @@ class GardenStore(
     }
 
     /**
-     * Writes the local garden. Today opens only when that write holds a complete garden. Account
-     * mint and signed garden reads wait.
+     * Writes the local garden. Today opens only when that write holds a complete garden. The account
+     * gets it afterwards, so a gardener with no signal can still finish.
      */
     fun finishSetup(day: String): Boolean {
         if (!book.setup.copy(reviewAccepted = true).readyToSave()) {
             destination = Destination.SetupReview
             return false
         }
-        val pending = withoutSampleCoaching(book.pending)
-        write(
-            book.copy(
+        update {
+            it.copy(
                 gardenSaved = true,
-                setup = book.setup.copy(reviewAccepted = true),
+                setup = it.setup.copy(reviewAccepted = true),
                 todayIso = day,
-                pending = pending,
+                pending = withoutSampleCoaching(it.pending),
                 addingFromBook = false,
-            ),
-        )
+            )
+        }
         if (!disk.read().gardenSaved) {
             destination = Destination.SetupReview
             return false
@@ -289,7 +311,7 @@ class GardenStore(
         day: String,
         nowIso: String,
     ) {
-        mark(taskId, ANSWER_DONE, TASK_STATUS_COMPLETED, reason = "done", note = null, day, nowIso)
+        mark(GivenAnswer(taskId, ANSWER_DONE, reason = null, note = null, day, nowIso))
     }
 
     fun markNotDone(
@@ -299,7 +321,7 @@ class GardenStore(
         day: String,
         nowIso: String,
     ) {
-        mark(taskId, ANSWER_DECLINED, TASK_STATUS_CANCELLED, reason, note.ifBlank { null }, day, nowIso)
+        mark(GivenAnswer(taskId, ANSWER_DECLINED, reason, note.ifBlank { null }, day, nowIso))
     }
 
     fun addPhoto(
@@ -325,7 +347,7 @@ class GardenStore(
                 } else {
                     val answers = page.answers.toMutableList()
                     if (index in answers.indices) {
-                        answers[index] = if (done) "Did it." else "Not done."
+                        answers[index] = if (done) LINE_DONE else LINE_NOT_DONE
                     }
                     page.copy(answers = answers)
                 }
@@ -335,95 +357,118 @@ class GardenStore(
 
     fun gardenDay(): String = gardenDayIso(book.setup.location?.timezone)
 
-    private fun mark(
-        taskId: String,
-        answer: String,
-        status: String,
-        reason: String,
-        note: String?,
-        day: String,
-        nowIso: String,
-    ) {
-        val task = book.pending.find { it.id == taskId } ?: return
-        val remaining = book.pending.filter { it.id != taskId }
-        val written = task.diaryHeadline ?: task.headline
-        val answerLine = if (answer == ANSWER_DONE) "Did it." else reason
-        val todayPage =
-            CachedDiaryDay(
-                day = day,
-                weather = book.weather,
-                written =
-                    listOf(written) + (
-                        book.diary
-                            .find { it.day == day }
-                            ?.written
-                            .orEmpty()
-                    ),
-                answers =
-                    listOf(answerLine) + (
-                        book.diary
-                            .find { it.day == day }
-                            ?.answers
-                            .orEmpty()
-                    ),
-            )
-        val diary = listOf(todayPage) + book.diary.filter { it.day != day }
+    private fun mark(given: GivenAnswer) {
+        val task = book.pending.find { it.id == given.taskId } ?: return
         val mark =
             OfflineMark(
-                taskKey = taskId,
-                occurredAt = nowIso,
-                answer = answer,
-                answeredOn = day,
-                note = note,
-                photoPath = photosFor(taskId).lastOrNull()?.uri,
+                taskKey = given.taskId,
+                occurredAt = given.at,
+                answer = given.answer,
+                answeredOn = given.day,
+                note = given.note,
+                photoPath = photosFor(given.taskId).lastOrNull()?.uri,
                 synced = false,
+                reason = given.reason,
             )
-        queue.enqueue(mark)
-        write(
-            book.copy(
-                pending = remaining,
-                diary = diary.sortedByDescending { it.day },
-                todayIso = day,
-                offlineMarks = queue.snapshot(),
-            ),
-        )
-        if (online) sendMark(mark, status, reason, note, nowIso)
+        keep {
+            queue.enqueue(mark)
+            it.withAnswer(task, mark).copy(offlineMarks = queue.snapshot())
+        }
+        requestSync()
     }
 
-    private fun sendMark(
-        mark: OfflineMark,
-        status: String,
-        reason: String,
-        note: String?,
-        nowIso: String,
-    ) {
-        val account = liveAccount() ?: return
-        account.recordAnswer(answerRecordJson(mark)) ?: return
-        account.setTaskStatus(
-            TaskStatusChange(
-                taskId = mark.taskKey,
-                status = status,
-                reason = reason,
-                detail = note ?: "",
-                effectiveAt = nowIso,
-            ),
-        )
-        queue.markSynced(mark.taskKey, mark.occurredAt)
-        update { it.copy(offlineMarks = queue.snapshot()) }
+    /**
+     * Sends what this phone holds and reads what the account holds. Answers go first, so today's
+     * page already counts them. Runs off the main thread, one at a time.
+     */
+    fun syncAccount() {
+        val account = freshSession()?.let(services::account)
+        val api = services.api()
+        if (account != null && api != null) {
+            settleAnswers(account)
+            syncSavedGarden(api, account)
+            readJournal(account)
+        }
+        if (book.gardenSaved && book.weather == null) refreshWeather(gardenDay())
+        restoring = false
     }
 
-    private fun syncMarks() {
-        if (!online) return
-        for (mark in queue.pending()) {
-            val status = if (mark.answer == ANSWER_DONE) TASK_STATUS_COMPLETED else TASK_STATUS_CANCELLED
-            sendMark(mark, status, mark.answer, mark.note, mark.occurredAt)
+    private fun freshSession(): GardenerSession? {
+        val held = (sessionState as? SessionState.SignedIn)?.session ?: return null
+        val fresh = refreshHeldSession(services, held, Instant.now().toEpochMilli()) ?: return null
+        if (fresh == held) return held
+        if (sessionState != SessionState.SignedIn(held)) return null
+        sessions.write(fresh)
+        sessionState = SessionState.SignedIn(fresh)
+        return fresh
+    }
+
+    private fun settleAnswers(account: AccountApi) {
+        for (mark in sendAnswers(account, synchronized(lock) { queue.pending() })) {
+            keep {
+                queue.markSynced(mark.taskKey, mark.occurredAt)
+                it.copy(offlineMarks = queue.snapshot())
+            }
         }
     }
 
-    private fun liveAccount(): GardenAccount? {
-        val session = (sessionState as? SessionState.SignedIn)?.session ?: return null
-        if (isLocalSession(session)) return null
-        return services.gardenAccount(session)
+    private fun syncSavedGarden(
+        api: ApiClient,
+        account: AccountApi,
+    ) {
+        val before = book
+        val drafts = if (before.gardenSaved) before.drafts() else emptyList()
+        val ledger = if (before.gardenSaved) prepareGarden(api, PhoneGarden(drafts, before.ledger)) else before.ledger
+        if (!keepLedger(before.ledger, ledger)) return requestSync()
+        val sync = syncGarden(account, drafts, ledger)
+        applySync(drafts, ledger, sync)
+    }
+
+    /**
+     * Keeps the row ids before they are sent. Answers false when the garden was deleted, or another
+     * person signed in, since this sync began.
+     */
+    private fun keepLedger(
+        expected: GardenLedger,
+        next: GardenLedger,
+    ): Boolean {
+        val kept = keep { if (it.ledger == expected) it.copy(ledger = next) else it }
+        return kept.ledger == next
+    }
+
+    private fun applySync(
+        sent: List<SetupDraft>,
+        ledger: GardenLedger,
+        sync: GardenSync,
+    ) {
+        val hadGarden = book.gardenSaved
+        var changedMeanwhile = false
+        val after =
+            keep {
+                val now = if (it.gardenSaved) it.drafts() else emptyList()
+                changedMeanwhile = it.ledger != ledger || now != sent
+                val drafts = sync.drafts
+                when {
+                    it.ledger != ledger -> it
+                    now != sent -> it.copy(ledger = sync.delivered)
+                    drafts == null || drafts == now -> it.copy(ledger = sync.ledger)
+                    else -> it.withGarden(drafts).copy(ledger = sync.ledger)
+                }
+            }
+        if (changedMeanwhile) requestSync()
+        if (after.gardenSaved != hadGarden) destination = openingDestination(sessionState, after.setup, after.gardenSaved)
+    }
+
+    private fun readJournal(account: AccountApi) {
+        if (!book.gardenSaved) return
+        val owner = book.ledger.ownerId
+        val today = account.readToday()
+        val days = account.readAnsweredDays().orEmpty()
+        keep {
+            if (!it.gardenSaved || it.ledger.ownerId != owner) return@keep it
+            val read = if (today == null) it else it.withToday(today, queue.snapshot())
+            read.withAnsweredDays(days)
+        }
     }
 }
 

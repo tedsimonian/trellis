@@ -1,0 +1,160 @@
+package app.trellis
+
+private const val UNIT_CENTIMETRES = "cm"
+
+private const val UNIT_INCHES = "in"
+
+private const val CENTIMETRES_PER_INCH = 2.54
+
+/**
+ * Writes the whole garden. The place, the time and the setup answers come from the newest space,
+ * because Android keeps them there.
+ */
+internal fun gardenWriteJson(
+    drafts: List<SetupDraft>,
+    ledger: GardenLedger,
+): String? {
+    val answers = drafts.lastOrNull() ?: return null
+    val place = answers.location ?: return null
+    val spaces =
+        drafts.zip(ledger.spaces).map { (draft, space) ->
+            jsonObject((spaceFields(draft, space) ?: return null) + ("containers" to containersJson(draft, space)))
+        }
+    return encodeJson(
+        jsonObject(
+            mapOf(
+                "place" to placeJson(place),
+                "time" to timeJson(answers),
+                "already_growing" to (answers.alreadyGrowing?.let(::jsonBoolValue) ?: JsonValue.Null),
+                "garden_description" to jsonTextOrNull(answers.existingDescription),
+                "spaces" to JsonValue.Arr(spaces),
+            ),
+        ),
+    )
+}
+
+internal fun spaceWriteJson(
+    draft: SetupDraft,
+    space: LedgerSpace,
+): String? = spaceFields(draft, space)?.let { encodeJson(jsonObject(it)) }
+
+internal fun containerWriteJson(
+    container: DraftContainer,
+    id: String,
+    spaceId: String,
+): String = encodeJson(jsonObject(containerFields(container, id) + ("space_id" to jsonStringValue(spaceId))))
+
+internal fun plantingWriteJson(
+    plant: LedgerPlant,
+    draft: SetupDraft,
+    containerId: String,
+): String = encodeJson(jsonObject(plantingFields(plant, draft) + ("container_id" to jsonStringValue(containerId))))
+
+/**
+ * The position of the container a plant stands in. A plant whose container is unknown stands in the
+ * first one, which is where setup puts every plant.
+ */
+internal fun containerIndexOf(
+    plant: LedgerPlant,
+    draft: SetupDraft,
+): Int {
+    val asked = draft.plants.find { it.name == plant.name }?.containerIndex ?: 0
+    return if (asked in draft.containers().indices) asked else 0
+}
+
+private fun placeJson(place: GardenPlace): JsonValue =
+    jsonObject(
+        mapOf(
+            "lookup_name" to jsonStringValue(place.label),
+            "latitude" to jsonNumberValue(place.latitude),
+            "longitude" to jsonNumberValue(place.longitude),
+            "timezone" to jsonStringValue(place.timezone),
+            "country_code" to jsonStringValue(place.country),
+            "admin1" to jsonTextOrNull(place.admin1),
+            "location_source" to jsonTextOrNull(place.source),
+        ),
+    )
+
+private fun timeJson(draft: SetupDraft): JsonValue =
+    jsonObject(
+        mapOf(
+            "amount" to jsonNumberOrNull(draft.timeAmount?.toDouble()),
+            "unit" to jsonTextOrNull(draft.timeUnit),
+            "period" to jsonTextOrNull(draft.timePeriod),
+        ),
+    )
+
+private fun spaceFields(
+    draft: SetupDraft,
+    space: LedgerSpace,
+): Map<String, JsonValue>? {
+    val setting = settingFromExposure(draft.exposure) ?: return null
+    return mapOf(
+        "id" to jsonStringValue(space.id),
+        "setting" to jsonStringValue(setting),
+        "outdoor_kind" to jsonWordOrNull(draft.outdoorsPlace),
+        "greenhouse_kind" to jsonWordOrNull(draft.greenhouseKind),
+    )
+}
+
+private fun containersJson(
+    draft: SetupDraft,
+    space: LedgerSpace,
+): JsonValue =
+    JsonValue.Arr(
+        draft.containers().zip(space.containers).mapIndexed { index, (container, held) ->
+            val plants = space.plants.filter { containerIndexOf(it, draft) == index }
+            val plantings = JsonValue.Arr(plants.map { jsonObject(plantingFields(it, draft)) })
+            jsonObject(containerFields(container, held.id) + ("plantings" to plantings))
+        },
+    )
+
+private fun containerFields(
+    container: DraftContainer,
+    id: String,
+): Map<String, JsonValue> {
+    val sizeUnit = container.widthUnit ?: container.heightUnit
+    return mapOf(
+        "id" to jsonStringValue(id),
+        "shape" to jsonWordOrNull(container.shape),
+        "material" to jsonWordOrNull(container.material),
+        "place" to jsonWordOrNull(container.place),
+        "name" to jsonTextOrNull(container.name),
+        "width" to jsonNumberOrNull(container.width),
+        "height" to jsonNumberOrNull(sizeIn(sizeUnit, container.height, container.heightUnit)),
+        "size_unit" to jsonTextOrNull(sizeUnit),
+    )
+}
+
+/**
+ * Converts a height to the unit the width uses, because the account holds one unit for both.
+ */
+private fun sizeIn(
+    unit: String?,
+    size: Double?,
+    sizeUnit: String?,
+): Double? =
+    when {
+        size == null || sizeUnit == null || sizeUnit == unit -> size
+        unit == UNIT_CENTIMETRES -> size * CENTIMETRES_PER_INCH
+        unit == UNIT_INCHES -> size / CENTIMETRES_PER_INCH
+        else -> size
+    }
+
+private fun plantingFields(
+    plant: LedgerPlant,
+    draft: SetupDraft,
+): Map<String, JsonValue> {
+    val drafted = draft.plants.find { it.name == plant.name }
+    return mapOf(
+        "id" to jsonStringValue(plant.id),
+        "plant_id" to jsonStringValue(plant.plantId),
+        "start_method" to jsonTextOrNull(drafted?.startMethod ?: draft.startMethod),
+    )
+}
+
+internal fun jsonTextOrNull(value: String?): JsonValue = value?.ifBlank { null }?.let(::jsonStringValue) ?: JsonValue.Null
+
+private fun jsonWordOrNull(value: String?): JsonValue = jsonTextOrNull(value?.let(::accountWord))
+
+private fun jsonNumberOrNull(value: Double?): JsonValue = value?.let(::jsonNumberValue) ?: JsonValue.Null

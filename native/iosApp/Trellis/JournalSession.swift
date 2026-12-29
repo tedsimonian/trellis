@@ -14,6 +14,7 @@ final class JournalSession: ObservableObject {
     @Published var diaryDays: [JournalDiaryDay] = []
     @Published var photos: [TapedPhoto] = []
     @Published var offline = false
+    @Published var restoring = false
     @Published var lookingUpPlace = false
     @Published var placeQuery = ""
     @Published var placeMatches: [JournalPlace] = []
@@ -47,7 +48,9 @@ final class JournalSession: ObservableObject {
     let live: LiveServices
     let monitor = NWPathMonitor()
     let offlineQueue = OfflineQueue()
-    var releasedTasks: [JournalTask] = []
+    var ledger = GardenLedgerKt.emptyGardenLedger(ownerId: nil)
+    var syncing = false
+    var syncAsked = false
 
     let gardenKey = "journal.garden"
     let settingsKey = "journal.settings"
@@ -56,6 +59,7 @@ final class JournalSession: ObservableObject {
     let weatherKey = "journal.weather"
     let photosKey = "journal.photos"
     let marksKey = "journal.offline-marks"
+    let ledgerKey = "journal.ledger"
 
     static func live() -> JournalSession {
         let http = HttpCallKt.sharedHttpCall()

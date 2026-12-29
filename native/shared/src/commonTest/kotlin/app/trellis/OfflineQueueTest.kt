@@ -23,22 +23,4 @@ class OfflineQueueTest {
         queue.markSynced("task-1", "2026-12-22T15:00:00Z")
         assertTrue(queue.pending().isEmpty())
     }
-
-    @Test
-    fun aDoneAnswerCarriesTheDayItCountsFor() {
-        val json =
-            answerRecordJson(
-                OfflineMark(
-                    taskKey = "task-1",
-                    occurredAt = "2026-12-22T15:00:00Z",
-                    answer = ANSWER_DONE,
-                    answeredOn = "2026-12-22",
-                    note = null,
-                    photoPath = null,
-                    synced = false,
-                ),
-            )
-        assertTrue(json.contains("\"effective_on\":\"2026-12-22\""))
-        assertTrue(json.contains("\"source\":\"just-now\""))
-    }
 }

@@ -4,21 +4,52 @@ import Shared
 
 extension JournalSession {
     func restore() {
-        restoreMarks()
-        Task { await refreshExpiredSession() }
-        garden = decode(gardenKey) ?? .empty()
         settings = decode(settingsKey) ?? .starting()
+        readBook()
+        route = openingRoute
+        Task {
+            await restoreHeldSession()
+            guard let session = sessionStore.read() else {
+                route = .cover
+                return
+            }
+            openBook(of: session.userId)
+            await syncAccount()
+        }
+    }
+
+    func readBook() {
+        restoreMarks()
+        ledger = GardenLedgerKt.gardenLedgerFrom(text: UserDefaults.standard.string(forKey: ledgerKey))
+        garden = decode(gardenKey) ?? .empty()
         diaryDays = decode(diaryKey) ?? []
         weather = decode(weatherKey)
         photos = decode(photosKey) ?? []
         pendingTasks = JournalBridge.withoutSampleCards(decode(tasksKey) ?? [])
-        route = openingRoute
-        Task {
-            await restoreHeldSession()
-            await refreshExpiredSession()
-            await loadAccount()
-            route = openingRoute
+    }
+
+    func setBookAside(_ ownerId: String) {
+        let store = UserDefaults.standard
+        for key in bookKeys {
+            store.set(store.object(forKey: key), forKey: asideKey(key, ownerId))
+            store.removeObject(forKey: key)
         }
+    }
+
+    func takeBookBack(_ ownerId: String) {
+        let store = UserDefaults.standard
+        for key in bookKeys {
+            store.set(store.object(forKey: asideKey(key, ownerId)), forKey: key)
+            store.removeObject(forKey: asideKey(key, ownerId))
+        }
+    }
+
+    private var bookKeys: [String] {
+        [gardenKey, diaryKey, tasksKey, weatherKey, photosKey, marksKey, ledgerKey]
+    }
+
+    private func asideKey(_ key: String, _ ownerId: String) -> String {
+        "\(key).\(ownerId)"
     }
 
     func persist() {
@@ -28,6 +59,7 @@ extension JournalSession {
         encode(pendingTasks, key: tasksKey)
         encode(weather, key: weatherKey)
         encode(photos, key: photosKey)
+        UserDefaults.standard.set(GardenLedgerKt.gardenLedgerText(ledger: ledger), forKey: ledgerKey)
         persistMarks()
     }
 
@@ -47,8 +79,7 @@ extension JournalSession {
                 let wasOffline = self?.offline ?? false
                 self?.offline = path.status != .satisfied
                 if wasOffline && path.status == .satisfied {
-                    await self?.syncOfflineMarks()
-                    await self?.loadAccount()
+                    await self?.syncAccount()
                     await self?.refreshWeather()
                 }
             }
@@ -75,6 +106,7 @@ struct StoredOfflineMark: Codable {
     var note: String?
     var photoPath: String?
     var synced: Bool
+    var reason: String?
 
     init(_ mark: OfflineMark) {
         taskKey = mark.taskKey
@@ -84,6 +116,7 @@ struct StoredOfflineMark: Codable {
         note = mark.note
         photoPath = mark.photoPath
         synced = mark.synced
+        reason = mark.reason
     }
 
     var mark: OfflineMark {
@@ -94,7 +127,8 @@ struct StoredOfflineMark: Codable {
             answeredOn: answeredOn,
             note: note,
             photoPath: photoPath,
-            synced: synced
+            synced: synced,
+            reason: reason
         )
     }
 }

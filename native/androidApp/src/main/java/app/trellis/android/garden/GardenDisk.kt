@@ -15,11 +15,14 @@ import app.trellis.OfflineMark
 import app.trellis.SetupDraft
 import app.trellis.TASK_STATUS_RELEASED
 import app.trellis.TemperatureUnit
+import app.trellis.gardenLedgerFrom
+import app.trellis.gardenLedgerText
 import org.json.JSONArray
 import org.json.JSONObject
 
 private const val BOOK_PREFS = "trellis.book"
 private const val BOOK_KEY = "book"
+private const val SET_ASIDE_KEY_PREFIX = "book."
 
 class GardenDisk(
     context: Context,
@@ -33,6 +36,26 @@ class GardenDisk(
 
     fun write(book: PhoneBook) {
         prefs.edit().putString(BOOK_KEY, bookToJson(book).toString()).apply()
+    }
+
+    /**
+     * Puts one person's book away while another person uses this phone.
+     */
+    fun setAside(
+        ownerId: String,
+        book: PhoneBook,
+    ) {
+        prefs.edit().putString(SET_ASIDE_KEY_PREFIX + ownerId, bookToJson(book).toString()).apply()
+    }
+
+    /**
+     * Takes back the book put away for this person. Answers null when there is none.
+     */
+    fun takeBack(ownerId: String): PhoneBook? {
+        val key = SET_ASIDE_KEY_PREFIX + ownerId
+        val stored = prefs.getString(key, null) ?: return null
+        prefs.edit().remove(key).apply()
+        return bookFromJson(JSONObject(stored))
     }
 }
 
@@ -57,6 +80,7 @@ internal fun bookToJson(book: PhoneBook): JSONObject =
         .put("addingFromBook", book.addingFromBook)
         .put("askedMoreContainers", book.askedMoreContainers)
         .put("pendingContainer", book.pendingContainer?.let(::containerToJson))
+        .put("ledger", gardenLedgerText(book.ledger))
 
 internal fun bookFromJson(json: JSONObject): PhoneBook =
     PhoneBook(
@@ -85,6 +109,7 @@ internal fun bookFromJson(json: JSONObject): PhoneBook =
         addingFromBook = json.optBoolean("addingFromBook"),
         askedMoreContainers = json.optBoolean("askedMoreContainers"),
         pendingContainer = json.optJSONObject("pendingContainer")?.let(::containerFromJson),
+        ledger = gardenLedgerFrom(json.optString("ledger").ifEmpty { null }),
     )
 
 private fun setupToJson(setup: SetupDraft): JSONObject =
@@ -262,6 +287,7 @@ private fun markToJson(mark: OfflineMark): JSONObject =
         .put("note", mark.note)
         .put("photoPath", mark.photoPath)
         .put("synced", mark.synced)
+        .put("reason", mark.reason)
 
 private fun markFromJson(json: JSONObject): OfflineMark =
     OfflineMark(
@@ -272,6 +298,7 @@ private fun markFromJson(json: JSONObject): OfflineMark =
         note = json.optString("note").ifEmpty { null },
         photoPath = json.optString("photoPath").ifEmpty { null },
         synced = json.optBoolean("synced"),
+        reason = json.optString("reason").ifEmpty { null },
     )
 
 private inline fun <reified T : Enum<T>> enumValue(

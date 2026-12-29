@@ -125,8 +125,12 @@ fun TodayScreen(
                     FootnotedHeadline(task.headline, notes) { openNote = it }
                     Spacer(Modifier.height(14.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                        UnderlinedLink(stringResource(R.string.see_more)) { seeMore = !seeMore }
-                        UnderlinedLink(howToLink(task.headline)) { howTo = !howTo }
+                        if (task.body.isNotBlank()) {
+                            UnderlinedLink(stringResource(R.string.see_more)) { seeMore = !seeMore }
+                        }
+                        if (task.instructions.isNotBlank()) {
+                            UnderlinedLink(howToLink(task.headline)) { howTo = !howTo }
+                        }
                     }
                     if (seeMore) {
                         Spacer(Modifier.height(10.dp))

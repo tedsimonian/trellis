@@ -43,7 +43,10 @@ enum JournalBridge {
     }
 
     static func setupDraft(from garden: GardenDraft) -> SetupDraft {
-        let space = garden.spaces[garden.currentSpaceIndex]
+        setupDraft(of: garden.spaces[garden.currentSpaceIndex], in: garden)
+    }
+
+    static func setupDraft(of space: JournalSpace, in garden: GardenDraft) -> SetupDraft {
         let time = timeParts(garden.time, chosen: garden.timeChosen)
         return SetupDraft(
             location: garden.place.flatMap(sharedPlace),
@@ -142,20 +145,6 @@ enum JournalBridge {
         )
     }
 
-    static func todayPage(
-        day: String,
-        weather: WeatherReading?,
-        pending: [JournalTask],
-        offline: Bool
-    ) -> TodayPage {
-        JournalTaskKt.todayPageFrom(
-            day: day,
-            weather: weather.map(dayWeather),
-            pending: pending,
-            offline: offline
-        )
-    }
-
     static func isLocal(_ session: GardenerSession) -> Bool {
         SessionKt.isLocalSession(session: session)
     }
@@ -189,9 +178,9 @@ enum JournalBridge {
             material: pot.material?.rawValue,
             place: pot.place?.rawValue,
             width: pot.widthCm.map { KotlinDouble(double: Double($0)) },
-            widthUnit: pot.widthCm == nil ? nil : "cm",
+            widthUnit: pot.widthCm == nil ? nil : centimetreUnit,
             height: pot.heightCm.map { KotlinDouble(double: Double($0)) },
-            heightUnit: pot.heightCm == nil ? nil : "cm"
+            heightUnit: pot.heightCm == nil ? nil : centimetreUnit
         )
     }
 

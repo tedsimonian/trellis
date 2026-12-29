@@ -96,11 +96,15 @@ struct TodayPageView: View {
                     .foregroundStyle(session.theme.muted)
             }
             HStack(spacing: 16) {
-                WrittenLink(title: JournalCopy.seeMore, theme: session.theme) {
-                    session.showsMore.toggle()
+                if !task.detail.isEmpty {
+                    WrittenLink(title: JournalCopy.seeMore, theme: session.theme) {
+                        session.showsMore.toggle()
+                    }
                 }
-                WrittenLink(title: task.actionName, theme: session.theme) {
-                    session.showsAction.toggle()
+                if !task.instructions.isEmpty {
+                    WrittenLink(title: task.actionName, theme: session.theme) {
+                        session.showsAction.toggle()
+                    }
                 }
             }
             HStack(spacing: 12) {

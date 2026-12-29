@@ -199,6 +199,14 @@ struct JournalPrefs: Codable, Equatable {
             notificationsOn: true
         )
     }
+
+    mutating func chooseUnits(for country: String) {
+        let usesImperial = Self.imperialCountries.contains(country)
+        temperature = usesImperial ? .fahrenheit : .celsius
+        length = usesImperial ? .inches : .centimetres
+    }
+
+    private static let imperialCountries: Set<String> = ["US", "LR", "MM"]
 }
 
 struct TapedPhoto: Codable, Equatable, Identifiable {
