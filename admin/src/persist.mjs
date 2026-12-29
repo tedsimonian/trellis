@@ -367,13 +367,24 @@ export async function readGardenRows(path, profile) {
 }
 
 /**
- * Says whether a rebuild schema read succeeds.
+ * Calls a public rebuild RPC. Rebuild tables stay off PostgREST.
  *
- * @returns True when rebuild.people can be read
+ * @param name - RPC name
+ * @param args - RPC arguments
+ * @returns Parsed JSON, or null when the call fails
+ */
+export async function rebuildRpc(name, args = {}) {
+  const result = await supabase(`/rest/v1/rpc/${name}`, { method: 'POST', body: args });
+  if (!result.ok) return null;
+  return result.payload;
+}
+
+/**
+ * Says whether the dashboard can read rebuild gardens through a public RPC.
+ *
+ * @returns True when rebuild_list_people answers
  */
 export async function rebuildGardenReady() {
-  const result = await supabase('/rest/v1/people?select=id&limit=1', {
-    headers: { 'accept-profile': 'rebuild' },
-  });
-  return result.ok;
+  const payload = await rebuildRpc('rebuild_list_people');
+  return Array.isArray(payload);
 }
