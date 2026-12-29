@@ -8,7 +8,7 @@ import {
   setOffering,
 } from './addons.mjs';
 import { autumnConnection, autumnCustomer, autumnCustomerUrl } from './autumn.mjs';
-import { listStaffAccounts, staffAuthConnection, staffFromRequest } from './staff.mjs';
+import { listStaffAccounts, staffAuthConnection, staffFromRequest, withCurrentRole } from './staff.mjs';
 import { liveUserDetail, listLiveUsers, liveUsersConnected } from './garden.mjs';
 import { liveCost, liveFailures, liveLatency, liveMetricsConnected, liveOverview, liveUsage } from './live.mjs';
 import { chosenAnalytics, listFlags, posthogConnection } from './posthog.mjs';
@@ -31,7 +31,7 @@ import { publicStaff, staffById, staffForOauth } from './store.mjs';
 
 async function actorFrom(state, request) {
   const token = cookieValue(request, COOKIE);
-  return actorFromToken(token, (staffId) => staffById(state, staffId));
+  return withCurrentRole(await actorFromToken(token, (staffId) => staffById(state, staffId)));
 }
 
 function deny(response, status, error) {
@@ -191,9 +191,7 @@ async function listUsers(state, request, response, query) {
   );
   sendJson(response, 200, {
     sample: !listed.live,
-    notice: listed.live
-      ? 'Live rebuild accounts are listed with sample users.'
-      : state.sampleNotice,
+    notice: listed.live ? 'Live rebuild accounts.' : state.sampleNotice,
     users,
   });
 }

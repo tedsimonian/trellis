@@ -106,18 +106,17 @@ extension JournalSession {
         let now = JournalBridge.nowEpochMs()
         guard session.expiresAtEpochMs <= now, let client = live.supabase() else { return }
         let response = await Task.detached { client.refreshSession(refreshToken: session.refreshToken) }.value
-        guard let body = response?.body,
-              let refreshed = AuthSessionKt.gardenerSessionFrom(
-                body: body,
-                nowEpochMs: now,
-                provider: session.provider
-              )
-        else {
+        guard sessionStore.read() == session else { return }
+        guard let settled = AuthSessionKt.sessionAfterRefresh(
+            held: session,
+            response: response,
+            nowEpochMs: now
+        ) else {
             sessionStore.clear()
             route = .cover
             return
         }
-        sessionStore.write(session: refreshed)
+        sessionStore.write(session: settled)
     }
 
     func restoreHeldSession() async {

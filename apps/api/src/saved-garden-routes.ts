@@ -4,7 +4,12 @@ import { z } from 'zod';
 
 import { CATALOGUE_VERSION } from './catalogue-view.js';
 import type { ApiDependencies } from './dependencies.js';
-import { NO_MATCHING_PLACE, placeIsReal, type SignedCall } from './garden-routes.js';
+import {
+  captureGardenWrite,
+  NO_MATCHING_PLACE,
+  placeIsReal,
+  type SignedCall,
+} from './garden-routes.js';
 import { answerJson, readJson } from './http.js';
 import { splitByCatalogue } from './listed-garden.js';
 import type { GardenSnapshot } from './store.js';
@@ -32,6 +37,7 @@ export async function saveWholeGarden(call: SignedCall): Promise<void> {
   }
   const { listed, unknownPlantIds } = splitByCatalogue(call.deps.catalogue, garden);
   const created = await call.deps.store.saveGarden(call.caller.personId, listed, CATALOGUE_VERSION);
+  if (created) await captureGardenWrite(call, 'garden_saved');
   answerJson(call.response, created ? 201 : 200, {
     created,
     unknown_plant_ids: unknownPlantIds,

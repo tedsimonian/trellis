@@ -1,4 +1,6 @@
 ALTER TABLE rebuild.people
+  ADD CONSTRAINT people_time_period_is_known
+    CHECK (time_period IN ('day', 'week', 'once_a_week')),
   ADD COLUMN time_unit text CHECK (time_unit IN ('minute', 'hour')),
   ADD COLUMN admin1 text,
   ADD COLUMN location_source text CHECK (location_source IN ('gps', 'manual')),
@@ -9,7 +11,7 @@ ALTER TABLE rebuild.containers
   ADD COLUMN place text CHECK (place IN ('raised_bed', 'pallet_bed', 'in_the_ground'));
 
 ALTER TABLE rebuild.plantings
-  ADD COLUMN start_method text CHECK (start_method IN ('seeds', 'young_plants'));
+  ADD COLUMN IF NOT EXISTS started_as text CHECK (started_as IN ('seed', 'young_plant'));
 
 CREATE OR REPLACE FUNCTION public.rebuild_read_garden(p_person_id uuid)
 RETURNS jsonb
@@ -80,7 +82,7 @@ BEGIN
         'container_id', planting.container_id,
         'plant_id', planting.plant_id,
         'catalogue_version', planting.catalogue_version,
-        'start_method', planting.start_method
+        'started_as', planting.started_as
       ) ORDER BY planting.created_at, planting.id)
       FROM rebuild.plantings AS planting
       WHERE planting.person_id = p_person_id
@@ -257,7 +259,7 @@ CREATE FUNCTION public.rebuild_add_planting(
   p_plant_id text,
   p_catalogue_version text,
   p_id uuid DEFAULT NULL,
-  p_start_method text DEFAULT NULL
+  p_started_as text DEFAULT NULL
 )
 RETURNS uuid
 LANGUAGE plpgsql
@@ -292,10 +294,10 @@ BEGIN
     END IF;
   END IF;
   INSERT INTO rebuild.plantings (
-    id, person_id, space_id, container_id, plant_id, catalogue_version, start_method, created_at
+    id, person_id, space_id, container_id, plant_id, catalogue_version, started_as, created_at
   )
   VALUES (
-    v_id, p_person_id, v_space, p_container_id, p_plant_id, p_catalogue_version, p_start_method,
+    v_id, p_person_id, v_space, p_container_id, p_plant_id, p_catalogue_version, p_started_as,
     clock_timestamp()
   );
   RETURN v_id;
@@ -340,7 +342,7 @@ BEGIN
         v_plant ->> 'plant_id',
         p_catalogue_version,
         (v_plant ->> 'id')::uuid,
-        v_plant ->> 'start_method'
+        v_plant ->> 'started_as'
       );
     END LOOP;
   END LOOP;

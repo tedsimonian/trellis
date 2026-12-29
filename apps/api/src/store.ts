@@ -1,6 +1,7 @@
 import type {
   ContainerWrite,
   GardenWrite,
+  JournalAnswerWrite,
   PlaceWrite,
   PlantingWrite,
   SpaceWrite,
@@ -47,7 +48,7 @@ export interface StoredPlanting {
   readonly container_id: string;
   readonly plant_id: string;
   readonly catalogue_version: string;
-  readonly start_method: string | null;
+  readonly started_as: string | null;
 }
 
 export interface AnsweredDay {
@@ -93,5 +94,6 @@ export interface GardenStore {
   deleteGarden(personId: string): Promise<void>;
   readAnsweredDays(personId: string, read: AnsweredDaysRead): Promise<readonly AnsweredDay[]>;
   readJournalDay(personId: string, localDate: string): Promise<JournalDay | null>;
+  recordJournalAnswer(personId: string, answer: JournalAnswerWrite): Promise<string>;
   deletePerson(personId: string): Promise<void>;
 }

@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
+import { appVersionIn } from './analytics.js';
 import { requireCaller } from './caller.js';
 import { deleteAuthUser } from './session.js';
 import type { ApiDependencies } from './dependencies.js';
@@ -13,6 +14,7 @@ import {
   type SignedCall,
 } from './garden-routes.js';
 import { answerJson } from './http.js';
+import { saveJournalAnswer } from './journal-routes.js';
 import { routeKey } from './routes.js';
 import {
   deleteSavedGarden,
@@ -30,7 +32,13 @@ function pathOf(url: string | undefined): URL {
 type SignedRoute = (call: SignedCall) => Promise<void> | void;
 
 const SIGNED_ROUTES: Readonly<Record<string, SignedRoute>> = {
-  [routeKey('POST', '/session')]: (call) => {
+  [routeKey('POST', '/session')]: async (call) => {
+    await call.deps.analytics.capture({
+      distinctId: call.caller.authUserId,
+      event: 'garden_session_opened',
+      appVersion: appVersionIn(call.request.headers['x-app-version']),
+      properties: {},
+    });
     answerJson(call.response, 200, { person_id: call.caller.personId });
   },
   [routeKey('GET', '/garden')]: readSavedGarden,
@@ -45,6 +53,7 @@ const SIGNED_ROUTES: Readonly<Record<string, SignedRoute>> = {
   [routeKey('POST', '/garden/plantings')]: handleGardenWrite,
   [routeKey('GET', '/journal/today')]: readToday,
   [routeKey('GET', '/journal/days')]: readAnsweredDays,
+  [routeKey('POST', '/journal/answers')]: saveJournalAnswer,
   [routeKey('DELETE', '/account')]: async (call) => {
     await call.deps.store.deletePerson(call.caller.personId);
     await deleteAuthUser(call.deps.env, call.caller.authUserId);

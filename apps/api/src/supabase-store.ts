@@ -1,5 +1,11 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { ContainerWrite, PlaceWrite, SpaceWrite, TimeWrite } from '@trellis/garden';
+import type {
+  ContainerWrite,
+  JournalAnswerWrite,
+  PlaceWrite,
+  SpaceWrite,
+  TimeWrite,
+} from '@trellis/garden';
 
 import type { ApiEnv } from './env.js';
 import { rpc } from './rpc.js';
@@ -112,7 +118,7 @@ function addPlanting(
       p_plant_id: planting.plant_id,
       p_catalogue_version: planting.catalogue_version,
       p_id: planting.id,
-      p_start_method: planting.start_method,
+      p_started_as: planting.started_as,
     }),
   );
 }
@@ -165,6 +171,35 @@ export function createSupabaseStore(env: ApiEnv): GardenStore {
           p_local_date: localDate,
         }),
       ),
+    recordJournalAnswer: async (personId, answer) =>
+      recordedAnswerId(await recordJournalAnswer(client, personId, answer)),
     deletePerson: (personId) => rpc(client, 'rebuild_delete_person', { p_person_id: personId }),
   };
+}
+
+function recordJournalAnswer(
+  client: SupabaseClient,
+  personId: string,
+  answer: JournalAnswerWrite,
+): Promise<unknown> {
+  return rpc(client, 'rebuild_record_journal_answer', {
+    p_person_id: personId,
+    p_task_id: answer.task_id,
+    p_outcome: answer.outcome,
+    p_reason: answer.reason,
+    p_note: answer.note,
+  });
+}
+
+function recordedAnswerId(data: unknown): string {
+  const id = answerIdField(data);
+  if (typeof id !== 'string') {
+    throw new Error('rebuild_record_journal_answer returned no answer');
+  }
+  return id;
+}
+
+function answerIdField(data: unknown): unknown {
+  if (typeof data !== 'object' || data === null || !('id' in data)) return null;
+  return data.id;
 }

@@ -61,7 +61,7 @@ const containerFacts = {
 const plantingFacts = {
   id: z.uuid(),
   plant_id: z.string().min(1),
-  start_method: nullableChoice(['seeds', 'young_plants']),
+  started_as: nullableChoice(['seed', 'young_plant']),
 };
 
 export const spaceWriteSchema = z.strictObject(spaceFacts);
@@ -91,7 +91,7 @@ export type PlaceWrite = z.infer<typeof placeWriteSchema>;
 export const timeWriteSchema = z.strictObject({
   amount: nullableNumber,
   unit: nullableChoice(['minute', 'hour']),
-  period: nullableChoice(['day', 'week']),
+  period: nullableChoice(['day', 'week', 'once_a_week']),
 });
 export type TimeWrite = z.infer<typeof timeWriteSchema>;
 
@@ -115,3 +115,10 @@ export const gardenWriteSchema = z.strictObject({
     .min(1),
 });
 export type GardenWrite = z.infer<typeof gardenWriteSchema>;
+export const journalAnswerWriteSchema = z.strictObject({
+  task_id: z.uuid(),
+  outcome: z.enum(['done', 'declined', 'not-today', 'not-yet']),
+  reason: nullableText,
+  note: nullableText,
+});
+export type JournalAnswerWrite = z.infer<typeof journalAnswerWriteSchema>;
