@@ -157,12 +157,11 @@ struct SpacesView: View {
                         .foregroundStyle(session.theme.muted)
                 }
             }
-            CircledButton(title: JournalCopy.addASpace, theme: session.theme) {
-                if session.garden.spaces.count >= FreeAccount.spaceLimit {
+            if session.garden.spaces.count < FreeAccount.spaceLimit {
+                CircledButton(title: JournalCopy.addASpace, theme: session.theme) {
                     spaceLimitNote = true
                 }
-            }
-            if spaceLimitNote {
+            } else {
                 Text(JournalCopy.oneSpaceOnly)
                     .font(JournalFont.hand(JournalMeasure.handwrittenSmall))
                     .foregroundStyle(session.theme.muted)

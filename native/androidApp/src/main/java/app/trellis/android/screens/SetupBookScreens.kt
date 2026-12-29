@@ -10,6 +10,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import app.trellis.STARTED_AS_NOTE_LIMIT
+import app.trellis.START_OTHER
 import app.trellis.START_SEEDS
 import app.trellis.START_YOUNG_PLANTS
 import app.trellis.android.R
@@ -19,6 +21,7 @@ import app.trellis.android.journal.Handwritten
 import app.trellis.android.journal.JournalScaffold
 import app.trellis.android.journal.SmallSize
 import app.trellis.android.journal.TitleSize
+import app.trellis.android.journal.UnderlinedLink
 import app.trellis.android.journal.journalColors
 
 @Composable
@@ -79,10 +82,13 @@ fun DescribeGardenScreen(
 @Composable
 fun PlantsStartScreen(
     startMethod: String?,
+    startedAsNote: String,
     onChoose: (String) -> Unit,
+    onNote: (String) -> Unit,
     onBack: () -> Unit,
     onNext: () -> Unit,
 ) {
+    val colors = journalColors()
     JournalScaffold(bottom = { SetupNav(onBack, onNext) }) {
         SetupHead(stringResource(R.string.garden_kicker))
         HandText(stringResource(R.string.seeds_or_young_plants), size = TitleSize)
@@ -98,6 +104,24 @@ fun PlantsStartScreen(
             selected = startMethod == START_YOUNG_PLANTS,
             onClick = { onChoose(START_YOUNG_PLANTS) },
         )
+        Spacer(Modifier.height(16.dp))
+        UnderlinedLink(stringResource(R.string.other_start), onClick = { onChoose(START_OTHER) })
+        if (startMethod == START_OTHER) {
+            Spacer(Modifier.height(10.dp))
+            BasicTextField(
+                value = startedAsNote,
+                onValueChange = { onNote(it.take(STARTED_AS_NOTE_LIMIT)) },
+                textStyle = TextStyle(fontFamily = Handwritten, fontSize = SmallSize, color = colors.ink),
+                cursorBrush = SolidColor(colors.ink),
+                modifier = Modifier.fillMaxWidth(),
+                decorationBox = { inner ->
+                    if (startedAsNote.isEmpty()) {
+                        HandText(stringResource(R.string.other_start_hint), size = SmallSize, color = colors.mute)
+                    }
+                    inner()
+                },
+            )
+        }
     }
 }
 

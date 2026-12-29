@@ -197,7 +197,9 @@ fun SpacesScreen(
             HandText(draft.plants.joinToString(", ") { it.name }, color = journalColors().mute)
             Spacer(Modifier.height(10.dp))
         }
-        CircledButton(stringResource(R.string.add_a_space), onClick = onAddSpace)
+        if (drafts.size < app.trellis.FREE_SPACE_LIMIT) {
+            CircledButton(stringResource(R.string.add_a_space), onClick = onAddSpace)
+        }
         if (drafts.size >= app.trellis.FREE_SPACE_LIMIT) {
             HandText(stringResource(R.string.one_space_only), color = journalColors().mute)
         }

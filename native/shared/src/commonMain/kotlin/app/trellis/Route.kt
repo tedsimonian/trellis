@@ -52,6 +52,8 @@ const val ROUTE_GARDEN = "garden"
 
 const val ROUTE_GARDEN_ADD_PLANT = "garden.add.plant"
 
+const val ROUTE_GARDEN_ADD_PLANT_START = "garden.add.plant.start"
+
 const val ROUTE_GARDEN_ADD_CONTAINER = "garden.add.container"
 
 const val ROUTE_GARDEN_MORE_CONTAINERS = "garden.more.containers"
@@ -84,6 +86,7 @@ val JOURNAL_ROUTE_IDS: List<String> =
         ROUTE_SETTINGS_NOTIFICATIONS,
         ROUTE_GARDEN,
         ROUTE_GARDEN_ADD_PLANT,
+        ROUTE_GARDEN_ADD_PLANT_START,
         ROUTE_GARDEN_ADD_CONTAINER,
         ROUTE_GARDEN_MORE_CONTAINERS,
     )
@@ -197,6 +200,10 @@ sealed class Destination {
         override val routeId: String = ROUTE_GARDEN_ADD_PLANT
     }
 
+    data object GardenAddPlantStart : Destination() {
+        override val routeId: String = ROUTE_GARDEN_ADD_PLANT_START
+    }
+
     data object GardenAddContainer : Destination() {
         override val routeId: String = ROUTE_GARDEN_ADD_CONTAINER
     }
@@ -242,6 +249,7 @@ fun destinationFrom(
         ROUTE_SETTINGS_NOTIFICATIONS -> Destination.SettingsNotifications
         ROUTE_GARDEN -> Destination.GardenBook
         ROUTE_GARDEN_ADD_PLANT -> Destination.GardenAddPlant
+        ROUTE_GARDEN_ADD_PLANT_START -> Destination.GardenAddPlantStart
         ROUTE_GARDEN_ADD_CONTAINER -> Destination.GardenAddContainer
         ROUTE_GARDEN_MORE_CONTAINERS -> Destination.GardenMoreContainers
         else -> null

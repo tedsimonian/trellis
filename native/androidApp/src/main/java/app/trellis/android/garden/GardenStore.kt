@@ -55,6 +55,7 @@ import app.trellis.prepareGarden
 import app.trellis.sendAnswers
 import app.trellis.sessionAccessToken
 import app.trellis.sessionStateFrom
+import app.trellis.startAnswerReady
 import app.trellis.startedAsNoteFor
 import app.trellis.syncGarden
 import app.trellis.withoutSampleCoaching
@@ -93,6 +94,15 @@ class GardenStore(
 
     private var plantToReplace: String? = null
 
+    var pendingPlantName by mutableStateOf<String?>(null)
+        private set
+
+    var pendingStartMethod by mutableStateOf<String?>(null)
+        private set
+
+    var pendingStartedAsNote by mutableStateOf("")
+        private set
+
     private var containerToFinish: ContainerSpot? = null
 
     private val lock = Any()
@@ -104,6 +114,7 @@ class GardenStore(
         if (next is Destination.GardenBook) {
             plantToReplace = null
             containerToFinish = null
+            clearPendingPlant()
         }
         destination = next
         if (next is Destination.Past) pastDay = next.day
@@ -287,6 +298,44 @@ class GardenStore(
         val alreadyHeld = drafts.any { draft -> draft.plants.any { it.name == name } }
         if (alreadyHeld || !canAddPlant(drafts)) return
         updateSetup { it.copy(plants = it.plants + chosen.copy(startMethod = startMethod ?: START_NOT_ASKED)) }
+    }
+
+    fun holdPlantForStart(name: String) {
+        val drafts = book.drafts()
+        val alreadyHeld = drafts.any { draft -> draft.plants.any { it.name == name } }
+        if (plantToReplace == null && (alreadyHeld || !canAddPlant(drafts))) return
+        val samePlant = pendingPlantName == name
+        pendingPlantName = name
+        if (!samePlant) {
+            pendingStartMethod = null
+            pendingStartedAsNote = ""
+        }
+    }
+
+    fun choosePendingStart(startMethod: String) {
+        pendingStartMethod = startMethod
+        if (startMethod != START_OTHER) pendingStartedAsNote = ""
+    }
+
+    fun notePendingStart(note: String) {
+        pendingStartedAsNote = note
+    }
+
+    fun commitPendingPlant(): Boolean {
+        val name = pendingPlantName ?: return false
+        val startMethod = pendingStartMethod ?: return false
+        if (!startAnswerReady(startMethod, pendingStartedAsNote)) return false
+        addPlant(name, startMethod, pendingStartedAsNote)
+        val held = book.drafts().any { draft -> draft.plants.any { it.name == name } }
+        if (!held && plantToReplace == null) return false
+        clearPendingPlant()
+        return true
+    }
+
+    fun clearPendingPlant() {
+        pendingPlantName = null
+        pendingStartMethod = null
+        pendingStartedAsNote = ""
     }
 
     fun togglePlant(name: String) {

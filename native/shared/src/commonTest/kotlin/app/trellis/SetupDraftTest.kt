@@ -29,6 +29,36 @@ class SetupDraftTest {
     }
 
     @Test
+    fun aChosenPlaceContinuesSetup() {
+        assertEquals(Destination.SetupStart, destinationAfterLocation(placeChosen = true))
+        assertEquals(Destination.SetupLocationTyped, destinationAfterLocation(placeChosen = false))
+    }
+
+    @Test
+    fun otherStartNeedsTypedWords() {
+        assertTrue(startAnswerReady(START_SEEDS, null))
+        assertTrue(startAnswerReady(START_YOUNG_PLANTS, null))
+        assertFalse(startAnswerReady(START_OTHER, "  "))
+        assertTrue(startAnswerReady(START_OTHER, "transplant"))
+        assertEquals("transplant", startedAsNoteFor(START_OTHER, "  transplant  "))
+        assertEquals(STARTED_AS_NOTE_LIMIT, startedAsNoteFor(START_OTHER, "a".repeat(STARTED_AS_NOTE_LIMIT + 8))?.length)
+        assertNull(startedAsNoteFor(START_SEEDS, "transplant"))
+    }
+
+    @Test
+    fun otherStartWithoutWordsStaysOnTheStartPage() {
+        val draft =
+            placed().copy(
+                alreadyGrowing = false,
+                exposure = EXPOSURE_INDOOR,
+                plants = listOf(DraftPlant("basil", "Basil")),
+                startMethod = START_OTHER,
+            )
+        assertEquals(Destination.SetupPlantsStart, draft.resumeDestination())
+        assertEquals(Destination.SetupContainer, draft.copy(startedAsNote = "cutting").resumeDestination())
+    }
+
+    @Test
     fun seedsOrYoungPlantsStayUnansweredUntilChosen() {
         val draft =
             placed().copy(

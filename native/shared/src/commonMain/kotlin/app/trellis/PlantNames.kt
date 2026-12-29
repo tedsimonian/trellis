@@ -30,3 +30,11 @@ internal fun cataloguePlantId(
 ): String? =
     catalogue.find { it.name.equals(name, ignoreCase = true) }?.id
         ?: EARLIER_PLANT_NAMES[name.trim().lowercase()]
+
+/**
+ * True when this name is a catalogue plant, or an earlier phone name that maps to one.
+ */
+fun catalogueKnowsPlant(
+    name: String,
+    catalogue: List<CataloguePlant>,
+): Boolean = cataloguePlantId(name, catalogue) != null

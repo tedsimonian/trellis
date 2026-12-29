@@ -84,36 +84,90 @@ struct DescribeGardenView: View {
 
 struct PlantsStartView: View {
     @EnvironmentObject private var session: JournalSession
+    var forPendingPlant: Bool = false
 
     var body: some View {
-        choicePage(
-            title: JournalCopy.seedsOrYoungPlants,
-            line: JournalCopy.seedsOrYoungHint,
-            options: [
-                JournalChoice(
-                    title: JournalCopy.seeds,
-                    selected: session.garden.startMethod == JournalStart.seeds,
-                    action: { choose(JournalStart.seeds) }
-                ),
-                JournalChoice(
-                    title: JournalCopy.youngPlants,
-                    selected: session.garden.startMethod == JournalStart.youngPlants,
-                    action: { choose(JournalStart.youngPlants) }
-                )
-            ],
-            nextEnabled: session.garden.startMethod != nil
+        VStack(alignment: .leading, spacing: 10) {
+            journalTitle(JournalCopy.seedsOrYoungPlants)
+            Text(JournalCopy.seedsOrYoungHint)
+                .font(JournalFont.hand(JournalMeasure.handwrittenBody))
+                .foregroundStyle(session.theme.muted)
+            CircledButton(
+                title: JournalCopy.seeds,
+                theme: session.theme,
+                selected: chosenStart == JournalStart.seeds
+            ) {
+                choose(JournalStart.seeds)
+            }
+            CircledButton(
+                title: JournalCopy.youngPlants,
+                theme: session.theme,
+                selected: chosenStart == JournalStart.youngPlants
+            ) {
+                choose(JournalStart.youngPlants)
+            }
+            WrittenLink(title: JournalCopy.otherStart, theme: session.theme) {
+                choose(JournalStart.other)
+            }
+            if chosenStart == JournalStart.other {
+                TextField(JournalCopy.otherStartHint, text: noteBinding)
+                    .font(JournalFont.hand(JournalMeasure.handwrittenBody))
+                    .foregroundStyle(session.theme.ink)
+            }
+            Spacer()
+            SetupFooter(
+                theme: session.theme,
+                nextEnabled: startReady,
+                onBack: session.goBack,
+                onNext: session.goNext
+            )
+        }
+    }
+
+    private var chosenStart: String? {
+        forPendingPlant ? session.pendingStartMethod : session.garden.startMethod
+    }
+
+    private var startReady: Bool {
+        SetupDraftKt.startAnswerReady(startMethod: chosenStart, note: noteText)
+    }
+
+    private var noteText: String {
+        forPendingPlant ? session.pendingStartedAsNote : (session.garden.startedAsNote ?? "")
+    }
+
+    private var noteBinding: Binding<String> {
+        Binding(
+            get: { noteText },
+            set: { note in
+                let kept = String(note.prefix(Int(SetupDraftKt.STARTED_AS_NOTE_LIMIT)))
+                if forPendingPlant {
+                    session.pendingStartedAsNote = kept
+                } else {
+                    session.garden.startedAsNote = kept
+                }
+                session.persistGarden()
+            }
         )
     }
 
     private func choose(_ method: String) {
-        session.garden.startMethod = method
-        session.persistGarden()
+        if forPendingPlant {
+            session.choosePendingStart(method)
+        } else {
+            session.garden.startMethod = method
+            if method != JournalStart.other {
+                session.garden.startedAsNote = nil
+            }
+            session.persistGarden()
+        }
     }
 }
 
 enum JournalStart {
     static let seeds = "seeds"
     static let youngPlants = "young_plants"
+    static let other = "other"
 }
 
 enum GardenSpeech {

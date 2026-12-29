@@ -28,6 +28,7 @@ const GARDENER_JOURNEY: StateModel = {
   knownBreaks: {},
   leftOut: [
     'Every setup step, and every Settings page. FEATURE-MAP.md has them.',
+    'Adding a plant from the garden book asks how that one plant starts, including Other. FEATURE-MAP.md has the route.',
     'Cover sign-in, which is in flight while Clerk is replaced.',
     'A garden coming back on a new phone, which waits on a session the product API will accept.',
     'The crash screen, and the blank moment while the phone reads what it stored.',

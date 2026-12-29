@@ -128,6 +128,8 @@ struct WrittenLink: View {
                 .underline()
         }
         .buttonStyle(.plain)
+        .frame(maxWidth: .infinity, minHeight: JournalMeasure.minTap, alignment: .leading)
+        .contentShape(Rectangle())
     }
 }
 

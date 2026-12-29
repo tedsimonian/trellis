@@ -33,6 +33,7 @@ import app.trellis.android.journal.journalColors
 
 @Composable
 fun LocationAskScreen(
+    place: GardenPlace?,
     onPhoneLocation: () -> Unit,
     onBack: () -> Unit,
     onNext: () -> Unit,
@@ -48,6 +49,10 @@ fun LocationAskScreen(
         HandText(stringResource(R.string.location_needs_place), color = journalColors().mute)
         Spacer(Modifier.height(18.dp))
         CircledButton(stringResource(R.string.use_phone_location), onClick = onPhoneLocation)
+        if (place != null) {
+            Spacer(Modifier.height(12.dp))
+            HandText(place.label)
+        }
     }
 }
 
@@ -206,10 +211,9 @@ fun PlantsScreen(
         SetupHead(kicker)
         HandText(stringResource(R.string.what_will_grow), size = TitleSize)
         Spacer(Modifier.height(12.dp))
-        plants.forEachIndexed { index, plant ->
-            val mark = if (index < plants.lastIndex) "✓" else "–"
+        plants.forEach { plant ->
             HandText(
-                "$mark  $plant",
+                "✓  $plant",
                 modifier = Modifier.clickable { pendingPlant = plant },
             )
         }
@@ -241,8 +245,10 @@ fun PlantsAddScreen(
     chosen: List<String>,
     recommended: List<String>,
     loading: Boolean,
+    loadFailed: Boolean,
     onPick: (String) -> Unit,
     onCatalogue: () -> Unit,
+    onRetry: () -> Unit,
     onBack: () -> Unit,
     onNext: () -> Unit,
 ) {
@@ -255,19 +261,29 @@ fun PlantsAddScreen(
         HandText(stringResource(R.string.plants_for_this_place), size = TitleSize)
         HandText(line, color = journalColors().mute)
         Spacer(Modifier.height(12.dp))
-        if (loading) {
-            SmallPlantLoader()
-        } else {
-            recommended.forEach { plant ->
-                CircledButton(
-                    label = plant,
-                    selected = chosen.contains(plant),
-                    onClick = { onPick(plant) },
-                    modifier = Modifier.padding(bottom = 4.dp),
-                )
+        when {
+            loading -> {
+                SmallPlantLoader()
+            }
+
+            loadFailed -> {
+                CatalogueLoadFailed(onRetry)
+            }
+
+            else -> {
+                recommended.forEach { plant ->
+                    CircledButton(
+                        label = plant,
+                        selected = chosen.contains(plant),
+                        onClick = { onPick(plant) },
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                }
             }
         }
-        UnderlinedLink(stringResource(R.string.pick_another_plant), onClick = onCatalogue)
+        if (!loadFailed) {
+            UnderlinedLink(stringResource(R.string.pick_another_plant), onClick = onCatalogue)
+        }
     }
 }
 
@@ -275,8 +291,11 @@ fun PlantsAddScreen(
 fun CatalogueScreen(
     typed: String,
     matches: List<String>,
+    loading: Boolean,
+    loadFailed: Boolean,
     onTyped: (String) -> Unit,
     onPick: (String) -> Unit,
+    onRetry: () -> Unit,
     onBack: () -> Unit,
     onNext: () -> Unit,
 ) {
@@ -289,18 +308,40 @@ fun CatalogueScreen(
         SetupHead(stringResource(R.string.catalogue_kicker))
         HandText(stringResource(R.string.name_a_plant), size = TitleSize)
         Spacer(Modifier.height(12.dp))
-        BasicTextField(
-            value = typed,
-            onValueChange = onTyped,
-            textStyle = TextStyle(fontFamily = Handwritten, fontSize = TitleSize, color = colors.ink),
-            cursorBrush = SolidColor(colors.ink),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(Modifier.height(12.dp))
-        val shown = if (typed.isBlank()) emptyList() else matches
-        shown.forEach { plant ->
-            HandText("–  $plant", modifier = Modifier.padding(vertical = 2.dp))
-            CircledButton(plant, onClick = { onPick(plant) })
+        when {
+            loading -> {
+                SmallPlantLoader()
+            }
+
+            loadFailed -> {
+                CatalogueLoadFailed(onRetry)
+            }
+
+            else -> {
+                BasicTextField(
+                    value = typed,
+                    onValueChange = onTyped,
+                    textStyle = TextStyle(fontFamily = Handwritten, fontSize = TitleSize, color = colors.ink),
+                    cursorBrush = SolidColor(colors.ink),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(12.dp))
+                val shown = if (typed.isBlank()) emptyList() else matches
+                if (typed.isNotBlank() && shown.isEmpty()) {
+                    HandText(stringResource(R.string.no_plant_matches))
+                }
+                shown.forEach { plant ->
+                    HandText("–  $plant", modifier = Modifier.padding(vertical = 2.dp))
+                    CircledButton(plant, onClick = { onPick(plant) })
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun CatalogueLoadFailed(onRetry: () -> Unit) {
+    HandText(stringResource(R.string.could_not_load_plants))
+    Spacer(Modifier.height(8.dp))
+    UnderlinedLink(stringResource(R.string.try_again), onClick = onRetry)
 }

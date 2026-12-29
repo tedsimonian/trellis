@@ -2,7 +2,9 @@ package app.trellis
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class PlantNamesTest {
     private val catalogue = listOf(CataloguePlant("kale", "Kale", adviceWithheld = false, placeNeeds = null))
@@ -17,5 +19,11 @@ class PlantNamesTest {
     @Test
     fun aNameThatCouldBeTwoPlantsIsNotGuessed() {
         assertNull(cataloguePlantId("Sukuma wiki", catalogue))
+    }
+
+    @Test
+    fun aMadeUpNameIsNotACataloguePlant() {
+        assertTrue(catalogueKnowsPlant("Kale", catalogue))
+        assertFalse(catalogueKnowsPlant("Sukuma wiki", catalogue))
     }
 }

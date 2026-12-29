@@ -73,7 +73,7 @@ data class SetupDraft(
         val exposure = exposure ?: return Destination.SetupSpace
         spaceDetailGap(exposure)?.let { return it }
         if (plants.isEmpty()) return Destination.SetupPlants
-        if (startMethod == null) return Destination.SetupPlantsStart
+        if (!startAnswerReady(startMethod, startedAsNote)) return Destination.SetupPlantsStart
         if (!containerAnswered()) return Destination.SetupContainer
         if (!spacesSeen) return Destination.SetupSpaces
         if (!timeAnswered()) return Destination.SetupTime
@@ -146,3 +146,24 @@ fun startedAsNoteFor(
     if (startMethod != START_OTHER) return null
     return written?.trim()?.take(STARTED_AS_NOTE_LIMIT)?.ifEmpty { null }
 }
+
+/**
+ * True when Seeds, Young plants, or Other with some typed words is ready for Next.
+ */
+fun startAnswerReady(
+    startMethod: String?,
+    note: String?,
+): Boolean =
+    when (startMethod) {
+        START_SEEDS, START_YOUNG_PLANTS -> true
+        START_OTHER -> startedAsNoteFor(START_OTHER, note) != null
+        else -> false
+    }
+
+/**
+ * Names the setup step that follows the location ask. A place already found continues setup.
+ *
+ * @param placeChosen - true when the garden already holds a matched place
+ */
+fun destinationAfterLocation(placeChosen: Boolean): Destination =
+    if (placeChosen) Destination.SetupStart else Destination.SetupLocationTyped

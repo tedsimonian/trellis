@@ -54,6 +54,10 @@ enum JournalCopy {
     static let seedsOrYoungHint = String(localized: "Say how these plants start.")
     static let seeds = String(localized: "Seeds")
     static let youngPlants = String(localized: "Young plants")
+    static let otherStart = String(localized: "Other")
+    static let otherStartHint = String(localized: "A transplant, or another start")
+    static let couldNotLoadPlants = String(localized: "Couldn't load plant names.")
+    static let noPlantMatches = String(localized: "No plant matches.")
     static let addAContainer = String(localized: "Add a container")
     static let needAnotherContainer = String(localized: "Do the plants need another container?")
     static let needAnotherContainerHint = String(

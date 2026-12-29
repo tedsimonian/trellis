@@ -30,7 +30,7 @@ struct JournalRootView: View {
              .setupPlantsCatalogue, .setupPlantsStart, .setupContainer, .setupSpaces, .setupTime,
              .setupReview, .setupLoading:
             SetupFlowView()
-        case .garden, .gardenAddPlant, .gardenAddContainer, .gardenMoreContainers:
+        case .garden, .gardenAddPlant, .gardenAddPlantStart, .gardenAddContainer, .gardenMoreContainers:
             GardenBookFlowView()
         case .today:
             TodayPageView()

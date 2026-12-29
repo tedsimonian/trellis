@@ -49,6 +49,10 @@
 "Say how these plants start." = "Say how these plants start.";
 "Seeds" = "Seeds";
 "Young plants" = "Young plants";
+"Other" = "Other";
+"A transplant, or another start" = "A transplant, or another start";
+"Couldn't load plant names." = "Couldn't load plant names.";
+"No plant matches." = "No plant matches.";
 "Add a container" = "Add a container";
 "Do the plants need another container?" = "Do the plants need another container?";
 "Setup starts with one container. Another can be added here." = "Setup starts with one container. Another can be added here.";
