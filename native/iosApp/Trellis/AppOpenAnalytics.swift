@@ -8,7 +8,11 @@ func recordIosAppOpen() {
     let installation = iosInstallationId()
     let timestamp = iosAppOpenTimestamp()
     DispatchQueue.global(qos: .utility).async {
-        let services = LiveServices(env: publicEnvFromBundle(), http: HttpCallKt.sharedHttpCall())
+        let services = LiveServices(
+            env: publicEnvFromBundle(),
+            http: HttpCallKt.sharedHttpCall(),
+            appVersion: installedAppVersion()
+        )
         _ = AppOpenCaptureKt.recordAppOpen(
             services: services,
             capture: AppOpenCapture(
