@@ -13,7 +13,6 @@ extension JournalSession {
     func deleteGarden() {
         clearGarden()
         offlineQueue.restore(stored: [])
-        persistMarks()
         ledger = GardenLedgerKt.ledgerAfterGardenDeleted(ledger: ledger)
         settingsPane = "main"
         persist()
@@ -45,6 +44,7 @@ extension JournalSession {
         needsCode = false
         creatingAccount = false
         clearGarden()
+        offlineQueue.restore(stored: [])
         ledger = GardenLedgerKt.emptyGardenLedger(ownerId: nil)
         settingsPane = "main"
         accountCheck = .settled

@@ -13,11 +13,15 @@ import app.trellis.TIME_A_WEEK
 import app.trellis.TIME_MINUTE
 import app.trellis.TIME_ONCE_A_WEEK
 import app.trellis.android.garden.CachedDiaryDay
+import app.trellis.android.garden.LINE_DONE
+import app.trellis.android.garden.LINE_NOT_DONE
 import app.trellis.android.garden.MATERIAL_CLAY
 import app.trellis.android.garden.PLACE_RAISED
 import app.trellis.android.garden.PhoneBook
 import app.trellis.android.garden.SHAPE_ROUND
 import app.trellis.android.garden.TimeChoice
+import app.trellis.android.garden.entryFromLines
+import app.trellis.android.garden.holdsSomething
 import app.trellis.android.garden.withAnsweredDays
 import app.trellis.android.garden.withGarden
 import app.trellis.android.garden.withPlantReplaced
@@ -26,6 +30,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+
+private const val NOTE = "Rained all day"
 
 class AccountBookTest {
     @Test
@@ -76,22 +82,42 @@ class AccountBookTest {
 
     @Test
     fun aPastDayOnThisPhoneIsNotReplaced() {
-        val held = CachedDiaryDay("2026-12-27", weather = null, written = listOf("Water the mint"), answers = listOf("Not done."))
+        val held = CachedDiaryDay("2026-12-27", weather = null, entries = listOf(entryFromLines("Water the mint", LINE_NOT_DONE)))
         val book =
             PhoneBook(diary = listOf(held)).withAnsweredDays(
                 listOf(answeredDay("2026-12-28", ANSWER_DECLINED, "Not enough time"), answeredDay("2026-12-27", ANSWER_DONE, null)),
             )
         assertEquals(listOf("2026-12-28", "2026-12-27"), book.diary.map { it.day })
         assertEquals(listOf("Not enough time"), book.diary.first().answers)
+        assertEquals(
+            NOTE,
+            book.diary
+                .first()
+                .entries
+                .single()
+                .note,
+        )
         assertEquals(held, book.diary.last())
+    }
+
+    @Test
+    fun aDiaryPageFromAnEarlierBuildReadsTheSame() {
+        val lines = listOf(LINE_DONE, LINE_NOT_DONE, "Not enough time")
+        assertEquals(lines, CachedDiaryDay("2026-12-27", null, lines.map { entryFromLines("Water the mint", it) }).answers)
+    }
+
+    @Test
+    fun onlyABookWithAGardenerInItIsWorthPuttingAway() {
+        assertFalse(PhoneBook().holdsSomething())
+        assertTrue(PhoneBook(setup = accountDraft()).holdsSomething())
+        assertTrue(PhoneBook(diary = listOf(CachedDiaryDay("2026-12-27", null, emptyList()))).holdsSomething())
     }
 
     private fun answeredDay(
         day: String,
         outcome: String,
         reason: String?,
-    ): AnsweredDay =
-        AnsweredDay(day, weather = null, answers = listOf(AnsweredTask("task", "Water the mint", outcome, reason)), notes = emptyList())
+    ): AnsweredDay = AnsweredDay(day, weather = null, answers = listOf(AnsweredTask("task", "Water the mint", outcome, reason, NOTE)))
 
     private fun accountDraft(): SetupDraft =
         SetupDraft(

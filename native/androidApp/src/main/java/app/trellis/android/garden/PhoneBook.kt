@@ -18,12 +18,22 @@ data class TapedPhoto(
     val taskId: String = "",
 )
 
+data class DiaryEntry(
+    val taskId: String?,
+    val wording: String,
+    val outcome: String,
+    val reason: String?,
+    val note: String?,
+)
+
 data class CachedDiaryDay(
     val day: String,
     val weather: DayWeather?,
-    val written: List<String>,
-    val answers: List<String>,
-)
+    val entries: List<DiaryEntry>,
+) {
+    val written: List<String> get() = entries.map { it.wording }
+    val answers: List<String> get() = entries.map(::answerLine)
+}
 
 data class PhoneBook(
     val setup: SetupDraft = SetupDraft(),

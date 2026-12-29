@@ -47,7 +47,7 @@ export async function searchPlaces(query: string): Promise<readonly PlaceMatch[]
   }));
 }
 
-type ChosenPlace = Pick<PlaceMatch, 'latitude' | 'longitude' | 'timezone'> & {
+export type ChosenPlace = Pick<PlaceMatch, 'latitude' | 'longitude' | 'timezone'> & {
   readonly country_code: string | null;
 };
 

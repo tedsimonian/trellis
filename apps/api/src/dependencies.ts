@@ -4,11 +4,13 @@ import type { ProductAnalytics } from './analytics.js';
 import type { Clock } from './clock.js';
 import type { ApiEnv } from './env.js';
 import type { FlagService } from './flags.js';
+import type { PhotoStore } from './photo-store.js';
 import type { GardenStore } from './store.js';
 
 export interface ApiDependencies {
   readonly env: ApiEnv;
   readonly store: GardenStore;
+  readonly photos: PhotoStore;
   readonly catalogue: readonly PlantRecord[];
   readonly clock: Clock;
   readonly flags: FlagService;

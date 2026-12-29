@@ -39,7 +39,7 @@ fun AccountCheckScreen(
 ) {
     when {
         check == AccountCheck.Unreachable -> OutOfReachPage(onTryAgain, onSignOut)
-        check == AccountCheck.TwoGardens && conflict != null -> TwoGardensPage(conflict, onKeepAccount, onKeepPhone)
+        check == AccountCheck.Conflict && conflict != null -> TwoGardensPage(conflict, onKeepAccount, onKeepPhone)
         else -> ShortWaitScreen()
     }
 }

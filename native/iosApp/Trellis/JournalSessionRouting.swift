@@ -20,6 +20,9 @@ extension JournalSession {
         }
         route = next
         persist()
+        if next == .diary {
+            loadOlderDays()
+        }
     }
 
     func goBack() {

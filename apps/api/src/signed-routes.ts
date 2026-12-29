@@ -15,7 +15,8 @@ import {
 } from './garden-routes.js';
 import { answerJson } from './http.js';
 import { saveJournalAnswer } from './journal-routes.js';
-import { routeKey } from './routes.js';
+import { handlePhotos, PHOTOS_PATH } from './photo-routes.js';
+import { matchesPrefix, routeKey } from './routes.js';
 import {
   deleteSavedGarden,
   plantingIdIn,
@@ -55,6 +56,7 @@ const SIGNED_ROUTES: Readonly<Record<string, SignedRoute>> = {
   [routeKey('GET', '/journal/days')]: readAnsweredDays,
   [routeKey('POST', '/journal/answers')]: saveJournalAnswer,
   [routeKey('DELETE', '/account')]: async (call) => {
+    await call.deps.photos.removeEveryImage(call.caller.personId);
     await call.deps.store.deletePerson(call.caller.personId);
     await deleteAuthUser(call.deps.env, call.caller.authUserId);
     answerJson(call.response, 200, { deleted: true });
@@ -73,13 +75,17 @@ export async function handleSignedIn(
 }
 
 async function dispatchSigned(call: SignedCall, pathname: string): Promise<void> {
-  const method = call.request.method ?? 'GET';
-  const route = routeForOneItem(method, pathname) ?? SIGNED_ROUTES[routeKey(method, pathname)];
+  const route = routeFor(call.request.method ?? 'GET', pathname);
   if (route === undefined) {
     answerJson(call.response, 404, { error: 'No such route.' });
     return;
   }
   await route(call);
+}
+
+function routeFor(method: string, pathname: string): SignedRoute | undefined {
+  if (matchesPrefix(pathname, PHOTOS_PATH)) return (call) => handlePhotos(call, pathname);
+  return routeForOneItem(method, pathname) ?? SIGNED_ROUTES[routeKey(method, pathname)];
 }
 
 function routeForOneItem(method: string, pathname: string): SignedRoute | undefined {

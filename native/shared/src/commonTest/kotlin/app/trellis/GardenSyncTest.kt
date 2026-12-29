@@ -158,7 +158,7 @@ class GardenSyncTest {
     @Test
     fun aLostSyncDoesNotAnswerTheQuestionOfTwoGardens() {
         val phone = PhoneGarden(listOf(gardenDraft("Mint")), GardenLedger())
-        assertEquals(AccountCheck.TwoGardens, accountCheckAfter(AccountCheck.TwoGardens, sync = null, phone))
+        assertEquals(AccountCheck.Conflict, accountCheckAfter(AccountCheck.Conflict, sync = null, phone))
     }
 
     @Test

@@ -2,7 +2,9 @@ package app.trellis
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class AccountJournalTest {
     @Test
@@ -16,7 +18,7 @@ class AccountJournalTest {
 
     @Test
     fun aDayWithNoPageIsNotAnUnreachableOne() {
-        assertEquals(TodayRead(weather = null, tasks = emptyList()), todayReadFrom("""{"page":null}"""))
+        assertEquals(TodayRead(weather = null, tasks = emptyList(), pageWritten = false), todayReadFrom("""{"page":null}"""))
         assertNull(todayReadFrom("<html>"))
         assertNull(todayReadFrom("{}"))
     }
@@ -26,7 +28,39 @@ class AccountJournalTest {
         val day = answeredDaysFrom(DAYS)!!.single()
         assertNull(day.weather)
         assertEquals("Not enough time", day.answers.single().reason)
-        assertEquals(listOf("Rained all day"), day.notes)
+        assertEquals("Rained all day", day.answers.single().note)
+    }
+
+    @Test
+    fun olderDaysAreReadPageByPageToTheFirst() {
+        val older = readDaysBefore(accountWith(DaysHttp(DAYS_ANSWERED)), oldestHeld = DAYS_ANSWERED[1])
+        assertEquals(DAYS_ANSWERED.drop(2), older.days.map { it.day })
+        assertTrue(older.reachedFirst)
+    }
+
+    @Test
+    fun aLostConnectionKeepsTheOlderDaysAlreadyRead() {
+        val older = readDaysBefore(accountWith(DaysHttp(DAYS_ANSWERED, pagesBeforeSignalIsLost = 1)), oldestHeld = null)
+        assertEquals(DAYS_ANSWERED.take(DAYS_PER_PAGE), older.days.map { it.day })
+        assertFalse(older.reachedFirst)
+    }
+
+    private fun accountWith(http: HttpCall): AccountApi = AccountApi(ApiClient("https://example.test", http), "session-token")
+}
+
+private const val DAYS_PER_PAGE = 2
+
+private val DAYS_ANSWERED = listOf("2026-12-28", "2026-12-27", "2026-12-20", "2026-11-02", "2026-10-30")
+
+private class DaysHttp(
+    private val days: List<String>,
+    private var pagesBeforeSignalIsLost: Int = Int.MAX_VALUE,
+) : HttpCall {
+    override fun send(request: HttpRequest): HttpResponse? {
+        if (pagesBeforeSignalIsLost-- == 0) return null
+        val before = request.url.substringAfter("?before=", missingDelimiterValue = "9999")
+        val page = days.filter { it < before }.take(DAYS_PER_PAGE)
+        return HttpResponse(200, page.joinToString(",", "{\"days\":[", "]}") { "{\"local_date\":\"$it\",\"answers\":[]}" })
     }
 }
 
@@ -39,5 +73,4 @@ private const val TODAY =
 private const val DAYS =
     """{"days":[{"id":"p","local_date":"2026-12-28","weather_word":null,"temperature_c":null,
     "answers":[{"task_id":"task-0","wording":"Water the basil","action_name":"water","plant_id":"basil",
-    "outcome":"declined","reason":"Not enough time","answered_at":"2026-12-28T09:00:00Z"}],
-    "notes":[{"body":"Rained all day","written_at":"2026-12-28T09:00:00Z"}]}]}"""
+    "outcome":"declined","reason":"Not enough time","note":"Rained all day","answered_at":"2026-12-28T09:00:00Z"}]}]}"""

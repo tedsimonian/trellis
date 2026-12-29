@@ -45,7 +45,7 @@ extension JournalBridge {
                     title: answer.wording,
                     outcome: answer.outcome == OfflineQueueKt.ANSWER_DONE ? .done : .notDone,
                     reason: answer.reason,
-                    note: nil,
+                    note: answer.note,
                     photoJPEG: nil
                 )
             }
