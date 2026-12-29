@@ -1,0 +1,244 @@
+# Massachusetts facts from UMass Extension.
+# Match is admin1 Massachusetts because those fact sheets write for Massachusetts gardens.
+
+id: ma
+label: Massachusetts
+country: US
+admin1: Massachusetts
+match:
+  admin1: Massachusetts
+facts:
+  - kind: insect
+    name: Aphid
+    standing: present
+    fact: UMass Extension lists aphids among common pests of the Massachusetts home vegetable garden. Natural enemies include lady beetles, braconid wasps and green lacewings. Aphids can carry mosaic virus.
+    crops: []
+    sources:
+      - tier: 1
+        publisher: University of Massachusetts Extension
+        title: Insect Management in the Home Vegetable Garden
+        url: https://www.umass.edu/agriculture-food-environment/home-lawn-garden/fact-sheets/insect-management-in-home-vegetable-garden
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Common pests, aphids
+  - kind: insect
+    name: Colorado potato beetle
+    standing: present
+    fact: UMass Extension lists Colorado potato beetle among common pests of the Massachusetts home vegetable garden and recommends row covers on young seedlings, then handpicking eggs, larvae and adults.
+    crops: [cherry-tomato, aubergine]
+    sources:
+      - tier: 1
+        publisher: University of Massachusetts Extension
+        title: Insect Management in the Home Vegetable Garden
+        url: https://www.umass.edu/agriculture-food-environment/home-lawn-garden/fact-sheets/insect-management-in-home-vegetable-garden
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Common pests, Colorado potato beetle
+  - kind: insect
+    name: Flea beetle
+    standing: present
+    fact: UMass Extension lists flea beetle among common pests of the Massachusetts home vegetable garden. Young seedlings can be protected with row covers, and plants generally outgrow the damage.
+    crops: []
+    sources:
+      - tier: 1
+        publisher: University of Massachusetts Extension
+        title: Insect Management in the Home Vegetable Garden
+        url: https://www.umass.edu/agriculture-food-environment/home-lawn-garden/fact-sheets/insect-management-in-home-vegetable-garden
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Common pests, flea beetle
+  - kind: insect
+    name: Japanese beetle
+    standing: present
+    fact: UMass Extension lists Japanese beetle among common pests of the Massachusetts home vegetable garden. If Japanese beetles are a problem, roses and grapes that attract them should not be grown near the vegetable garden.
+    crops: []
+    sources:
+      - tier: 1
+        publisher: University of Massachusetts Extension
+        title: Insect Management in the Home Vegetable Garden
+        url: https://www.umass.edu/agriculture-food-environment/home-lawn-garden/fact-sheets/insect-management-in-home-vegetable-garden
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Rotation, Japanese beetles, and common pests Japanese beetle
+  - kind: insect
+    name: Cabbage looper
+    standing: present
+    fact: UMass Extension names cabbage looper among the caterpillars of the Massachusetts home vegetable garden. Gardeners are told to monitor plants and handpick eggs, caterpillars and pupae.
+    crops: [broccoli, cabbage, cauliflower, kale]
+    sources:
+      - tier: 1
+        publisher: University of Massachusetts Extension
+        title: Insect Management in the Home Vegetable Garden
+        url: https://www.umass.edu/agriculture-food-environment/home-lawn-garden/fact-sheets/insect-management-in-home-vegetable-garden
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Common pests, caterpillars cabbage looper and imported cabbage worm
+  - kind: insect
+    name: Imported cabbage worm
+    standing: present
+    fact: UMass Extension names imported cabbage worm among the caterpillars of the Massachusetts home vegetable garden.
+    crops: [broccoli, cabbage, cauliflower, kale]
+    sources:
+      - tier: 1
+        publisher: University of Massachusetts Extension
+        title: Insect Management in the Home Vegetable Garden
+        url: https://www.umass.edu/agriculture-food-environment/home-lawn-garden/fact-sheets/insect-management-in-home-vegetable-garden
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Common pests, caterpillars cabbage looper and imported cabbage worm
+  - kind: insect
+    name: Squash vine borer
+    standing: present
+    fact: UMass Extension lists squash vine borer among common pests of the Massachusetts home vegetable garden. Row covers exclude the flying adult moth until plants begin to flower.
+    crops: [courgette, squash]
+    sources:
+      - tier: 1
+        publisher: University of Massachusetts Extension
+        title: Insect Management in the Home Vegetable Garden
+        url: https://www.umass.edu/agriculture-food-environment/home-lawn-garden/fact-sheets/insect-management-in-home-vegetable-garden
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Common pests, squash vine borer
+  - kind: insect
+    name: Squash bug
+    standing: present
+    fact: UMass Extension lists squash bug among common pests of the Massachusetts home vegetable garden. Adults and shiny bronze egg masses are found under leaves from mid-June through July.
+    crops: [courgette, squash]
+    sources:
+      - tier: 1
+        publisher: University of Massachusetts Extension
+        title: Insect Management in the Home Vegetable Garden
+        url: https://www.umass.edu/agriculture-food-environment/home-lawn-garden/fact-sheets/insect-management-in-home-vegetable-garden
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Common pests, squash bug
+  - kind: insect
+    name: Tomato hornworm
+    standing: present
+    fact: UMass Extension lists tomato hornworm among common pests of the Massachusetts home vegetable garden and tells gardeners to handpick unless a hornworm carries the white cocoons of a parasitic wasp.
+    crops: [cherry-tomato]
+    sources:
+      - tier: 1
+        publisher: University of Massachusetts Extension
+        title: Insect Management in the Home Vegetable Garden
+        url: https://www.umass.edu/agriculture-food-environment/home-lawn-garden/fact-sheets/insect-management-in-home-vegetable-garden
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Common pests, tomato hornworm
+  - kind: insect
+    name: Striped cucumber beetle
+    standing: present
+    fact: UMass Extension writes that striped cucumber beetles feed on young leaves of cucurbits and vector Erwinia tracheiphila, the cause of bacterial wilt. Adult beetles spend the winter in plant debris and emerge in early spring.
+    crops: [cucumber, courgette, squash, cantaloupe, watermelon]
+    sources:
+      - tier: 1
+        publisher: University of Massachusetts Extension
+        title: Disease Management in the Home Vegetable Garden
+        url: https://www.umass.edu/agriculture-food-environment/sites/ag.umass.edu/files/fact-sheets/pdf/disease_management_veg_garden%20(1).pdf
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Bacterial wilt on cucurbits, striped cucumber beetles
+  - kind: disease
+    name: Early blight of tomato
+    standing: present
+    fact: UMass Extension lists early blight among the diseases of tomatoes in the Massachusetts home vegetable garden.
+    crops: [cherry-tomato]
+    sources:
+      - tier: 1
+        publisher: University of Massachusetts Extension
+        title: Disease Management in the Home Vegetable Garden
+        url: https://www.umass.edu/agriculture-food-environment/sites/ag.umass.edu/files/fact-sheets/pdf/disease_management_veg_garden%20(1).pdf
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Diseases of vegetables, tomatoes, early blight
+  - kind: disease
+    name: Late blight of tomato
+    standing: present
+    fact: UMass Extension lists late blight among the diseases of tomatoes in the Massachusetts home vegetable garden.
+    crops: [cherry-tomato]
+    sources:
+      - tier: 1
+        publisher: University of Massachusetts Extension
+        title: Disease Management in the Home Vegetable Garden
+        url: https://www.umass.edu/agriculture-food-environment/sites/ag.umass.edu/files/fact-sheets/pdf/disease_management_veg_garden%20(1).pdf
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Diseases of vegetables, tomatoes, late blight
+  - kind: disease
+    name: Clubroot
+    standing: present
+    fact: UMass Extension lists club root among the diseases of cole crops, including broccoli, Brussels sprouts, cabbage and cauliflower, in the Massachusetts home vegetable garden.
+    crops: [broccoli, cabbage, cauliflower, kale]
+    sources:
+      - tier: 1
+        publisher: University of Massachusetts Extension
+        title: Disease Management in the Home Vegetable Garden
+        url: https://www.umass.edu/agriculture-food-environment/sites/ag.umass.edu/files/fact-sheets/pdf/disease_management_veg_garden%20(1).pdf
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Diseases of vegetables, cole crops, club root
+  - kind: disease
+    name: Powdery mildew of cucurbits
+    standing: present
+    fact: UMass Extension lists powdery mildew among the diseases of cucurbits and of pumpkins and squash in the Massachusetts home vegetable garden.
+    crops: [cucumber, courgette, squash, cantaloupe, watermelon]
+    sources:
+      - tier: 1
+        publisher: University of Massachusetts Extension
+        title: Disease Management in the Home Vegetable Garden
+        url: https://www.umass.edu/agriculture-food-environment/sites/ag.umass.edu/files/fact-sheets/pdf/disease_management_veg_garden%20(1).pdf
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Diseases of vegetables, cucurbits and pumpkins, powdery mildew
+  - kind: disease
+    name: Bacterial wilt of cucurbits
+    standing: present
+    fact: UMass Extension lists bacterial wilt among the diseases of cucurbits in the Massachusetts home vegetable garden. Striped cucumber beetles vector the causal agent, and cucumber seedlings turn yellow and die.
+    crops: [cucumber, courgette, squash, cantaloupe, watermelon]
+    sources:
+      - tier: 1
+        publisher: University of Massachusetts Extension
+        title: Disease Management in the Home Vegetable Garden
+        url: https://www.umass.edu/agriculture-food-environment/sites/ag.umass.edu/files/fact-sheets/pdf/disease_management_veg_garden%20(1).pdf
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Bacterial wilt on cucurbits
+  - kind: wildlife
+    name: Deer
+    standing: present
+    fact: UMass Extension lists deer among the wildlife that cause troublesome damage in the Massachusetts vegetable garden. Deer tend to trample plants and feed in the late evening and very early morning.
+    crops: []
+    sources:
+      - tier: 1
+        publisher: University of Massachusetts Extension
+        title: Wildlife, Excluding and Repelling Problem Wildlife from the Garden
+        url: https://www.umass.edu/agriculture-food-environment/home-lawn-garden/fact-sheets/wildlife-excluding-repelling-problem-wildlife-from-garden
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Deer, vegetable garden damage
+  - kind: wildlife
+    name: Rabbit
+    standing: present
+    fact: UMass Extension lists rabbits among the wildlife that cause troublesome damage in the Massachusetts vegetable garden. Rabbits eat most vegetables, although they usually ignore corn, squash, cucumbers, tomatoes and potatoes.
+    crops: []
+    sources:
+      - tier: 1
+        publisher: University of Massachusetts Extension
+        title: Wildlife, Excluding and Repelling Problem Wildlife from the Garden
+        url: https://www.umass.edu/agriculture-food-environment/home-lawn-garden/fact-sheets/wildlife-excluding-repelling-problem-wildlife-from-garden
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Rabbits, vegetable garden feeding
+  - kind: wildlife
+    name: Woodchuck
+    standing: present
+    fact: UMass Extension lists woodchucks among the wildlife that cause troublesome damage in the Massachusetts vegetable garden. They feed during the day and gnaw on maturing melons and squash.
+    crops: [cantaloupe, watermelon, squash]
+    sources:
+      - tier: 1
+        publisher: University of Massachusetts Extension
+        title: Wildlife, Excluding and Repelling Problem Wildlife from the Garden
+        url: https://www.umass.edu/agriculture-food-environment/home-lawn-garden/fact-sheets/wildlife-excluding-repelling-problem-wildlife-from-garden
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Woodchucks, vegetable and melon feeding

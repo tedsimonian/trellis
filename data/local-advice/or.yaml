@@ -1,0 +1,114 @@
+# Oregon facts from Oregon State University Extension.
+# Match is admin1 Oregon because those pages write for Oregon gardens.
+
+id: or
+label: Oregon
+country: US
+admin1: Oregon
+match:
+  admin1: Oregon
+facts:
+  - kind: insect
+    name: Cabbage maggot
+    standing: present
+    fact: Oregon State University Extension lists cabbage maggot among common insect pests of Oregon vegetable gardens. Underground larvae damage cabbage-family varieties and radishes after flies lay eggs on stems or near ground level.
+    crops: [broccoli, cabbage, cauliflower, kale, radish]
+    sources:
+      - tier: 1
+        publisher: Oregon State University Extension Service
+        title: Growing Your Own, a practical guide to gardening in Oregon
+        url: https://extension.oregonstate.edu/catalog/pub/em9027-s
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Don't let the bugs beat you, cabbage maggot
+  - kind: insect
+    name: Flea beetle
+    standing: present
+    fact: Oregon State University Extension lists flea beetle among common insect pests of Oregon vegetable gardens. The tiny blue-black beetle eats holes in the leaves of many garden vegetables, and young tomato plants are susceptible.
+    crops: [cherry-tomato]
+    sources:
+      - tier: 1
+        publisher: Oregon State University Extension Service
+        title: Growing Your Own, a practical guide to gardening in Oregon
+        url: https://extension.oregonstate.edu/catalog/pub/em9027-s
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Don't let the bugs beat you, flea beetle and young tomato plants
+  - kind: insect
+    name: Cutworm
+    standing: present
+    fact: Oregon State University Extension lists cutworm among common insect pests of Oregon vegetable gardens. Several species cut off seedlings at the soil line, eat holes in edible roots, and feed on foliage.
+    crops: [cherry-tomato]
+    sources:
+      - tier: 1
+        publisher: Oregon State University Extension Service
+        title: Growing Your Own, a practical guide to gardening in Oregon
+        url: https://extension.oregonstate.edu/catalog/pub/em9027-s
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Don't let the bugs beat you, cutworm
+  - kind: insect
+    name: Aphid
+    standing: present
+    fact: Oregon State University Extension lists aphids among common insect pests of Oregon vegetable gardens. Green aphids infest cabbage-family plants and hide within broccoli and cabbage heads. Aphids weaken plants and can spread disease.
+    crops: [broccoli, cabbage, cauliflower, kale, bush-bean]
+    sources:
+      - tier: 1
+        publisher: Oregon State University Extension Service
+        title: Growing Your Own, a practical guide to gardening in Oregon
+        url: https://extension.oregonstate.edu/catalog/pub/em9027-s
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Don't let the bugs beat you, aphids
+  - kind: insect
+    name: Cucumber beetle
+    standing: present
+    fact: Oregon State University Extension lists cucumber beetle among common insect pests of Oregon vegetable gardens. It chews holes in leaves and can spread disease.
+    crops: [cucumber, courgette, squash, cantaloupe]
+    sources:
+      - tier: 1
+        publisher: Oregon State University Extension Service
+        title: Growing Your Own, a practical guide to gardening in Oregon
+        url: https://extension.oregonstate.edu/catalog/pub/em9027-s
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Don't let the bugs beat you, cucumber beetle
+  - kind: insect
+    name: Cabbage worm
+    standing: present
+    fact: Oregon State University Extension lists cabbage worm among common insect pests of Oregon vegetable gardens. The larvae attack cabbage-family varieties.
+    crops: [broccoli, cabbage, cauliflower, kale]
+    sources:
+      - tier: 1
+        publisher: Oregon State University Extension Service
+        title: Growing Your Own, a practical guide to gardening in Oregon
+        url: https://extension.oregonstate.edu/catalog/pub/em9027-s
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Don't let the bugs beat you, cabbage worm
+  - kind: disease
+    name: Powdery mildew
+    standing: present
+    fact: Oregon State University Extension writes that powdery mildew first appears in Oregon in spring and early summer and can continue through early autumn. In western Oregon it can occur year-round in cold frames or greenhouses. Hosts include tomato, cucurbits, brassicas and lettuce.
+    crops: [cherry-tomato, cucumber, courgette, squash, kale, lettuce]
+    sources:
+      - tier: 1
+        publisher: Oregon State University Extension Service
+        title: Powdery Mildew on Vegetables
+        url: https://solvepestproblems.oregonstate.edu/plant-problems/vegetables/powdery-mildew
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Identification, Oregon timing, tomato, cucurbits, brassicas and lettuce
+  - kind: wildlife
+    name: Deer
+    standing: present
+    fact: Oregon State University Extension writes that deer browse plants in Pacific Northwest farms, gardens and landscapes, eating the tips of plant shoots. Vegetable gardens are named among the plantings that may need protection.
+    crops: []
+    sources:
+      - tier: 1
+        publisher: Oregon State University Extension Service
+        title: Deer and Elk
+        url: https://solvepestproblems.oregonstate.edu/rodents-wildlife/deer-elk
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Risks, browsing damage in gardens, and vegetable gardens

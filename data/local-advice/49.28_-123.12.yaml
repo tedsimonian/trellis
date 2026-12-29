@@ -1,0 +1,55 @@
+# Vancouver climate cell. Lower Mainland and City of Vancouver sources.
+# Match is the climate cell so these facts are not applied to the rest of British Columbia.
+
+id: 49.28_-123.12
+label: Vancouver, British Columbia
+cell_key: 49.28,-123.12
+latitude: 49.28
+longitude: -123.12
+country: CA
+admin1: British Columbia
+match:
+  climate_cell: true
+facts:
+  - kind: insect
+    name: Japanese beetle
+    scientific_name: Popillia japonica
+    standing: present
+    fact: Japanese beetle was first detected in British Columbia in the False Creek area of Vancouver in 2017. Vancouver still has a Japanese beetle regulated area in 2026. Adults feed on flowers, foliage and fruit, and larvae feed on roots of turf and other plants. Fruit and vegetable gardens are among the places the beetle can damage.
+    crops: []
+    sources:
+      - tier: 1
+        publisher: City of Vancouver
+        title: Japanese beetle
+        url: https://vancouver.ca/home-property-development/japanese-beetle.aspx
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: 2026 regulated area, damage, and False Creek detection in 2017
+  - kind: disease
+    name: Clubroot
+    scientific_name: Plasmodiophora brassicae
+    standing: present
+    fact: Clubroot occurs in the Lower Mainland area of British Columbia. Infected brassica plants wilt on hot days, lower leaves turn yellow, and roots form large irregular lumps. Once introduced, the organism remains in the soil.
+    crops: [broccoli, cabbage, cauliflower, kale, turnip, radish]
+    sources:
+      - tier: 1
+        publisher: Province of British Columbia
+        title: Pests of Vegetables, Home and Garden Pest Management Guide for British Columbia
+        url: https://www2.gov.bc.ca/assets/gov/farming-natural-resources-and-industry/agriculture-and-seafood/animal-and-crops/plant-health/gardenguide-15-vegetables.pdf
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Cole crops, clubroot occurs in the Lower Mainland area of B.C.
+  - kind: wildlife
+    name: Eastern cottontail
+    scientific_name: Sylvilagus floridanus
+    standing: present
+    fact: Eastern cottontails are common in the Lower Fraser Valley and on Vancouver Island. Rabbits eat many kinds of garden vegetables and flowers.
+    crops: []
+    sources:
+      - tier: 1
+        publisher: Province of British Columbia
+        title: Birds and Mammals around the Home, Home and Garden Pest Management Guide for British Columbia
+        url: https://www2.gov.bc.ca/assets/gov/farming-natural-resources-and-industry/agriculture-and-seafood/animal-and-crops/plant-health/gardenguide-20-wildlife.pdf
+        read_on: 2026-12-26
+        curator: local-advice
+        locator: Rabbits, eastern cottontail in the Lower Fraser Valley and on Vancouver Island
