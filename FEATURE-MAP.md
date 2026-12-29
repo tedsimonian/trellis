@@ -27,7 +27,7 @@ flowchart LR
     setup_planters["Planters and their size<br/>✓ verify-trellis › first-setup › Planters<br/>✓ containers/planter-size.test.ts"]
     setup_time["Your time each week<br/>✓ verify-trellis › first-setup › Time"]
     setup_save["Save your garden<br/>✓ verify-trellis › first-setup › Save prompt<br/>✓ verify-trellis › first-setup › Back out<br/>✓ publish-garden.test.ts<br/>✓ built-space.test.ts"]
-    sign_in["Welcome back: email and password on the journal cover. Sign-in stores a Supabase session.<br/>✓ SessionTest.kt"]
+    sign_in["Welcome back: email and password on the journal cover. Sign-in stores a Supabase session. With no signal you stay signed in, and only a refusal from Supabase signs you out.<br/>✓ SessionTest.kt<br/>✓ AuthSessionTest.kt"]
     google_sign_in["Sign in with Google on the journal cover. Sign-in stores a Supabase session.<br/>✗ unproven"]:::unproven
     garden_token["Phone garden reads still need a rebuild snapshot parser. Sign-in stores a Supabase session and asks GET /garden with that token. A signed-in phone may also talk to Supabase with the same session.<br/>✓ SessionTest.kt<br/>✓ LiveServicesTest.kt"]
     out_of_reach["Can't load your garden: Try again<br/>✗ unproven"]:::unproven
