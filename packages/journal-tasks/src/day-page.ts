@@ -141,13 +141,15 @@ function frostViewOf(draft: PageDraft): FrostView {
  */
 function frostJobsDropped(draft: PageDraft): ReadonlyMap<string, WithdrawnReason> {
   const view = frostViewOf(draft);
-  const dropped = new Map<string, WithdrawnReason>();
-  for (const job of draft.jobs) {
-    if (!isFrostJob(job.candidate) || !isWaiting(job, draft.today)) continue;
-    const decision = judgeFrostJob(job, view);
-    if (decision.verdict === 'drop') dropped.set(job.key, decision.because);
-  }
-  return dropped;
+  const waiting = draft.jobs.filter(
+    (job) => isFrostJob(job.candidate) && isWaiting(job, draft.today),
+  );
+  return new Map(
+    waiting.flatMap((job): [string, WithdrawnReason][] => {
+      const { verdict, because } = judgeFrostJob(job, view);
+      return verdict === 'drop' ? [[job.key, because]] : [];
+    }),
+  );
 }
 
 function withdrawnToday(
