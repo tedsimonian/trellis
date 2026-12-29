@@ -70,11 +70,20 @@ class CatalogueTest {
     }
 
     @Test
-    fun sevilleOutdoorsDropsFrostTenderAvocadoAndKeepsCoconutAboveFreezing() {
+    fun sevilleOutdoorsDropsCoconutAndAvocadoWhereFrostStillComes() {
         val plants = catalogueFrom(PLACE_BODY)!!.plants
         val names = recommendedCatalogueNames(plants, EXPOSURE_OUTDOOR, SEVILLE, SEVILLE_CLIMATE)
         assertFalse(names.contains("Avocado"))
+        assertFalse(names.contains("Coconut"))
+        assertTrue(names.contains("Tomato"))
+    }
+
+    @Test
+    fun singaporeOutdoorsKeepsCoconutWhenTheSeasonIsFrostFree() {
+        val plants = catalogueFrom(PLACE_BODY)!!.plants
+        val names = recommendedCatalogueNames(plants, EXPOSURE_OUTDOOR, SINGAPORE, SINGAPORE_CLIMATE)
         assertTrue(names.contains("Coconut"))
+        assertTrue(names.contains("Avocado"))
         assertTrue(names.contains("Tomato"))
     }
 
@@ -141,6 +150,17 @@ private val SEOUL =
         source = LOCATION_SOURCE_MANUAL,
     )
 
+private val SINGAPORE =
+    GardenPlace(
+        label = "Singapore",
+        latitude = 1.35,
+        longitude = 103.82,
+        timezone = "Asia/Singapore",
+        country = "SG",
+        admin1 = "Singapore",
+        source = LOCATION_SOURCE_MANUAL,
+    )
+
 private val PORTLAND_CLIMATE =
     ClimateReading(growingSeasonDays = 220, meanAnnualExtremeMinC = -8.0, hardinessZone = "8b")
 
@@ -152,6 +172,9 @@ private val SEVILLE_CLIMATE =
 
 private val SEOUL_CLIMATE =
     ClimateReading(growingSeasonDays = 210, meanAnnualExtremeMinC = -15.7, hardinessZone = "7a")
+
+private val SINGAPORE_CLIMATE =
+    ClimateReading(growingSeasonDays = 364, meanAnnualExtremeMinC = 23.0, hardinessZone = "13b")
 
 private const val CATALOGUE_BODY =
     """

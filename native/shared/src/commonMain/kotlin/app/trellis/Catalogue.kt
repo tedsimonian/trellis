@@ -21,7 +21,7 @@ data class CatalogueReading(
     val catalogueVersion: String,
 )
 
-private const val YEAR_DAYS = 365
+private const val FROST_FREE_SEASON_DAYS = 364
 
 private const val FREEZE_C = 0.0
 
@@ -156,6 +156,7 @@ private fun frostFactHolds(
     if (recordedMinF != null && extremeMinF(climate) < recordedMinF) return false
     if (frostIntolerant(frost) && placeHasFrost(climate)) return false
     if (freezeIntolerant(frost) && climate.meanAnnualExtremeMinC < FREEZE_C) return false
+    if (freezeSuitabilityOnly(frost) && placeHasFrost(climate)) return false
     return true
 }
 
@@ -174,8 +175,24 @@ private fun freezeIntolerant(frost: String): Boolean {
     return text.contains("not suitable for freezing") || text.contains("cannot survive freezing")
 }
 
+/**
+ * A freeze limit with no recorded minimum and no planting-after-frost timing cannot support a
+ * claim that the plant fits a place that still has frost.
+ */
+private fun freezeSuitabilityOnly(frost: String): Boolean {
+    val text = frost.lowercase()
+    if (!text.contains("not suitable for freezing")) return false
+    if (recordedMinimumF(frost) != null) return false
+    return !frostTiming(frost)
+}
+
+private fun frostTiming(frost: String): Boolean {
+    val text = frost.lowercase()
+    return text.contains("after") && text.contains("frost")
+}
+
 private fun placeHasFrost(climate: ClimateReading): Boolean =
-    climate.growingSeasonDays < YEAR_DAYS || climate.meanAnnualExtremeMinC < FREEZE_C
+    climate.growingSeasonDays < FROST_FREE_SEASON_DAYS || climate.meanAnnualExtremeMinC < FREEZE_C
 
 private fun recordedMinimumF(frost: String): Double? {
     val match = MINIMUM_F.find(frost) ?: return null
