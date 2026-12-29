@@ -51,7 +51,8 @@ extension JournalSession {
      now stays on the phone for the next pass.
      */
     func sendPhotos() async {
-        guard !sendingPhotos, let client = live.photos() else { return }
+        guard !sendingPhotos, let client = live.photos(), let ownerId = sessionStore.read()?.userId else { return }
+        photos = JournalPhotoKt.photosClaimed(photos: photos, ownerId: ownerId)
         sendingPhotos = true
         defer { sendingPhotos = false }
         var tried: [JournalPhoto] = []
@@ -85,14 +86,14 @@ extension JournalSession {
     }
 
     private func carriedPhoto(_ stored: StoredPhoto) -> JournalPhoto? {
-        guard let jpeg = stored.jpeg, let ownerId = sessionStore.read()?.userId else { return nil }
+        guard let jpeg = stored.jpeg else { return nil }
         let photoId = stored.id.lowercased()
         let taskId = stored.taskId ?? ""
         let answeredDay = diaryDays.first { day in day.lines.contains { $0.taskId == taskId } }
         guard photoFolder.keep(jpeg, photoId: photoId) else { return nil }
         return JournalPhoto(
             id: photoId,
-            ownerId: ownerId,
+            ownerId: sessionStore.read()?.userId ?? "",
             day: answeredDay?.id ?? gardenDayKey,
             taskId: taskId,
             state: .waiting

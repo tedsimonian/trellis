@@ -17,7 +17,7 @@ Today's page shows one pending task, the garden's local day, and the weather onl
 
 The rebuild API keeps a signed-in gardener's journal photos in a private bucket. Each photo belongs to one day's page and, when it has one, to a task on that page. Only its owner can read or delete it, and the place it was taken is dropped before it is stored. Deleting the account deletes its photos. Proof: `photo-routes.test.ts` and `photo-image.test.ts`.
 
-Both phones copy a picked photo into the app the moment it is added, without the place it was taken, so it is still there after a restart or with no signal. A photo waits on the phone until the API has it, and is sent when the connection returns. It stays with its task on today's page, then moves to the page its answer is written on. A small photo sits taped at a slight angle, and a tap opens it full size. Photos are not brought down to a new phone. Proof: `JournalPhotoTest.kt`, `PhotoClientTest.kt`, `StoredPhotosTest.kt` and `TapedPhotoTests.swift`.
+Both phones copy a picked photo into the app the moment it is added, without the place it was taken, so it is still there after a restart or with no signal. A photo waits on the phone until the API has it, and is sent when the connection returns. It stays with its task on today's page, then moves to the page its answer is written on. A small photo sits taped at a slight angle, and a tap opens it full size. Deleting the garden takes its photos off the phone at once and out of the account when there is a connection. No button removes a single photo. Photos are not brought down to a new phone. Proof: `JournalPhotoTest.kt`, `PhotoClientTest.kt`, `StoredPhotosTest.kt` and `TapedPhotoTests.swift`.
 
 ```mermaid
 flowchart LR

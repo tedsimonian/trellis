@@ -39,6 +39,20 @@ class JournalPhotoTest {
     }
 
     @Test
+    fun aPhotoKeptBeforePhotosHadOwnersIsSentOnceSomeoneSignsIn() {
+        val photos = listOf(page.copy(ownerId = ""), task.copy(ownerId = "someone else"))
+        assertNull(nextPhotoToSend(photos, "me", emptyList()))
+        assertEquals(page, nextPhotoToSend(photosClaimed(photos, "me"), "me", emptyList()))
+    }
+
+    @Test
+    fun aRemovalThatCannotGoYetIsTriedOnTheNextPass() {
+        val removed = photosRemoved(listOf(task.copy(state = PhotoState.Kept)))
+        val after = photosAfter(removed, removed.single(), PhotoAnswer.TryLater)
+        assertEquals(removed.single(), nextPhotoToSend(after, "me", emptyList()))
+    }
+
+    @Test
     fun aPhotoThatMovedWhileItWasSentIsSentAgain() {
         val moved = photosAnswered(listOf(task), "water", "2026-06-02")
         val after = photosAfter(moved, task, PhotoAnswer.Kept)

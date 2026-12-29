@@ -10,7 +10,8 @@ enum class PhotoState {
 /**
  * One photo taped into the journal. The image itself is a file on the phone named for [id].
  *
- * @param ownerId - the person who added it, so another account on this phone never sends it
+ * @param ownerId - the person who added it, so another account on this phone never sends it. Empty
+ * until someone signs in, for a photo kept before photos had owners
  * @param day - the garden day whose page holds it
  * @param taskId - empty when it belongs to the page rather than a task
  */
@@ -89,6 +90,14 @@ fun photoOnlyDays(
  * Takes every photo off the page and leaves the API to be told. The record goes once it answers.
  */
 fun photosRemoved(photos: List<JournalPhoto>): List<JournalPhoto> = photos.map { it.copy(state = PhotoState.Removing) }
+
+/**
+ * Gives each photo that has no owner to the person signed in.
+ */
+fun photosClaimed(
+    photos: List<JournalPhoto>,
+    ownerId: String,
+): List<JournalPhoto> = photos.map { if (it.ownerId.isEmpty()) it.copy(ownerId = ownerId) else it }
 
 /**
  * The next photo this person has to send or remove.
