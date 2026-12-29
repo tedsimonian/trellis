@@ -1,5 +1,8 @@
 package app.trellis.android.screens
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,16 +14,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.trellis.JournalTheme
 import app.trellis.LengthUnit
+import app.trellis.SITE_PAGE_HELP
+import app.trellis.SITE_PAGE_LICENCES
+import app.trellis.SITE_PAGE_PRIVACY
 import app.trellis.TemperatureUnit
 import app.trellis.android.R
+import app.trellis.android.cancelPendingTaskNotice
 import app.trellis.android.garden.CachedDiaryDay
 import app.trellis.android.garden.PhoneBook
 import app.trellis.android.journal.CircledButton
@@ -30,6 +39,9 @@ import app.trellis.android.journal.JournalScaffold
 import app.trellis.android.journal.TitleSize
 import app.trellis.android.journal.UnderlinedLink
 import app.trellis.android.journal.journalColors
+import app.trellis.android.noticePermissionNeeded
+import app.trellis.android.openSitePage
+import app.trellis.android.schedulePendingTaskNotice
 
 @Composable
 fun DiaryScreen(
@@ -96,6 +108,8 @@ fun SettingsScreen(
         UnderlinedLink(stringResource(R.string.delete_account), onClick = onDeleteAccount)
         Spacer(Modifier.height(12.dp))
         UnderlinedLink(stringResource(R.string.sign_out), onClick = onSignOut)
+        Spacer(Modifier.height(12.dp))
+        SitePageLinks()
         Spacer(Modifier.height(28.dp))
         HandText(
             stringResource(R.string.version_line, appVersion),
@@ -194,21 +208,82 @@ fun UnitsScreen(
 }
 
 @Composable
+private fun SitePageLinks() {
+    val context = LocalContext.current
+    UnderlinedLink(stringResource(R.string.privacy_policy)) {
+        openSitePage(context, SITE_PAGE_PRIVACY)
+    }
+    Spacer(Modifier.height(12.dp))
+    UnderlinedLink(stringResource(R.string.help_and_feedback)) {
+        openSitePage(context, SITE_PAGE_HELP)
+    }
+    Spacer(Modifier.height(12.dp))
+    UnderlinedLink(stringResource(R.string.open_source_licences)) {
+        openSitePage(context, SITE_PAGE_LICENCES)
+    }
+}
+
+@Composable
 fun NotificationsScreen(
     on: Boolean,
+    pendingHeadline: String?,
     onChange: (Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val permission =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            onChange(granted)
+            if (granted) {
+                schedulePendingTaskNotice(context, pendingHeadline)
+            } else {
+                cancelPendingTaskNotice(context)
+            }
+        }
+    LaunchedEffect(on, pendingHeadline) {
+        if (!on) {
+            cancelPendingTaskNotice(context)
+            return@LaunchedEffect
+        }
+        if (noticePermissionNeeded(context)) {
+            permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            schedulePendingTaskNotice(context, pendingHeadline)
+        }
+    }
     JournalScaffold {
         SetupHead(stringResource(R.string.notifications_kicker))
         HandText(stringResource(R.string.a_tap_when_needed), size = TitleSize)
         HandText(stringResource(R.string.notifications_hint), color = journalColors().mute)
         Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CircledButton(stringResource(R.string.on), selected = on) { onChange(true) }
-            CircledButton(stringResource(R.string.off), selected = !on) { onChange(false) }
-        }
+        NoticeChoices(
+            on = on,
+            onTurnOn = {
+                if (noticePermissionNeeded(context)) {
+                    permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    onChange(true)
+                    schedulePendingTaskNotice(context, pendingHeadline)
+                }
+            },
+            onTurnOff = {
+                onChange(false)
+                cancelPendingTaskNotice(context)
+            },
+        )
         Spacer(Modifier.height(16.dp))
         CircledButton(stringResource(R.string.back), onClick = onBack)
+    }
+}
+
+@Composable
+private fun NoticeChoices(
+    on: Boolean,
+    onTurnOn: () -> Unit,
+    onTurnOff: () -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        CircledButton(stringResource(R.string.on), selected = on, onClick = onTurnOn)
+        CircledButton(stringResource(R.string.off), selected = !on, onClick = onTurnOff)
     }
 }

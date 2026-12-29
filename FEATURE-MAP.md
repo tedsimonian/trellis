@@ -191,7 +191,7 @@ flowchart LR
   end
 
   Journal_Settings["Settings: Journal themes, Units, Notifications, Delete account<br/>✗ unproven"]:::unproven
-  about_pages["Privacy policy, Help and feedback, Open-source licences: open in the browser<br/>✗ unproven"]:::unproven
+  about_pages["Privacy policy, Help and feedback, Open-source licences: open in the browser<br/>✓ SitePagesTest.kt<br/>✓ SitePagesTests.swift"]
 
   Tab_You --> YouStack_You
   YouStack_You -->|Location| YouStack_City

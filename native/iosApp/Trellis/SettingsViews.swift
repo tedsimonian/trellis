@@ -1,3 +1,4 @@
+import Shared
 import SwiftUI
 
 struct SettingsView: View {
@@ -30,6 +31,15 @@ struct SettingsView: View {
                         session.settingsPane = "delete"
                     }
                     WrittenLink(title: JournalCopy.signOut, theme: session.theme, action: session.signOut)
+                    WrittenLink(title: JournalCopy.privacyPolicy, theme: session.theme) {
+                        openSitePage(SitePagesKt.SITE_PAGE_PRIVACY)
+                    }
+                    WrittenLink(title: JournalCopy.helpAndFeedback, theme: session.theme) {
+                        openSitePage(SitePagesKt.SITE_PAGE_HELP)
+                    }
+                    WrittenLink(title: JournalCopy.openSourceLicences, theme: session.theme) {
+                        openSitePage(SitePagesKt.SITE_PAGE_LICENCES)
+                    }
                     Text(JournalCopy.versionLine)
                         .font(JournalFont.hand(JournalMeasure.handwrittenSmall))
                         .foregroundStyle(session.theme.muted)
@@ -182,6 +192,7 @@ struct NotificationsView: View {
                             selected: session.settings.notificationsOn
                         ) {
                             session.updateSettings { $0.notificationsOn = true }
+                            TaskNotice.apply(on: true, headline: session.pendingTasks.first?.title)
                         }
                         CircledButton(
                             title: JournalCopy.off,
@@ -189,6 +200,7 @@ struct NotificationsView: View {
                             selected: !session.settings.notificationsOn
                         ) {
                             session.updateSettings { $0.notificationsOn = false }
+                            TaskNotice.cancel()
                         }
                     }
                     Spacer()
@@ -202,5 +214,10 @@ struct NotificationsView: View {
                 .foregroundStyle(session.theme.ink)
             }
         )
+        .onAppear {
+            if session.settings.notificationsOn {
+                TaskNotice.apply(on: true, headline: session.pendingTasks.first?.title)
+            }
+        }
     }
 }
