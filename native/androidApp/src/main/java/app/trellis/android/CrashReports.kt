@@ -3,6 +3,7 @@ package app.trellis.android
 import android.app.Application
 import app.trellis.CRASH_REPORT_BREADCRUMB_KEYS
 import app.trellis.CRASH_REPORT_CONTEXTS
+import app.trellis.crashReportEnvironment
 import app.trellis.crashReportErrorText
 import app.trellis.crashReportUrl
 import io.sentry.Breadcrumb
@@ -40,6 +41,7 @@ internal fun configureAndroidCrashReports(
     release: String,
 ) {
     options.release = release
+    options.environment = crashReportEnvironment(isDebugBuild = BuildConfig.DEBUG)
     options.setTag("surface", ANDROID_SURFACE)
     options.beforeBreadcrumb = SentryOptions.BeforeBreadcrumbCallback { breadcrumb, _ -> privateBreadcrumb(breadcrumb) }
     options.beforeSendTransaction = SentryOptions.BeforeSendTransactionCallback { _, _ -> null }

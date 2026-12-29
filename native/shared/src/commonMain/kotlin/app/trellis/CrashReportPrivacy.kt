@@ -43,6 +43,12 @@ private val FIXED_ERROR_TEXT =
     )
 
 /**
+ * Names where a crash report came from, so a developer's own build is never counted as a
+ * gardener's.
+ */
+fun crashReportEnvironment(isDebugBuild: Boolean): String = if (isDebugBuild) "development" else "production"
+
+/**
  * Keeps the scheme, host and fixed path words of a web address. The query, fragment and sign-in
  * part are dropped, and a path segment that could be an ID, a token or an email address is masked.
  * A lowercase word in a path is kept, so an endpoint must never put a gardener's value there.

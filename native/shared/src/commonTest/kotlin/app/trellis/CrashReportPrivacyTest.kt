@@ -40,4 +40,10 @@ class CrashReportPrivacyTest {
         assertEquals("Index out of range", crashReportErrorText("Testville > Fatal error: Index out of range"))
         assertEquals(REMOVED_FROM_CRASH_REPORT, crashReportErrorText("latitude == 12.345"))
     }
+
+    @Test
+    fun onlyAReleaseBuildReportsAsProduction() {
+        assertEquals("production", crashReportEnvironment(isDebugBuild = false))
+        assertEquals("development", crashReportEnvironment(isDebugBuild = true))
+    }
 }

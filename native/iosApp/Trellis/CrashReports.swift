@@ -6,6 +6,12 @@ private let iosSurface = "ios"
 private let transactionEventType = "transaction"
 private let addressKey = "url"
 
+#if DEBUG
+private let isDebugBuild = true
+#else
+private let isDebugBuild = false
+#endif
+
 func startIosCrashReports() {
     guard let release = iosRelease(), let dsn = iosCrashDsn() else { return }
     SentrySDK.start { options in
@@ -21,6 +27,7 @@ func startIosCrashReports() {
 /// email and tokens out of it. Performance traces carry web addresses too, so none is sent.
 func configureIosCrashReports(_ options: Options, release: String) {
     options.releaseName = release
+    options.environment = CrashReportPrivacyKt.crashReportEnvironment(isDebugBuild: isDebugBuild)
     options.beforeBreadcrumb = privateBreadcrumb
     options.beforeSend = { event in
         guard event.type != transactionEventType else { return nil }

@@ -9,7 +9,9 @@ private let testLongitude = -67.891
 private let gardenerValues = [
     "12.345", "67.891", "Testville", "someone@example.com", "secret-token", "latitude=", "name="
 ]
-private let forecastURL = "https://api.open-meteo.com/v1/forecast"
+private let lookupURLs: Set = [
+    "https://api.open-meteo.com/v1/forecast", "https://geocoding-api.open-meteo.com/v1/search"
+]
 private let releaseUnderTest = "0.0.0-test"
 
 @MainActor @Suite(.serialized) final class CrashReportsTests {
@@ -19,7 +21,7 @@ private let releaseUnderTest = "0.0.0-test"
     /// app has cleaned it and then drops it, and the DSN names no real host, so nothing is sent. Off the
     /// main actor, the reporter starts watching requests late and can miss the first one.
     init() {
-        URLProtocol.registerClass(StubbedWeather.self)
+        URLProtocol.registerClass(StubbedOpenMeteo.self)
         SentrySDK.close()
         SentrySDK.start { [caught] options in
             options.dsn = "https://public@crash-reports.invalid/1"
@@ -34,9 +36,9 @@ private let releaseUnderTest = "0.0.0-test"
         SentrySDK.configureScope { $0.clearBreadcrumbs() }
     }
 
-    @Test func aWeatherRequestLeavesNoPlaceInALaterReport() async throws {
+    @Test func placeLookupsLeaveNoPlaceInALaterReport() async throws {
         let transaction = SentrySDK.startTransaction(name: "weather", operation: "test", bindToScope: true)
-        await askForWeather(status: 200)
+        await lookUpPlace(status: 200)
         transaction.finish()
         SentrySDK.capture(error: NSError(
             domain: "Lookup",
@@ -45,19 +47,19 @@ private let releaseUnderTest = "0.0.0-test"
         ))
 
         let report = try await caught.first(ofType: "Lookup")
-        let request = try #require(report.breadcrumbs?.first { $0.category == "http" })
-        #expect(request.data?["url"] as? String == forecastURL)
-        #expect(request.data?["status_code"] as? Int == 200)
+        let requests = (report.breadcrumbs ?? []).filter { $0.category == "http" }
+        #expect(Set(requests.compactMap { $0.data?["url"] as? String }) == lookupURLs)
+        #expect(requests.allSatisfy { $0.data?["status_code"] as? Int == 200 })
         try expectNoGardenerValues()
     }
 
-    @Test func aFailedRequestIsReportedWithoutItsQuery() async throws {
-        await askForWeather(status: 500)
+    @Test func failedLookupsAreReportedWithoutTheirQueries() async throws {
+        await lookUpPlace(status: 500)
 
-        let report = try await caught.first(ofType: "HTTPClientError")
-        #expect(report.request?.url == forecastURL)
-        #expect(report.request?.queryString == nil)
-        #expect(report.exceptions?.first?.value == "HTTP Client Error with status code: 500")
+        let reports = try await caught.first(lookupURLs.count, ofType: "HTTPClientError")
+        #expect(Set(reports.compactMap { $0.request?.url }) == lookupURLs)
+        #expect(reports.allSatisfy { $0.request?.queryString == nil })
+        #expect(reports.allSatisfy { $0.exceptions?.first?.value == "HTTP Client Error with status code: 500" })
         try expectNoGardenerValues()
     }
 
@@ -75,14 +77,17 @@ private let releaseUnderTest = "0.0.0-test"
         let report = try await caught.first()
         #expect(report.user?.userId == "phone")
         #expect(report.releaseName == releaseUnderTest)
+        #expect(report.environment == "development")
         try expectNoGardenerValues()
     }
 
-    private func askForWeather(status: Int) async {
-        StubbedWeather.status = status
-        _ = await Task.detached {
-            PlaceLookup(http: PlatformHttp_iosKt.platformHttpCall())
-                .timezoneAt(latitude: testLatitude, longitude: testLongitude)
+    /// Sends the app's own place search and weather request, the two that carry a gardener's place.
+    private func lookUpPlace(status: Int) async {
+        StubbedOpenMeteo.status = status
+        await Task.detached {
+            let lookup = PlaceLookup(http: PlatformHttp_iosKt.platformHttpCall())
+            _ = lookup.search(name: "Testville")
+            _ = lookup.timezoneAt(latitude: testLatitude, longitude: testLongitude)
         }.value
     }
 
@@ -109,20 +114,25 @@ private final class CaughtEvents: @unchecked Sendable {
     }
 
     func first(ofType type: String? = nil) async throws -> Event {
+        try #require(await first(1, ofType: type).first)
+    }
+
+    func first(_ count: Int, ofType type: String?) async throws -> [Event] {
         for _ in 0..<50 {
-            if let event = all.first(where: { type == nil || $0.exceptions?.first?.type == type }) { return event }
+            let matches = all.filter { type == nil || $0.exceptions?.first?.type == type }
+            if matches.count >= count { return matches }
             try await Task.sleep(for: .milliseconds(100))
         }
-        return try #require(nil as Event?, "no report was made")
+        return try #require(nil as [Event]?, "too few reports were made")
     }
 }
 
-private final class StubbedWeather: URLProtocol {
+private final class StubbedOpenMeteo: URLProtocol {
     nonisolated(unsafe) static var status = 200
 
-    /// Answers the weather host inside the test, so no request leaves the phone.
+    /// Answers the place and weather hosts inside the test, so no request leaves the phone.
     override static func canInit(with request: URLRequest) -> Bool {
-        request.url?.host == "api.open-meteo.com"
+        request.url?.host?.hasSuffix("open-meteo.com") ?? false
     }
 
     override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }

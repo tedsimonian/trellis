@@ -22,6 +22,8 @@ import kotlin.test.assertFalse
 
 private const val FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 private const val FORECAST_QUERY = "latitude=12.345&longitude=-67.891"
+private const val SEARCH_URL = "https://geocoding-api.open-meteo.com/v1/search"
+private const val SEARCH_QUERY = "name=Testville&count=5"
 private const val SERVER_ERROR = 500
 private val GARDENER_VALUES = listOf("12.345", "67.891", "Testville", "someone@example.com", "secret-token")
 
@@ -46,10 +48,12 @@ class CrashReportsTest {
     fun stopCrashReports() = Sentry.close()
 
     @Test
-    fun aWeatherRequestLeavesNoPlaceInALaterReport() {
+    fun placeLookupsLeaveNoPlaceInALaterReport() {
+        Sentry.addBreadcrumb(Breadcrumb.http("$SEARCH_URL?$SEARCH_QUERY", "GET", SERVER_ERROR))
         Sentry.addBreadcrumb(Breadcrumb.http("$FORECAST_URL?$FORECAST_QUERY", "GET", SERVER_ERROR))
         Sentry.captureException(IllegalArgumentException("latitude == 12.345 for Testville"))
 
+        assertContains(network.sent(), SEARCH_URL)
         assertContains(network.sent(), FORECAST_URL)
         assertContains(network.sent(), "IllegalArgumentException")
         assertNoGardenerValues()
@@ -59,14 +63,14 @@ class CrashReportsTest {
     fun aFailedRequestIsReportedWithoutItsQuery() {
         val failed =
             Request().apply {
-                url = "$FORECAST_URL?$FORECAST_QUERY"
-                queryString = FORECAST_QUERY
+                url = "$SEARCH_URL?$SEARCH_QUERY"
+                queryString = SEARCH_QUERY
                 method = "GET"
                 headers = mapOf("X-Session" to "secret-token")
             }
         Sentry.captureEvent(SentryEvent(Exception("$FORECAST_URL?$FORECAST_QUERY failed")).apply { request = failed })
 
-        assertContains(network.sent(), "\"url\":\"$FORECAST_URL\"")
+        assertContains(network.sent(), "\"url\":\"$SEARCH_URL\"")
         assertNoGardenerValues()
     }
 
@@ -84,6 +88,7 @@ class CrashReportsTest {
         }
 
         assertContains(network.sent(), "\"id\":\"phone\"")
+        assertContains(network.sent(), "\"environment\":\"development\"")
         assertNoGardenerValues()
     }
 
