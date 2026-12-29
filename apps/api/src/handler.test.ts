@@ -123,8 +123,7 @@ function testDeps(): ApiDependencies {
     env: {
       SUPABASE_URL: 'https://aaaaaaaaaaaaaaaaaaaa.supabase.co',
       SUPABASE_SECRET_KEY: 'sb_secret_test',
-      CLERK_GARDEN_SECRET_KEY: 'unused',
-      CLERK_GARDEN_PUBLISHABLE_KEY: 'unused',
+      SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
       posthog: null,
     },
     store: unusedStore(),
