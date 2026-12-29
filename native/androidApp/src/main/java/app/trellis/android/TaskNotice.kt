@@ -10,17 +10,34 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import app.trellis.PENDING_TASK_NOTICE_DELAY_SECONDS
+import app.trellis.MISSED_TASK_REMINDER_DELAY_SECONDS
+import app.trellis.PlannedTaskReminder
+import app.trellis.android.garden.GardenDisk
+import app.trellis.android.garden.PhoneBook
+import app.trellis.plannedTaskReminders
+import app.trellis.reminderSentKey
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
 
 const val TASK_NOTICE_CHANNEL = "garden-tasks"
-
-const val TASK_NOTICE_ID = 41
 
 const val TASK_NOTICE_ACTION = "app.trellis.android.PENDING_TASK_NOTICE"
 
 const val TASK_NOTICE_HEADLINE = "headline"
 
+const val TASK_NOTICE_TASK_ID = "taskId"
+
+const val TASK_NOTICE_DAY = "day"
+
 private const val MILLIS_PER_SECOND = 1_000L
+
+private const val NOTICE_PREFS = "trellis.notices"
+
+private const val SENT_KEY = "sent"
+
+private const val IDS_KEY = "ids"
 
 /**
  * True when this phone may show a notice. Android 13 asks first; older phones already allow it.
@@ -38,46 +55,47 @@ fun noticePermissionNeeded(context: Context): Boolean =
     Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !noticePermissionGranted(context)
 
 /**
- * Schedules a local notice for a pending task already stored on the phone. A missing headline
- * cancels any notice already waiting. Nothing here talks to a server.
- *
- * @param headline the pending task already on the phone, or null when none is waiting
+ * Rebuilds today's local reminders from the garden book already stored on the phone.
  */
-fun schedulePendingTaskNotice(
-    context: Context,
-    headline: String?,
-) {
-    cancelPendingTaskNotice(context)
-    val body = headline?.trim().orEmpty()
-    if (body.isEmpty() || !noticePermissionGranted(context)) return
-    ensureNoticeChannel(context)
-    val alarm = context.getSystemService(AlarmManager::class.java)
-    alarm.setAndAllowWhileIdle(
-        AlarmManager.RTC_WAKEUP,
-        System.currentTimeMillis() + PENDING_TASK_NOTICE_DELAY_SECONDS * MILLIS_PER_SECOND,
-        noticeIntent(context, body),
-    )
+fun syncStoredTaskReminders(context: Context) {
+    syncTaskReminders(context, GardenDisk(context).read())
 }
 
 /**
- * Drops a waiting local notice when notifications are off or no task remains.
+ * Cancels waiting reminders and, when notices are on, schedules one for each open physical task.
+ */
+fun syncTaskReminders(
+    context: Context,
+    book: PhoneBook,
+) {
+    cancelScheduledReminders(context)
+    if (!book.settings.notificationsOn || !noticePermissionGranted(context)) return
+    val day = gardenDay(book)
+    val planned = plannedTaskReminders(book.pending, day, sentReminderKeys(context))
+    planned.forEach { reminder ->
+        scheduleTaskReminder(context, reminder, gardenZone(book))
+    }
+    storeScheduledIds(context, planned.map { it.taskId })
+}
+
+/**
+ * Drops every waiting local reminder and any notice already shown.
  */
 fun cancelPendingTaskNotice(context: Context) {
-    val alarm = context.getSystemService(AlarmManager::class.java)
-    alarm.cancel(noticeIntent(context, ""))
-    context.getSystemService(NotificationManager::class.java).cancel(TASK_NOTICE_ID)
+    cancelScheduledReminders(context)
 }
 
 /**
- * Shows the local notice for the pending task named in the alarm.
- *
- * @param headline the pending task already on the phone
+ * Records that this task already reminded today, then shows the notice.
  */
 fun showPendingTaskNotice(
     context: Context,
+    taskId: String,
+    day: String,
     headline: String,
 ) {
     if (!noticePermissionGranted(context) || headline.isBlank()) return
+    markReminderSent(context, taskId, day)
     ensureNoticeChannel(context)
     val notice =
         Notification
@@ -90,24 +108,107 @@ fun showPendingTaskNotice(
             .build()
     context
         .getSystemService(NotificationManager::class.java)
-        .notify(TASK_NOTICE_ID, notice)
+        .notify(noticeId(taskId), notice)
+}
+
+private fun scheduleTaskReminder(
+    context: Context,
+    reminder: PlannedTaskReminder,
+    zone: ZoneId,
+) {
+    ensureNoticeChannel(context)
+    val alarm = context.getSystemService(AlarmManager::class.java)
+    alarm.setAndAllowWhileIdle(
+        AlarmManager.RTC_WAKEUP,
+        reminderFireAt(reminder, zone),
+        noticeIntent(context, reminder),
+    )
+}
+
+private fun reminderFireAt(
+    reminder: PlannedTaskReminder,
+    zone: ZoneId,
+): Long {
+    val planned =
+        ZonedDateTime
+            .of(LocalDate.parse(reminder.day), LocalTime.of(reminder.hour, 0), zone)
+            .toInstant()
+            .toEpochMilli()
+    val now = System.currentTimeMillis()
+    if (planned > now) return planned
+    return now + MISSED_TASK_REMINDER_DELAY_SECONDS * MILLIS_PER_SECOND
+}
+
+private fun gardenDay(book: PhoneBook): String = LocalDate.now(gardenZone(book)).toString()
+
+private fun gardenZone(book: PhoneBook): ZoneId {
+    val named =
+        book.setup.location
+            ?.timezone
+            ?.trim()
+            .orEmpty()
+    return runCatching { if (named.isEmpty()) ZoneId.systemDefault() else ZoneId.of(named) }
+        .getOrDefault(ZoneId.systemDefault())
+}
+
+private fun cancelScheduledReminders(context: Context) {
+    val alarm = context.getSystemService(AlarmManager::class.java)
+    val manager = context.getSystemService(NotificationManager::class.java)
+    scheduledIds(context).forEach { taskId ->
+        alarm.cancel(noticeIntent(context, taskId, "", ""))
+        manager.cancel(noticeId(taskId))
+    }
+    storeScheduledIds(context, emptyList())
 }
 
 private fun noticeIntent(
     context: Context,
+    reminder: PlannedTaskReminder,
+): PendingIntent = noticeIntent(context, reminder.taskId, reminder.day, reminder.headline)
+
+private fun noticeIntent(
+    context: Context,
+    taskId: String,
+    day: String,
     headline: String,
 ): PendingIntent {
     val intent =
         Intent(context, TaskNoticeReceiver::class.java)
             .setAction(TASK_NOTICE_ACTION)
+            .putExtra(TASK_NOTICE_TASK_ID, taskId)
+            .putExtra(TASK_NOTICE_DAY, day)
             .putExtra(TASK_NOTICE_HEADLINE, headline)
     return PendingIntent.getBroadcast(
         context,
-        TASK_NOTICE_ID,
+        noticeId(taskId),
         intent,
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 }
+
+private fun noticeId(taskId: String): Int = taskId.hashCode() and Int.MAX_VALUE
+
+private fun sentReminderKeys(context: Context): Set<String> = noticePrefs(context).getStringSet(SENT_KEY, emptySet()).orEmpty()
+
+private fun markReminderSent(
+    context: Context,
+    taskId: String,
+    day: String,
+) {
+    val next = sentReminderKeys(context) + reminderSentKey(taskId, day)
+    noticePrefs(context).edit().putStringSet(SENT_KEY, next).apply()
+}
+
+private fun scheduledIds(context: Context): Set<String> = noticePrefs(context).getStringSet(IDS_KEY, emptySet()).orEmpty()
+
+private fun storeScheduledIds(
+    context: Context,
+    ids: List<String>,
+) {
+    noticePrefs(context).edit().putStringSet(IDS_KEY, ids.toSet()).apply()
+}
+
+private fun noticePrefs(context: Context) = context.getSharedPreferences(NOTICE_PREFS, Context.MODE_PRIVATE)
 
 private fun ensureNoticeChannel(context: Context) {
     val manager = context.getSystemService(NotificationManager::class.java)

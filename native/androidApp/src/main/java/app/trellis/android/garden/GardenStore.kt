@@ -41,6 +41,7 @@ class GardenStore(
     private val places: PlaceLookup,
     private val forecast: DayForecast,
     private val services: LiveServices,
+    private val onBookWritten: (PhoneBook) -> Unit = {},
 ) {
     var book by mutableStateOf(disk.read())
         private set
@@ -101,6 +102,7 @@ class GardenStore(
     fun write(next: PhoneBook) {
         book = next
         disk.write(next)
+        onBookWritten(next)
     }
 
     fun update(change: (PhoneBook) -> PhoneBook) {

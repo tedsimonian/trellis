@@ -179,7 +179,7 @@ flowchart LR
     YouStack_You["Your settings<br/>✗ unproven"]:::unproven
     YouStack_City["Location<br/>✗ unproven"]:::unproven
     YouStack_Time["Your time<br/>✗ unproven"]:::unproven
-    YouStack_Notifications["Notifications<br/>✗ unproven"]:::unproven
+    YouStack_Notifications["Notifications<br/>✓ TaskNoticeTest.kt<br/>✓ TaskNoticeTests.swift"]
     YouStack_Sensors["Sensors<br/>✓ sensor-days.test.ts"]
     YouStack_ConnectEcowitt["Connect an Ecowitt station<br/>✓ connect.test.ts<br/>✓ engine-routes.test.ts<br/>✓ verify-trellis › engine-routes › Sensors"]
     YouStack_Sensor["One sensor and its rain this week<br/>✓ rain-week.test.ts"]

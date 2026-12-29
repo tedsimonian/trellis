@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 @main
 struct TrellisApp: App {
@@ -7,6 +8,7 @@ struct TrellisApp: App {
     init() {
         startIosCrashReports()
         ClerkGardenAuth.configureIfNeeded()
+        UNUserNotificationCenter.current().delegate = TaskNoticeCenter.shared
     }
 
     var body: some Scene {

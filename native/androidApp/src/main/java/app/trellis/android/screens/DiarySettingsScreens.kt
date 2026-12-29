@@ -41,7 +41,7 @@ import app.trellis.android.journal.UnderlinedLink
 import app.trellis.android.journal.journalColors
 import app.trellis.android.noticePermissionNeeded
 import app.trellis.android.openSitePage
-import app.trellis.android.schedulePendingTaskNotice
+import app.trellis.android.syncStoredTaskReminders
 
 const val JOURNAL_APP_VERSION = "0.1.0-beta"
 
@@ -227,7 +227,6 @@ private fun SitePageLinks() {
 @Composable
 fun NotificationsScreen(
     on: Boolean,
-    pendingHeadline: String?,
     onChange: (Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -236,12 +235,12 @@ fun NotificationsScreen(
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             onChange(granted)
             if (granted) {
-                schedulePendingTaskNotice(context, pendingHeadline)
+                syncStoredTaskReminders(context)
             } else {
                 cancelPendingTaskNotice(context)
             }
         }
-    LaunchedEffect(on, pendingHeadline) {
+    LaunchedEffect(on) {
         if (!on) {
             cancelPendingTaskNotice(context)
             return@LaunchedEffect
@@ -249,7 +248,7 @@ fun NotificationsScreen(
         if (noticePermissionNeeded(context)) {
             permission.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
-            schedulePendingTaskNotice(context, pendingHeadline)
+            syncStoredTaskReminders(context)
         }
     }
     JournalScaffold {
@@ -264,7 +263,7 @@ fun NotificationsScreen(
                     permission.launch(Manifest.permission.POST_NOTIFICATIONS)
                 } else {
                     onChange(true)
-                    schedulePendingTaskNotice(context, pendingHeadline)
+                    syncStoredTaskReminders(context)
                 }
             },
             onTurnOff = {

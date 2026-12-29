@@ -84,7 +84,6 @@ import app.trellis.android.screens.TimeScreen
 import app.trellis.android.screens.TodayScreen
 import app.trellis.android.screens.UnitsScreen
 import app.trellis.android.screens.spaceKicker
-import app.trellis.pendingTaskNoticeHeadline
 import app.trellis.platformHttpCall
 import app.trellis.todayPageFrom
 import com.clerk.api.Clerk
@@ -110,6 +109,7 @@ fun TrellisApp(services: LiveServices) {
                 places = PlaceLookup(http),
                 forecast = DayForecast(http),
                 services = services,
+                onBookWritten = { next -> syncTaskReminders(context, next) },
             )
         }
     val clerkSignIn = remember { ClerkSignIn() }
@@ -528,7 +528,6 @@ fun TrellisApp(services: LiveServices) {
             Destination.SettingsNotifications -> {
                 NotificationsScreen(
                     on = book.settings.notificationsOn,
-                    pendingHeadline = pendingTaskNoticeHeadline(book.pending),
                     onChange = { on -> store.setNotifications(on) },
                     onBack = { store.go(Destination.Settings) },
                 )
