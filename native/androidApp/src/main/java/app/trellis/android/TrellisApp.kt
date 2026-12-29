@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import app.trellis.CatalogueReading
 import app.trellis.DayForecast
 import app.trellis.Destination
 import app.trellis.EXPOSURE_GREENHOUSE
@@ -51,7 +52,6 @@ import app.trellis.android.garden.WeatherKind
 import app.trellis.android.garden.emptyContainer
 import app.trellis.android.garden.greenhouseKindOf
 import app.trellis.android.garden.greenhouseLabel
-import app.trellis.android.garden.matchingCatalogue
 import app.trellis.android.garden.nowIso
 import app.trellis.android.garden.outdoorLabel
 import app.trellis.android.garden.outdoorPlaceOf
@@ -93,8 +93,10 @@ import app.trellis.android.screens.UnitsScreen
 import app.trellis.android.screens.spaceKicker
 import app.trellis.canAddPlant
 import app.trellis.canAddSpace
+import app.trellis.matchingCatalogueNames
 import app.trellis.pendingTaskNoticeHeadline
 import app.trellis.platformHttpCall
+import app.trellis.recommendedCatalogueNames
 import app.trellis.todayPageFrom
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -137,6 +139,8 @@ fun TrellisApp(
     var typedPlace by remember { mutableStateOf("") }
     var placeMatches by remember { mutableStateOf<List<GardenPlace>>(emptyList()) }
     var catalogueTyped by remember { mutableStateOf("") }
+    var catalogue by remember { mutableStateOf<CatalogueReading?>(null) }
+    var catalogueLoading by remember { mutableStateOf(false) }
     var shortWait by remember { mutableStateOf(false) }
     var loadingStage by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
@@ -184,6 +188,17 @@ fun TrellisApp(
         }
         delay(250)
         placeMatches = withContext(Dispatchers.IO) { store.searchPlaces(typedPlace) }
+    }
+
+    LaunchedEffect(store.destination) {
+        val onPlantLists =
+            store.destination == Destination.SetupPlantsAdd ||
+                store.destination == Destination.SetupPlantsCatalogue ||
+                store.destination == Destination.GardenAddPlant
+        if (!onPlantLists || catalogue != null) return@LaunchedEffect
+        catalogueLoading = true
+        catalogue = withContext(Dispatchers.IO) { services.api()?.readCatalogue() }
+        catalogueLoading = false
     }
 
     val locationPermission =
@@ -416,6 +431,8 @@ fun TrellisApp(
                     line = plantsChosenLine(book, context),
                     kicker = spaceKicker(book.setup),
                     chosen = book.setup.plants.map { it.name },
+                    recommended = recommendedFor(book, catalogue),
+                    loading = catalogueLoading,
                     onPick = { plant -> store.togglePlant(plant) },
                     onCatalogue = { store.go(Destination.SetupPlantsCatalogue) },
                     onBack = {
@@ -432,7 +449,7 @@ fun TrellisApp(
             Destination.SetupPlantsCatalogue -> {
                 CatalogueScreen(
                     typed = catalogueTyped,
-                    matches = matchingCatalogue(catalogueTyped),
+                    matches = matchingCatalogueNames(catalogue?.plants.orEmpty(), catalogueTyped),
                     onTyped = { catalogueTyped = it },
                     onPick = { plant -> store.togglePlant(plant) },
                     onBack = { store.go(if (book.addingFromBook) Destination.GardenAddPlant else Destination.SetupPlantsAdd) },
@@ -684,6 +701,8 @@ fun TrellisApp(
                     line = plantsChosenLine(book, context),
                     kicker = spaceKicker(book.setup),
                     chosen = book.setup.plants.map { it.name },
+                    recommended = recommendedFor(book, catalogue),
+                    loading = catalogueLoading,
                     onPick = { plant -> store.togglePlant(plant) },
                     onCatalogue = { store.go(Destination.SetupPlantsCatalogue) },
                     onBack = {
@@ -847,6 +866,17 @@ private fun readPhonePlace(
         city = address?.locality ?: address?.subAdminArea,
     )
 }
+
+private fun recommendedFor(
+    book: PhoneBook,
+    catalogue: CatalogueReading?,
+): List<String> =
+    recommendedCatalogueNames(
+        plants = catalogue?.plants.orEmpty(),
+        exposure = book.setup.exposure,
+        place = book.setup.location,
+        growingSeasonDays = null,
+    )
 
 private fun speechIntent(): Intent =
     Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(
