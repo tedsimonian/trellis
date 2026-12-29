@@ -372,6 +372,25 @@ importers:
         specifier: ^4.1.12
         version: 4.4.3
 
+  packages/journal-tasks:
+    dependencies:
+      '@trellis/crop-schema':
+        specifier: workspace:*
+        version: link:../crop-schema
+      '@trellis/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@trellis/task-engine':
+        specifier: workspace:*
+        version: link:../task-engine
+      zod:
+        specifier: ^4.1.12
+        version: 4.4.3
+    devDependencies:
+      '@trellis/climate':
+        specifier: workspace:*
+        version: link:../climate
+
   packages/local-advice:
     dependencies:
       '@trellis/climate':
