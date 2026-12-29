@@ -243,9 +243,15 @@ importers:
       '@trellis/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@trellis/journal-tasks':
+        specifier: workspace:*
+        version: link:../../packages/journal-tasks
       '@trellis/local-advice':
         specifier: workspace:*
         version: link:../../packages/local-advice
+      '@trellis/open-meteo':
+        specifier: workspace:*
+        version: link:../../packages/open-meteo
       '@trellis/task-engine':
         specifier: workspace:*
         version: link:../../packages/task-engine

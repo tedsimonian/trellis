@@ -610,6 +610,7 @@ const GARDENER_COPY_FILES = [
   'packages/task-engine/src/templates/*.ts',
   'packages/task-engine/src/verbs.ts',
   'packages/climate/src/frost-date-guard.ts',
+  'packages/journal-tasks/src/action-name.ts',
   'apps/engine/src/copy.ts',
   'apps/engine/src/notify/copy.ts',
 ];

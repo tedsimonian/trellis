@@ -13,6 +13,7 @@
     "api:dev": "tsx apps/api/src/dev-server.ts",
     "engine:dev": "INNGEST_DEV=1 tsx apps/engine/src/dev-server.ts",
     "engine:pass": "tsx apps/engine/src/run-once.ts",
+    "engine:journal-page": "tsx apps/engine/src/functions/journal-page-once.ts",
     "engine:inngest": "npx inngest-cli@latest dev -u http://127.0.0.1:3010/api/inngest",
     "typecheck": "tsc --build --force && tsc --noEmit -p apps/app/tsconfig.json && tsc --noEmit -p packages/task-engine/tsconfig.json",
     "lint": "eslint .",
