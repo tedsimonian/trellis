@@ -60,8 +60,9 @@ extension JournalSession {
 
     func showPending(_ tasks: [JournalTask]) {
         releasedTasks = tasks
+        pendingDay = gardenDayKey(self)
         let page = JournalBridge.todayPage(
-            day: JournalDayFormat.key(Date()),
+            day: gardenDayKey(self),
             weather: weather,
             pending: tasks,
             offline: offline

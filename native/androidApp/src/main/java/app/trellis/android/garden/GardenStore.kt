@@ -41,6 +41,8 @@ class GardenStore(
     private val places: PlaceLookup,
     private val forecast: DayForecast,
     private val services: LiveServices,
+    private val onBookWritten: (PhoneBook) -> Unit = {},
+    private val onSignedOut: () -> Unit = {},
 ) {
     var book by mutableStateOf(disk.read())
         private set
@@ -72,6 +74,7 @@ class GardenStore(
         sessions.write(session)
         sessionState = SessionState.SignedIn(session)
         destination = openingDestination(sessionState, book.setup, book.gardenSaved)
+        onBookWritten(book)
         return outcome
     }
 
@@ -101,6 +104,7 @@ class GardenStore(
     fun write(next: PhoneBook) {
         book = next
         disk.write(next)
+        onBookWritten(next)
     }
 
     fun update(change: (PhoneBook) -> PhoneBook) {
@@ -195,6 +199,7 @@ class GardenStore(
         sessions.clear()
         sessionState = SessionState.SignedOut
         destination = Destination.Cover
+        onSignedOut()
     }
 
     fun deleteAccount() {
@@ -206,6 +211,7 @@ class GardenStore(
         sessionState = SessionState.SignedOut
         write(PhoneBook(settings = book.settings))
         destination = Destination.Cover
+        onSignedOut()
     }
 
     fun deleteGarden() {
@@ -249,7 +255,7 @@ class GardenStore(
     fun refreshWeather(day: String) {
         val place = book.setup.location ?: return
         val weather = forecast.today(place, day) ?: return
-        update { it.copy(weather = weather, todayIso = day) }
+        update { it.copy(weather = weather) }
     }
 
     fun finishSetup(day: String) {

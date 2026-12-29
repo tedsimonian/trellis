@@ -37,5 +37,29 @@ struct JournalRootView: View {
         }
         .environmentObject(session)
         .environment(\.font, JournalFont.hand(JournalMeasure.handwrittenBody))
+        .onAppear {
+            syncReminders()
+        }
+        .onChange(of: session.pendingTasks) { _, _ in
+            syncReminders()
+        }
+        .onChange(of: session.settings.notificationsOn) { _, _ in
+            syncReminders()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in
+            syncReminders()
+        }
+    }
+
+    private func syncReminders() {
+        let signedIn = session.sessionStore.read() != nil
+        let day = gardenDayKey(session)
+        TaskNotice.sync(
+            on: signedIn && session.settings.notificationsOn,
+            tasks: session.releasedTasks,
+            day: day,
+            pageDay: session.pendingDay,
+            timeZone: gardenTimeZone(session),
+        )
     }
 }

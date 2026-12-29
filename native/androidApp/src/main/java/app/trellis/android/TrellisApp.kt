@@ -53,7 +53,6 @@ import app.trellis.android.garden.nowIso
 import app.trellis.android.garden.outdoorLabel
 import app.trellis.android.garden.outdoorPlaceOf
 import app.trellis.android.garden.spaceKindOf
-import app.trellis.android.garden.todayIso
 import app.trellis.android.garden.weatherKindOf
 import app.trellis.android.journal.LocalJournalColors
 import app.trellis.android.journal.colorsFor
@@ -84,7 +83,6 @@ import app.trellis.android.screens.TimeScreen
 import app.trellis.android.screens.TodayScreen
 import app.trellis.android.screens.UnitsScreen
 import app.trellis.android.screens.spaceKicker
-import app.trellis.pendingTaskNoticeHeadline
 import app.trellis.platformHttpCall
 import app.trellis.todayPageFrom
 import com.clerk.api.Clerk
@@ -110,6 +108,10 @@ fun TrellisApp(services: LiveServices) {
                 places = PlaceLookup(http),
                 forecast = DayForecast(http),
                 services = services,
+                onBookWritten = { next ->
+                    syncTaskReminders(context, next, AndroidSessionStore(context).read() != null)
+                },
+                onSignedOut = { cancelPendingTaskNotice(context) },
             )
         }
     val clerkSignIn = remember { ClerkSignIn() }
@@ -127,7 +129,7 @@ fun TrellisApp(services: LiveServices) {
     var shortWait by remember { mutableStateOf(false) }
     var loadingStage by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
-    val day = todayIso()
+    val day = gardenTodayIso(store.book)
 
     LaunchedEffect(Unit) {
         store.online = phoneOnline(context)
@@ -528,7 +530,6 @@ fun TrellisApp(services: LiveServices) {
             Destination.SettingsNotifications -> {
                 NotificationsScreen(
                     on = book.settings.notificationsOn,
-                    pendingHeadline = pendingTaskNoticeHeadline(book.pending),
                     onChange = { on -> store.setNotifications(on) },
                     onBack = { store.go(Destination.Settings) },
                 )

@@ -11,7 +11,7 @@ extension JournalSession {
         diaryDays = decode(diaryKey) ?? []
         weather = decode(weatherKey)
         photos = decode(photosKey) ?? []
-        showPending(journal.pendingTasks(day: JournalDayFormat.key(Date())))
+        showPending(journal.pendingTasks(day: gardenDayKey(self)))
         route = openingRoute
         Task {
             await restoreClerkSession()

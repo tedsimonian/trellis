@@ -192,7 +192,13 @@ struct NotificationsView: View {
                             selected: session.settings.notificationsOn
                         ) {
                             session.updateSettings { $0.notificationsOn = true }
-                            TaskNotice.apply(on: true, headline: session.pendingTasks.first?.title)
+                            TaskNotice.apply(
+                                on: session.sessionStore.read() != nil && session.pendingDay == gardenDayKey(session),
+                                tasks: session.releasedTasks,
+                                day: gardenDayKey(session),
+                                pageDay: session.pendingDay,
+                                timeZone: gardenTimeZone(session),
+                            )
                         }
                         CircledButton(
                             title: JournalCopy.off,
@@ -216,7 +222,13 @@ struct NotificationsView: View {
         )
         .onAppear {
             if session.settings.notificationsOn {
-                TaskNotice.apply(on: true, headline: session.pendingTasks.first?.title)
+                TaskNotice.apply(
+                    on: session.sessionStore.read() != nil && session.pendingDay == gardenDayKey(session),
+                    tasks: session.releasedTasks,
+                    day: gardenDayKey(session),
+                    pageDay: session.pendingDay,
+                    timeZone: gardenTimeZone(session),
+                )
             }
         }
     }
