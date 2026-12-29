@@ -39,11 +39,15 @@ const JOURNAL_TASK: StateModel = {
   spec: 'JournalTask',
   title: journalTaskTitle,
   about:
-    "One pending task on today's journal page. After it is answered, the next waiting task replaces it. With no signal, marks stay on the phone, and more tasks need a connection.",
+    "The account writes each day's page, and the phone shows one task from it at a time. After a task is answered, the next waiting task replaces it. With no signal, the tasks already on the phone can still be answered, and the answers are sent when the signal returns.",
   rules: {
     AnAnsweredTaskLeavesThePage:
       'A task you have answered leaves today. The page does not keep showing it.',
     OneTaskAtATime: "Today's page shows one pending task, or none.",
+    ATaskShowsOnlyOnItsOwnDay:
+      "A task shows only on the day it was written for, so an old frost task is never shown as tonight's.",
+    DoneMeansAWrittenPage:
+      "Today's written tasks are called done only when a page was written for today and every task on it was answered.",
     NoDeadlock: 'A task is never stuck: until the day ends, something can always happen next.',
   },
   knownBreaks: {},
@@ -51,7 +55,8 @@ const JOURNAL_TASK: StateModel = {
     'See more, How to, footnotes, and a photo taped to the task. FEATURE-MAP.md has them.',
     'The reason dialog after Not done, and a note or a photo with that answer.',
     'Changing a past page, and the warning that later tasks may be redone.',
-    'A live coach rewrite after an answer. The phones still hold marks locally.',
+    'The account rewriting later tasks after an answer.',
+    'Two accounts on one phone. Each keeps its own page and its own unsent answers.',
   ],
 };
 

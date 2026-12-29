@@ -9,7 +9,9 @@ const LIFE_LABELS: Readonly<Record<string, string>> = {
   didIt: 'Did it',
   notDone: 'Not done',
   writtenDone: 'The written tasks for today are done',
-  offlineWait: 'More tasks need a connection',
+  asking: 'Asking the account for today, with nothing written on the page',
+  notWritten: 'Nothing is written for today yet',
+  couldNotLoad: "Today's tasks could not be loaded",
 };
 
 const LIFE_GROUPS: Readonly<Record<string, string>> = {
@@ -17,7 +19,9 @@ const LIFE_GROUPS: Readonly<Record<string, string>> = {
   didIt: 'answered',
   notDone: 'answered',
   writtenDone: 'over',
-  offlineWait: 'over',
+  asking: 'empty',
+  notWritten: 'empty',
+  couldNotLoad: 'empty',
 };
 
 const STEP_LABELS: Readonly<Record<string, string>> = {
@@ -25,14 +29,17 @@ const STEP_LABELS: Readonly<Record<string, string>> = {
   YouMarkNotDone: 'you mark Not done',
   TheNextTaskReplacesIt: 'the next task replaces it',
   ThePageIsWrittenDone: 'no task remains',
-  OfflineAsksForAConnection: 'no signal, and more tasks need a connection',
-  AConnectionReturns: 'the connection returns',
+  TodaysPageArrives: "today's page arrives",
+  NoPageIsWrittenYet: 'the account has no page for today yet',
+  TheAccountDoesNotAnswer: 'no signal, or no answer',
+  TheSignalGoes: 'the signal goes',
+  ThePhoneAsksAgain: 'the signal returns, or the phone asks again',
   ANewDayComes: 'a new day comes',
 };
 
 export const title = "How a task on today's page moves";
 
-export const colors = { waiting: 'blue', answered: 'teal', over: 'tan' };
+export const colors = { waiting: 'blue', answered: 'teal', over: 'tan', empty: 'yellow' };
 
 export const state = (task: JournalTask): string => LIFE_LABELS[task.life] ?? task.life;
 

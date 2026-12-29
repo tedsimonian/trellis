@@ -84,7 +84,7 @@ TLC reached 11 states and 20 steps. The chart draws 8 states and 19 arrows.
 
 ## How a task on today's page moves
 
-One pending task on today's journal page. After it is answered, the next waiting task replaces it. With no signal, marks stay on the phone, and more tasks need a connection.
+The account writes each day's page, and the phone shows one task from it at a time. After a task is answered, the next waiting task replaces it. With no signal, the tasks already on the phone can still be answered, and the answers are sent when the signal returns.
 
 ```mermaid
 ---
@@ -103,40 +103,52 @@ stateDiagram-v2
     lg0: waiting
     lg1: answered
     lg2: over
+    lg3: empty
   }
   class lg0 blue
   class lg1 teal
   class lg2 tan
-  s0: One pending task on today's page
-  s1: Did it
-  s2: Not done
-  s3: More tasks need a connection
-  s4: The written tasks for today are done
+  class lg3 yellow
+  s0: Asking the account for today, with nothing written on the page
+  s1: Today's tasks could not be loaded
+  s2: Nothing is written for today yet
+  s3: One pending task on today's page
+  s4: Did it
+  s5: Not done
+  s6: The written tasks for today are done
   [*] --> s0
-  s0 --> s1: you mark Did it
-  s0 --> s2: you mark Not done
-  s1 --> s3: no signal, and more tasks need a connection
-  s2 --> s3: no signal, and more tasks need a connection
-  s1 --> s0: the next task replaces it
-  s2 --> s0: the next task replaces it
-  s1 --> s4: no task remains
-  s2 --> s4: no task remains
+  s0 --> s1: no signal, or no answer
+  s0 --> s2: the account has no page for today yet
+  s0 --> s3: today's page arrives
+  s1 --> s0: a new day comes or the signal returns, or the phone asks again
+  s2 --> s0: a new day comes
+  s2 --> s1: the signal goes
+  s2 --> s3: today's page arrives
   s3 --> s0: a new day comes
-  s3 --> s4: the connection returns
-  s4 --> s0: a new day comes
-  class s0 blue
-  class s1 teal
-  class s2 teal
-  class s3 tan
-  class s4 tan
+  s3 --> s4: you mark Did it
+  s3 --> s5: you mark Not done
+  s4 --> s6: no task remains
+  s5 --> s6: no task remains
+  s4 --> s3: the next task replaces it
+  s5 --> s3: the next task replaces it
+  s6 --> s0: a new day comes
+  class s0 yellow
+  class s1 yellow
+  class s2 yellow
+  class s3 blue
+  class s4 teal
+  class s5 teal
+  class s6 tan
 ```
 
-TLC reached 14 states and 29 steps. The chart draws 5 states and 11 arrows.
+TLC reached 16 states and 43 steps. The chart draws 7 states and 15 arrows.
 
 ### Rules
 
 - ✓ `AnAnsweredTaskLeavesThePage` holds. A task you have answered leaves today. The page does not keep showing it.
 - ✓ `OneTaskAtATime` holds. Today's page shows one pending task, or none.
+- ✓ `ATaskShowsOnlyOnItsOwnDay` holds. A task shows only on the day it was written for, so an old frost task is never shown as tonight's.
+- ✓ `DoneMeansAWrittenPage` holds. Today's written tasks are called done only when a page was written for today and every task on it was answered.
 - ✓ `NoDeadlock` holds. A task is never stuck: until the day ends, something can always happen next.
 
 ### What the model leaves out
@@ -144,7 +156,8 @@ TLC reached 14 states and 29 steps. The chart draws 5 states and 11 arrows.
 - See more, How to, footnotes, and a photo taped to the task. FEATURE-MAP.md has them.
 - The reason dialog after Not done, and a note or a photo with that answer.
 - Changing a past page, and the warning that later tasks may be redone.
-- A live coach rewrite after an answer. The phones still hold marks locally.
+- The account rewriting later tasks after an answer.
+- Two accounts on one phone. Each keeps its own page and its own unsent answers.
 
 ## Journal routes
 
