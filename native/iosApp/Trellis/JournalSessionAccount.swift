@@ -3,6 +3,9 @@ import Shared
 
 extension JournalSession {
     func finishEmailAccount(_ action: EmailAccountAction) async {
+        guard !signInOpen else { return }
+        signInOpen = true
+        defer { signInOpen = false }
         let trimmedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedEmail.isEmpty, !password.isEmpty else {
             signInFailed = true
@@ -20,7 +23,14 @@ extension JournalSession {
         }
     }
 
+    /**
+     Signs in with Google. A tap while a sign-in is open does nothing, because a second Google sheet
+     would replace the first one and make it fail.
+     */
     func finishGoogle() async {
+        guard !signInOpen else { return }
+        signInOpen = true
+        defer { signInOpen = false }
         switch await GardenAuth.signInWithGoogle() {
         case let .signedIn(session):
             keepSession(session)

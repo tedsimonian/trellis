@@ -109,6 +109,7 @@ struct CircledButton: View {
                     Capsule()
                         .stroke(theme.ink, lineWidth: JournalMeasure.circleStroke)
                 )
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .frame(minHeight: JournalMeasure.minTap)
