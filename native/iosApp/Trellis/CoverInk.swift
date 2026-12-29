@@ -94,6 +94,7 @@ struct CoverInkButton: View {
                 CoverStrokeOval(seed: seed, paperWidth: paperWidth)
                     .stroke(theme.ink, style: coverStrokeStyle(paperWidth: paperWidth))
             )
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
