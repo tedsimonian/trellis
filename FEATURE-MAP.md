@@ -15,6 +15,8 @@ The rebuild keeps each account's plants, garden spaces, credits, and any other o
 
 Today's page shows one pending task, the garden's local day, and the weather only when a reading is present. Sample frost and watering lines are not today's coaching. With no signal and no task on the page, the title says today's tasks could not be loaded. When the connection returns, today and the weather refresh. An unanswered setup fact stays unanswered, and today opens only after the garden is saved on the phone.
 
+The rebuild API keeps a signed-in gardener's journal photos in a private bucket. Each photo belongs to one day's page and, when it has one, to a task on that page. Only its owner can read or delete it, and the place it was taken is dropped before it is stored. Deleting the garden or the account deletes its photos. The phones do not send photos yet. Proof: `photo-routes.test.ts` and `photo-image.test.ts`.
+
 ```mermaid
 flowchart LR
   classDef unproven fill:#fff3e6,stroke:#e8730c,stroke-dasharray:4 3,color:#1c1c1c
@@ -40,7 +42,7 @@ flowchart LR
     setup_time["How much time, a number and a period, unanswered until chosen<br/>✓ writes.test.ts<br/>✓ SetupDraftTest.kt<br/>✓ SetupTruthTests.swift"]
     setup_review["Is this correct?<br/>✗ unproven"]:::unproven
     setup_loading["Loading: today opens once the garden is saved on the phone, and the account gets it as soon as there is signal<br/>✓ SetupDraftTest.kt<br/>✓ GardenSyncTest.kt"]
-    restore["The garden and its past days come back on a new phone<br/>✓ GardenSyncTest.kt<br/>✓ AccountBookTest.kt<br/>✓ SetupTruthTests.swift"]
+    restore["The garden and its past days, with each reason and note, come back on a new phone<br/>✓ GardenSyncTest.kt<br/>✓ AccountBookTest.kt<br/>✓ SetupTruthTests.swift"]
     account_unread["The account could not be read: Try again, before any setup question<br/>✓ GardenSyncTest.kt"]
     two_gardens["The phone and the account hold different gardens: choose one, then confirm<br/>✓ GardenSyncTest.kt"]
   end
@@ -96,7 +98,7 @@ flowchart LR
     next_task["The next task replaces the one just answered<br/>✓ JournalTaskTest.kt"]
     photos["A photo taped to the task<br/>✗ unproven"]:::unproven
     offline["Offline: mark tasks already generated, and garden changes and marks are sent when signal returns<br/>✓ OfflineQueueTest.kt<br/>✓ JournalTaskTest.kt<br/>✓ GardenSyncTest.kt"]
-    diary["Diary: every past day<br/>✗ unproven"]:::unproven
+    diary["Diary: every past day, older ones read from the account as it opens<br/>✓ AccountJournalTest.kt"]
     past["A past page, which can be changed<br/>✗ unproven"]:::unproven
     past_change["Changing a past page warns that later tasks may be redone<br/>✗ unproven"]:::unproven
   end
@@ -179,7 +181,8 @@ flowchart LR
   setup_location_typed -->|place lookup| api_get_places
   setup_loading -->|the finished garden| api_post_garden
   restore -->|the garden| api_get_garden
-  restore -->|past days| api_get_journal_days
+  restore -->|newest past days| api_get_journal_days
+  diary -->|older past days| api_get_journal_days
   garden -->|a container added| api_post_garden_containers
   garden -->|a plant added| api_post_garden_plantings
   garden -->|a plant removed| api_delete_garden_planting

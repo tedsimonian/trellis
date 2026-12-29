@@ -158,7 +158,7 @@ class GardenSyncTest {
     @Test
     fun aLostSyncDoesNotAnswerTheQuestionOfTwoGardens() {
         val phone = PhoneGarden(listOf(gardenDraft("Mint")), GardenLedger())
-        assertEquals(AccountCheck.TwoGardens, accountCheckAfter(AccountCheck.TwoGardens, sync = null, phone))
+        assertEquals(AccountCheck.Conflict, accountCheckAfter(AccountCheck.Conflict, sync = null, phone))
     }
 
     @Test
@@ -317,6 +317,7 @@ class GardenSyncTest {
         assertTrue(sendAnswers(account, listOf(sample, real)).isEmpty())
         http.reachable = true
         assertEquals(listOf(real), sendAnswers(account, listOf(sample, real)))
+        assertEquals(emptyList(), answersToSend(listOf(sample, real.copy(synced = true))))
         assertEquals("Not enough time", http.answers.single().stringField("reason"))
         assertEquals(JsonValue.Null, http.answers.single()["note"])
     }

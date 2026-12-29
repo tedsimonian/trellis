@@ -60,11 +60,11 @@ extension JournalSession {
 
     func refreshWeather() async {
         guard let place = garden.place else { return }
+        let ownerId = ledger.ownerId
         let reading = await weatherService.reading(for: place, day: gardenDayKey)
-        if let reading {
-            weather = reading
-            persist()
-        }
+        guard let reading, ledger.ownerId == ownerId, garden.place == place else { return }
+        weather = reading
+        persist()
     }
 
     func showPending(_ tasks: [JournalTask]) {

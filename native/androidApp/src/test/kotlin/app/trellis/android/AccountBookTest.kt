@@ -18,11 +18,16 @@ import app.trellis.TIME_MINUTE
 import app.trellis.TIME_ONCE_A_WEEK
 import app.trellis.TodayRead
 import app.trellis.android.garden.CachedDiaryDay
+import app.trellis.android.garden.DiaryEntry
+import app.trellis.android.garden.LINE_DONE
+import app.trellis.android.garden.LINE_NOT_DONE
 import app.trellis.android.garden.MATERIAL_CLAY
 import app.trellis.android.garden.PLACE_RAISED
 import app.trellis.android.garden.PhoneBook
 import app.trellis.android.garden.SHAPE_ROUND
 import app.trellis.android.garden.TimeChoice
+import app.trellis.android.garden.entryFromLines
+import app.trellis.android.garden.holdsSomething
 import app.trellis.android.garden.weatherOn
 import app.trellis.android.garden.withAnswer
 import app.trellis.android.garden.withAnsweredDays
@@ -40,6 +45,8 @@ import kotlin.test.assertTrue
 private const val TODAY = "2026-12-29"
 
 private const val YESTERDAY = "2026-12-28"
+
+private const val NOTE = "Rained all day"
 
 private val SUNNY = DayWeather("sunny", 21.0)
 
@@ -94,13 +101,21 @@ class AccountBookTest {
 
     @Test
     fun aPastDayOnThisPhoneIsNotReplaced() {
-        val held = CachedDiaryDay("2026-12-27", weather = null, written = listOf("Water the mint"), answers = listOf("Not done."))
+        val held = CachedDiaryDay("2026-12-27", weather = null, entries = listOf(entryFromLines("Water the mint", LINE_NOT_DONE)))
         val book =
             PhoneBook(diary = listOf(held)).withAnsweredDays(
                 listOf(answeredDay("2026-12-28", ANSWER_DECLINED, "Not enough time"), answeredDay("2026-12-27", ANSWER_DONE, null)),
             )
         assertEquals(listOf("2026-12-28", "2026-12-27"), book.diary.map { it.day })
         assertEquals(listOf("Not enough time"), book.diary.first().answers)
+        assertEquals(
+            NOTE,
+            book.diary
+                .first()
+                .entries
+                .single()
+                .note,
+        )
         assertEquals(held, book.diary.last())
     }
 
@@ -114,14 +129,15 @@ class AccountBookTest {
                 "2026-12-29T09:00:00Z",
                 ANSWER_NOT_TODAY,
                 TODAY,
-                "Rain all day",
+                NOTE,
                 photoPath = null,
                 synced = false,
                 "No time",
             )
         val after = book.withAnswer(task, mark)
         assertEquals(emptyList(), after.today.tasks)
-        assertEquals(CachedDiaryDay(TODAY, null, listOf(task.headline), listOf("No time"), listOf("Rain all day")), after.diary.single())
+        val entry = DiaryEntry(task.id, task.headline, ANSWER_NOT_TODAY, "No time", NOTE)
+        assertEquals(CachedDiaryDay(TODAY, null, listOf(entry)), after.diary.single())
     }
 
     @Test
@@ -133,6 +149,19 @@ class AccountBookTest {
         assertEquals(SUNNY, measured.withToday(TodayRead(TODAY, RAINY, emptyList()), TODAY, marks = emptyList()).weatherOn(TODAY))
     }
 
+    @Test
+    fun aDiaryPageFromAnEarlierBuildReadsTheSame() {
+        val lines = listOf(LINE_DONE, LINE_NOT_DONE, "Not enough time")
+        assertEquals(lines, CachedDiaryDay("2026-12-27", null, lines.map { entryFromLines("Water the mint", it) }).answers)
+    }
+
+    @Test
+    fun onlyABookWithAGardenerInItIsWorthPuttingAway() {
+        assertFalse(PhoneBook().holdsSomething())
+        assertTrue(PhoneBook(setup = accountDraft()).holdsSomething())
+        assertTrue(PhoneBook(diary = listOf(CachedDiaryDay("2026-12-27", null, emptyList()))).holdsSomething())
+    }
+
     private fun pageFor(day: String): HeldPage {
         val body = """{"askedFor":"$day","writtenFor":"$day","tasks":[{"id":"a","headline":"Water the mint","status":"released"}]}"""
         return heldPageIn(body)
@@ -142,8 +171,7 @@ class AccountBookTest {
         day: String,
         outcome: String,
         reason: String?,
-    ): AnsweredDay =
-        AnsweredDay(day, weather = null, answers = listOf(AnsweredTask("task", "Water the mint", outcome, reason)), notes = emptyList())
+    ): AnsweredDay = AnsweredDay(day, weather = null, answers = listOf(AnsweredTask("task", "Water the mint", outcome, reason, NOTE)))
 
     private fun accountDraft(): SetupDraft =
         SetupDraft(

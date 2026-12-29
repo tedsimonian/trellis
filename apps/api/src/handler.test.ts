@@ -128,11 +128,20 @@ function testDeps(): ApiDependencies {
       posthog: null,
     },
     store: unusedStore(),
+    photos: unusedPhotos(),
     catalogue: [BASIL, BANANA],
     clock: () => new Date('2026-04-01T00:00:00.000Z'),
     flags: unusedFlags(),
     analytics: createProductAnalytics(null),
   };
+}
+
+function unusedPhotos(): ApiDependencies['photos'] {
+  return new Proxy({} as ApiDependencies['photos'], {
+    get() {
+      throw new Error('The public catalogue must not read photos.');
+    },
+  });
 }
 
 function unusedStore(): ApiDependencies['store'] {

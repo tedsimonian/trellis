@@ -13,18 +13,24 @@ data class AnsweredTask(
     val wording: String,
     val outcome: String,
     val reason: String?,
+    val note: String?,
 )
 
 data class AnsweredDay(
     val day: String,
     val weather: DayWeather?,
     val answers: List<AnsweredTask>,
-    val notes: List<String>,
+)
+
+data class OlderDays(
+    val days: List<AnsweredDay>,
+    val reachedFirst: Boolean,
 )
 
 /**
- * Reads the body of today's page. A day with no page yet has no day and no tasks. A body that is not
- * a page answers null.
+ * Reads the body of today's page. A day with no page yet has no day and no tasks, whether the garden
+ * is too new or was never saved: the ledger's `gardenOnAccount` says which. A body that is not a
+ * page answers null.
  */
 internal fun todayReadFrom(body: String): TodayRead? {
     val fields = parseJson(body)?.asObject() ?: return null
@@ -43,6 +49,26 @@ internal fun answeredDaysFrom(body: String): List<AnsweredDay>? =
     parseJson(body)?.asObject()?.arrayField("days")?.map { row ->
         row.asObject()?.let(::answeredDayIn) ?: return null
     }
+
+/**
+ * Reads every answered day older than the oldest one this phone holds, a page at a time. A lost
+ * connection keeps the pages already read, and the next try goes on from there.
+ *
+ * @param oldestHeld the oldest day on this phone, or null when it holds none
+ */
+fun readDaysBefore(
+    account: AccountApi,
+    oldestHeld: String?,
+): OlderDays {
+    val days = mutableListOf<AnsweredDay>()
+    var before = oldestHeld
+    while (true) {
+        val page = account.readAnsweredDays(before) ?: return OlderDays(days, reachedFirst = false)
+        if (page.isEmpty()) return OlderDays(days, reachedFirst = true)
+        days += page
+        before = page.minOf { it.day }
+    }
+}
 
 /**
  * Takes the tasks still to show. An answer waiting on this phone hides its task even though the
@@ -104,7 +130,6 @@ private fun answeredDayIn(fields: Map<String, JsonValue>): AnsweredDay? {
         day = fields.stringField("local_date") ?: return null,
         weather = dayWeatherIn(fields),
         answers = answers.mapNotNull { it.asObject()?.let(::answeredTaskIn) },
-        notes = fields.arrayField("notes").orEmpty().mapNotNull { it.asObject()?.stringField("body") },
     )
 }
 
@@ -114,6 +139,7 @@ private fun answeredTaskIn(fields: Map<String, JsonValue>): AnsweredTask? {
         wording = fields.stringField("wording") ?: return null,
         outcome = fields.stringField("outcome") ?: return null,
         reason = fields.stringField("reason"),
+        note = fields.stringField("note"),
     )
 }
 

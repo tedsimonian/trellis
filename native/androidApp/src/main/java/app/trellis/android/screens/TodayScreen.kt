@@ -49,6 +49,7 @@ import app.trellis.TodayPageKind
 import app.trellis.android.R
 import app.trellis.android.garden.PhoneBook
 import app.trellis.android.garden.TapedPhoto
+import app.trellis.android.garden.answerLine
 import app.trellis.android.garden.phoneGarden
 import app.trellis.android.garden.weatherKindOf
 import app.trellis.android.journal.BodySize
@@ -240,9 +241,10 @@ fun PastScreen(
         if (page == null) {
             HandText(stringResource(R.string.no_pages_yet), size = TitleSize)
         } else {
-            page.written.forEachIndexed { index, line ->
-                HandText(line, size = TitleSize)
-                HandText(page.answers.getOrNull(index).orEmpty(), color = journalColors().mute)
+            page.entries.forEachIndexed { index, entry ->
+                HandText(entry.wording, size = TitleSize)
+                HandText(answerLine(entry), color = journalColors().mute)
+                entry.note?.let { HandText(it) }
                 if (changing) {
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -252,10 +254,6 @@ fun PastScreen(
                 }
                 Spacer(Modifier.height(12.dp))
             }
-        }
-        page?.notes?.forEach { note ->
-            HandText(note)
-            Spacer(Modifier.height(12.dp))
         }
         FlipLinks(days = book.diary.map { it.day }, pageDate = pageDate, onFlip = onFlip)
         if (!changing && page != null) {

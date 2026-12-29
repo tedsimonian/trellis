@@ -23,6 +23,7 @@ import org.json.JSONObject
 private const val BOOK_PREFS = "trellis.book"
 private const val BOOK_KEY = "book"
 private const val SET_ASIDE_KEY_PREFIX = "book."
+private const val UNOWNED_BOOK_KEY = "book-with-no-account"
 
 class GardenDisk(
     context: Context,
@@ -46,6 +47,14 @@ class GardenDisk(
         book: PhoneBook,
     ) {
         prefs.edit().putString(SET_ASIDE_KEY_PREFIX + ownerId, bookToJson(book).toString()).apply()
+    }
+
+    /**
+     * Puts away a book from an earlier build that no account can be shown to own. It stays on this
+     * phone and is never sent.
+     */
+    fun setAsideUnowned(book: PhoneBook) {
+        prefs.edit().putString(UNOWNED_BOOK_KEY, bookToJson(book).toString()).apply()
     }
 
     /**
@@ -223,17 +232,37 @@ private fun diaryToJson(page: CachedDiaryDay): JSONObject =
     JSONObject()
         .put("day", page.day)
         .put("weather", page.weather?.let(::weatherToJson))
-        .put("written", JSONArray(page.written))
-        .put("answers", JSONArray(page.answers))
-        .put("notes", JSONArray(page.notes))
+        .put("entries", JSONArray(page.entries.map(::entryToJson)))
 
 private fun diaryFromJson(json: JSONObject): CachedDiaryDay =
     CachedDiaryDay(
         day = json.optString("day"),
         weather = json.optJSONObject("weather")?.let(::weatherFromJson),
-        written = json.optJSONArray("written").strings(),
-        answers = json.optJSONArray("answers").strings(),
-        notes = json.optJSONArray("notes").strings(),
+        entries = json.optJSONArray("entries")?.objects(::entryFromJson) ?: entriesFromLines(json),
+    )
+
+private fun entriesFromLines(json: JSONObject): List<DiaryEntry> {
+    val answers = json.optJSONArray("answers").strings()
+    return json.optJSONArray("written").strings().mapIndexed { index, wording ->
+        entryFromLines(wording, answers.getOrNull(index).orEmpty())
+    }
+}
+
+private fun entryToJson(entry: DiaryEntry): JSONObject =
+    JSONObject()
+        .put("taskId", entry.taskId)
+        .put("wording", entry.wording)
+        .put("outcome", entry.outcome)
+        .put("reason", entry.reason)
+        .put("note", entry.note)
+
+private fun entryFromJson(json: JSONObject): DiaryEntry =
+    DiaryEntry(
+        taskId = json.optString("taskId").ifEmpty { null },
+        wording = json.optString("wording"),
+        outcome = json.optString("outcome"),
+        reason = json.optString("reason").ifEmpty { null },
+        note = json.optString("note").ifEmpty { null },
     )
 
 private fun photoToJson(photo: TapedPhoto): JSONObject =

@@ -1,7 +1,7 @@
 import { plantIn, type PlantRecord } from '@trellis/catalogue/pure';
 import type { GardenWrite } from '@trellis/garden';
 
-interface CatalogueSplit {
+export interface CatalogueSplit {
   readonly listed: GardenWrite;
   readonly unknownPlantIds: readonly string[];
 }

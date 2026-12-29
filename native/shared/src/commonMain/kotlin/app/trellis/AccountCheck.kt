@@ -4,7 +4,7 @@ enum class AccountCheck {
     Settled,
     Checking,
     Unreachable,
-    TwoGardens,
+    Conflict,
 }
 
 /**
@@ -26,8 +26,8 @@ fun accountCheckAfter(
     phone: PhoneGarden,
 ): AccountCheck =
     when {
-        sync?.conflict != null -> AccountCheck.TwoGardens
-        held == AccountCheck.TwoGardens && sync?.drafts == null -> AccountCheck.TwoGardens
+        sync?.conflict != null -> AccountCheck.Conflict
+        held == AccountCheck.Conflict && sync?.drafts == null -> AccountCheck.Conflict
         accountCheckBefore(phone) == AccountCheck.Settled -> AccountCheck.Settled
         else -> AccountCheck.Unreachable
     }

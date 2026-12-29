@@ -25,4 +25,9 @@ fun prepareGarden(
 fun sendAnswers(
     account: AccountApi,
     marks: List<OfflineMark>,
-): List<OfflineMark> = marks.filter { isAccountAnswer(it) && account.sendAnswer(it) != Delivery.Unreached }
+): List<OfflineMark> = answersToSend(marks).filter { account.sendAnswer(it) != Delivery.Unreached }
+
+/**
+ * Picks the answers the account can take and has not had yet.
+ */
+fun answersToSend(marks: List<OfflineMark>): List<OfflineMark> = marks.filter { !it.synced && isAccountAnswer(it) }
