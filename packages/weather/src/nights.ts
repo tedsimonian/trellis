@@ -87,9 +87,9 @@ function hoursByNight(hourly: HourlyBlock, timezone: string): HoursByNight {
 }
 
 function runsFromEveningToMorning(hours: readonly NightHour[]): boolean {
-  const first = hours.at(0);
-  const last = hours.at(-1);
-  if (first?.hour !== EVENING_OPENS_AT_HOUR || last?.hour !== LAST_HOUR_OF_THE_NIGHT) return false;
+  const first = hours.find(({ hour }) => hour === EVENING_OPENS_AT_HOUR);
+  const last = hours.findLast(({ hour }) => hour === LAST_HOUR_OF_THE_NIGHT);
+  if (first === undefined || last === undefined) return false;
   return last.at - first.at === (hours.length - 1) * MILLISECONDS_PER_HOUR;
 }
 
@@ -101,8 +101,8 @@ function lowOf(hours: readonly NightHour[], series: readonly (number | null)[]):
   const readings = hours.flatMap(({ index }) => series[index] ?? []);
   if (readings.length === 0) return null;
   const low = Math.min(...readings);
-  const isWhole = readings.length === hours.length && runsFromEveningToMorning(hours);
-  return isWhole || low <= FROST_THRESHOLD_C ? low : null;
+  if (low <= FROST_THRESHOLD_C) return low;
+  return readings.length === hours.length && runsFromEveningToMorning(hours) ? low : null;
 }
 
 export interface NightsAsked {
@@ -113,13 +113,15 @@ export interface NightsAsked {
   readonly provider: FrostProbabilityProvider;
 }
 
+function hasTooFewToSayClear(memberLows: readonly number[], { models }: NightsAsked): boolean {
+  return models.length > 1 && memberLows.length < MODELS_NEEDED_TO_CALL_A_NIGHT_CLEAR;
+}
+
 function nightFrom(memberLows: readonly number[], asked: NightsAsked): NightAhead | null {
   const low = asked.toLow(memberLows);
   const frost = asked.provider.compute(memberLows);
   if (low === null || frost === null) return null;
-  const tooFewToSayClear =
-    asked.models.length > 1 && memberLows.length < MODELS_NEEDED_TO_CALL_A_NIGHT_CLEAR;
-  if (frost.band === 'none' && tooFewToSayClear) return null;
+  if (frost.band === 'none' && hasTooFewToSayClear(memberLows, asked)) return null;
   return {
     temperature_min_c: low,
     frost_probability: frost.probability,

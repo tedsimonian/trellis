@@ -1,5 +1,6 @@
 import {
   addDays,
+  type CalendarDay,
   type Forecast,
   FORECAST_HORIZON_DAYS,
   type ForecastDay,
@@ -124,45 +125,58 @@ interface ObservedSeries {
   readonly nights: ReadonlyMap<string, NightAhead>;
 }
 
+interface ObservedReading {
+  readonly minimum: number;
+  readonly maximum: number;
+  readonly precipitation: number;
+}
+
+function observedReadingAt(daily: DailyBlock, index: number): ObservedReading | null {
+  const minimum = firstAvailable(daily, TEMPERATURE_MIN_VARIABLE, index);
+  const maximum = firstAvailable(daily, TEMPERATURE_MAX_VARIABLE, index);
+  const precipitation = firstAvailable(daily, PRECIPITATION_VARIABLE, index);
+  if (minimum === null || maximum === null || precipitation === null) return null;
+  return { minimum, maximum, precipitation };
+}
+
+function observedDayAt(daily: DailyBlock, index: number, date: CalendarDay): ForecastDay | null {
+  const reading = observedReadingAt(daily, index);
+  if (reading === null) return null;
+  const probability = reading.minimum <= FROST_THRESHOLD_C ? unitInterval(1) : unitInterval(0);
+  return {
+    date,
+    temperature_min_c: reading.minimum,
+    temperature_max_c: reading.maximum,
+    precipitation_mm: reading.precipitation,
+    precipitation_probability: null,
+    soil_temperature_c: firstAvailable(daily, SOIL_TEMPERATURE_VARIABLE, index),
+    sunshine_fraction: sunshineFraction(
+      firstAvailable(daily, SUNSHINE_VARIABLE, index),
+      firstAvailable(daily, DAYLIGHT_VARIABLE, index),
+    ),
+    wind_speed_max_kmh: firstAvailable(daily, WIND_VARIABLE, index),
+    reference_evapotranspiration_mm: firstAvailable(daily, EVAPOTRANSPIRATION_VARIABLE, index),
+    temperature_min_source: 'reanalysis',
+    temperature_max_source: 'reanalysis',
+    frost_probability: probability,
+    frost_band: frostBandFor(probability, 'observed'),
+    frost_probability_resolution: 'observed',
+    frost_member_count: OBSERVED_MEMBER_COUNT,
+  };
+}
+
 function toObservedDays(
   { daily, time, nights }: ObservedSeries,
   replayStart: Date | null,
 ): ForecastDay[] {
-  const days: ForecastDay[] = [];
-
-  time.forEach((date, index) => {
-    if (typeof date !== 'string' || !isCalendarDay(date)) return;
-    const minimum = firstAvailable(daily, TEMPERATURE_MIN_VARIABLE, index);
-    const maximum = firstAvailable(daily, TEMPERATURE_MAX_VARIABLE, index);
-    const precipitation = firstAvailable(daily, PRECIPITATION_VARIABLE, index);
-    const soilTemperature = firstAvailable(daily, SOIL_TEMPERATURE_VARIABLE, index);
-    const sunshine = firstAvailable(daily, SUNSHINE_VARIABLE, index);
-    const daylight = firstAvailable(daily, DAYLIGHT_VARIABLE, index);
-    if (minimum === null || maximum === null || precipitation === null) return;
-
+  return time.flatMap((date, index) => {
+    if (typeof date !== 'string' || !isCalendarDay(date)) return [];
+    const told = replayStart === null ? date : formatIsoDate(addDays(replayStart, index));
+    const day = observedDayAt(daily, index, told);
+    if (day === null) return [];
     const night = nights.get(date);
-    const probability = minimum <= FROST_THRESHOLD_C ? unitInterval(1) : unitInterval(0);
-    days.push({
-      date: replayStart === null ? date : formatIsoDate(addDays(replayStart, index)),
-      temperature_min_c: minimum,
-      temperature_max_c: maximum,
-      precipitation_mm: precipitation,
-      precipitation_probability: null,
-      soil_temperature_c: soilTemperature,
-      sunshine_fraction: sunshineFraction(sunshine, daylight),
-      wind_speed_max_kmh: firstAvailable(daily, WIND_VARIABLE, index),
-      reference_evapotranspiration_mm: firstAvailable(daily, EVAPOTRANSPIRATION_VARIABLE, index),
-      temperature_min_source: 'reanalysis',
-      temperature_max_source: 'reanalysis',
-      frost_probability: probability,
-      frost_band: frostBandFor(probability, 'observed'),
-      frost_probability_resolution: 'observed',
-      frost_member_count: OBSERVED_MEMBER_COUNT,
-      ...(night === undefined ? {} : { night_ahead: night }),
-    });
+    return [night === undefined ? day : { ...day, night_ahead: night }];
   });
-
-  return days;
 }
 
 export function replayNoteFor(replayAs: string | undefined): string {

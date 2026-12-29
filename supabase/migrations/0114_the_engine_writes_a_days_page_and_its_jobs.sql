@@ -165,7 +165,11 @@ BEGIN
       ) AS answer ON true
       WHERE task.person_id = p_person_id
         AND task.job_key IS NOT NULL
-        AND (answer.outcome IS NOT NULL OR day.local_date >= p_unanswered_since)
+        AND (
+          answer.outcome IS NOT NULL
+          OR day.local_date >= p_unanswered_since
+          OR task.candidate ->> 'family' = 'frost.protect'
+        )
     ), '[]'::jsonb)
   );
 END;

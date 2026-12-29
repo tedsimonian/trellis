@@ -71,7 +71,8 @@ export async function listJournalGardens(client: EngineClient): Promise<readonly
 }
 
 /**
- * Reads everything the page is planned from. Answered jobs are always read, however old.
+ * Reads everything the page is planned from. Answered jobs are always read, however old, and so are
+ * frost jobs, because what was asked before a killing night decides whether it ended the plant.
  *
  * @param unansweredSince - the oldest page whose unanswered jobs are read
  */
