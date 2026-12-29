@@ -6,6 +6,6 @@ class TrellisApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         startAndroidCrashReports(this)
-        recordAndroidAppOpen(this)
+        watchAndroidAppOpens(this)
     }
 }

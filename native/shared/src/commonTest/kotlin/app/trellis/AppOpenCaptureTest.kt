@@ -75,6 +75,51 @@ class AppOpenCaptureTest {
     }
 
     @Test
+    fun aReturnAfterTheAwayWaitIsANewOpen() {
+        assertTrue(isNewAppOpen(leftForegroundAtMs = APP_OPEN_NEVER_LEFT_MS, nowMs = 10_000L))
+        assertFalse(
+            isNewAppOpen(
+                leftForegroundAtMs = 10_000L,
+                nowMs = 10_000L + NEW_APP_OPEN_AFTER_AWAY_MS - 1,
+            ),
+        )
+        assertTrue(
+            isNewAppOpen(
+                leftForegroundAtMs = 10_000L,
+                nowMs = 10_000L + NEW_APP_OPEN_AFTER_AWAY_MS,
+            ),
+        )
+    }
+
+    @Test
+    fun aMissedOpenIsKeptOnceAndSentLater() {
+        val held = rememberPendingAppOpen(emptyList(), sampleCapture())
+        assertEquals(held, rememberPendingAppOpen(held, sampleCapture()))
+        assertEquals(held, pendingAppOpensFrom(pendingAppOpensJson(held)))
+        val failing = AppOpenFailingHttp()
+        val services =
+            LiveServices(
+                PartialPublicEnv(
+                    posthogKey = "phc_0000000000000000000000",
+                    posthogHost = "https://eu.i.posthog.com",
+                ),
+                failing,
+            )
+        assertEquals(held, sendPendingAppOpens(services, held))
+        val http = AppOpenRecordingHttp()
+        val online =
+            LiveServices(
+                PartialPublicEnv(
+                    posthogKey = "phc_0000000000000000000000",
+                    posthogHost = "https://eu.i.posthog.com",
+                ),
+                http,
+            )
+        assertTrue(sendPendingAppOpens(online, held).isEmpty())
+        assertEquals(1, http.requests.size)
+    }
+
+    @Test
     fun recordAppOpenRefusesAGardenerIdentityAsTheInstallation() {
         val http = AppOpenRecordingHttp()
         val services =
@@ -107,4 +152,8 @@ private class AppOpenRecordingHttp : HttpCall {
         requests += request
         return HttpResponse(status = 200, body = "")
     }
+}
+
+private class AppOpenFailingHttp : HttpCall {
+    override fun send(request: HttpRequest): HttpResponse? = null
 }

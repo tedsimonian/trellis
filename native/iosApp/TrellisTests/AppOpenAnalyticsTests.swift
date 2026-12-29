@@ -37,6 +37,27 @@ import Testing
     #expect(!body.contains("/flags"))
 }
 
+@Test func aReturnAfterTheAwayWaitIsANewOpen() {
+    #expect(
+        AppOpenCaptureKt.isNewAppOpen(
+            leftForegroundAtMs: AppOpenCaptureKt.APP_OPEN_NEVER_LEFT_MS,
+            nowMs: 10_000
+        )
+    )
+    #expect(
+        !AppOpenCaptureKt.isNewAppOpen(
+            leftForegroundAtMs: 10_000,
+            nowMs: 10_000 + AppOpenCaptureKt.NEW_APP_OPEN_AFTER_AWAY_MS - 1
+        )
+    )
+    #expect(
+        AppOpenCaptureKt.isNewAppOpen(
+            leftForegroundAtMs: 10_000,
+            nowMs: 10_000 + AppOpenCaptureKt.NEW_APP_OPEN_AFTER_AWAY_MS
+        )
+    )
+}
+
 private final class RecordingHttp: HttpCall {
     var requests: [HttpRequest] = []
 
