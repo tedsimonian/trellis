@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { json } from 'node:stream/consumers';
 import { after, before, beforeEach, test } from 'node:test';
 
 import type { ApiDependencies } from './dependencies.js';
@@ -15,6 +16,7 @@ interface AuthStub {
 
 const auth: AuthStub = { live: true, deleteStatus: 200 };
 const purged: string[] = [];
+const usage = { status: 202, asked: [] as unknown[] };
 const servers: http.Server[] = [];
 let api = '';
 
@@ -47,6 +49,13 @@ function stubAuth(request: http.IncomingMessage, response: http.ServerResponse):
   answer(response, status, {});
 }
 
+function stubPostHog(request: http.IncomingMessage, response: http.ServerResponse): void {
+  void (async () => {
+    usage.asked.push({ url: request.url, body: await json(request) });
+    answer(response, usage.status, {});
+  })();
+}
+
 async function listen(handler: http.RequestListener): Promise<string> {
   const server = http.createServer(handler);
   servers.push(server);
@@ -54,7 +63,7 @@ async function listen(handler: http.RequestListener): Promise<string> {
   return `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`;
 }
 
-function dependencies(authUrl: string): ApiDependencies {
+function dependencies(authUrl: string, postHogUrl: string): ApiDependencies {
   const store = {
     deleteAccount: (authUserId: string) => {
       purged.push(authUserId);
@@ -66,7 +75,13 @@ function dependencies(authUrl: string): ApiDependencies {
       SUPABASE_URL: authUrl,
       SUPABASE_SECRET_KEY: 'secret',
       SUPABASE_PUBLISHABLE_KEY: 'publishable',
-      posthog: null,
+      posthog: {
+        projectKey: 'phc_test',
+        host: postHogUrl,
+        personalKey: 'phx_test',
+        projectId: '7',
+        appHost: postHogUrl,
+      },
     },
     store,
   } as unknown as ApiDependencies;
@@ -80,7 +95,7 @@ function askToDelete(token: string): Promise<Response> {
 }
 
 before(async () => {
-  const deps = dependencies(await listen(stubAuth));
+  const deps = dependencies(await listen(stubAuth), await listen(stubPostHog));
   api = await listen((request, response) => void handleApi(deps, request, response));
 });
 
@@ -88,6 +103,8 @@ beforeEach(() => {
   auth.live = true;
   auth.deleteStatus = 200;
   purged.length = 0;
+  usage.status = 202;
+  usage.asked.length = 0;
 });
 
 after(() => {
@@ -100,6 +117,19 @@ void test('deleting an account removes its rows and its sign-in', async () => {
   assert.deepEqual(await response.json(), { deleted: true });
   assert.deepEqual(purged, [AUTH_USER_ID]);
   assert.equal(auth.live, false);
+  assert.deepEqual(usage.asked, [
+    {
+      url: '/api/projects/7/persons/bulk_delete/',
+      body: { distinct_ids: [AUTH_USER_ID], delete_events: true, delete_recordings: true },
+    },
+  ]);
+});
+
+void test('usage records that cannot be deleted leave the account whole, to ask again', async () => {
+  usage.status = 403;
+  assert.equal((await askToDelete(tokenFor(AUTH_USER_ID))).ok, false);
+  assert.deepEqual(purged, []);
+  assert.equal(auth.live, true);
 });
 
 void test('asking again after the account is gone is confirmed again', async () => {
@@ -122,4 +152,5 @@ void test('a token Auth refuses deletes nothing', async () => {
   const forged = `${tokenFor(AUTH_USER_ID)}-forged`;
   assert.equal((await askToDelete(forged)).status, 401);
   assert.deepEqual(purged, []);
+  assert.deepEqual(usage.asked, []);
 });

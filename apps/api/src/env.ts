@@ -1,6 +1,7 @@
 import process from 'node:process';
 
 import { readRepositoryEnvFile } from '@trellis/config';
+import { postHogAppHost } from '@trellis/flags';
 import { z } from 'zod';
 
 const POSTHOG_PROJECT_KEY_PREFIX = 'phc_';
@@ -15,6 +16,8 @@ export interface PostHogEnv {
   readonly projectKey: string;
   readonly host: string;
   readonly personalKey: string | null;
+  readonly projectId: string | null;
+  readonly appHost: string | null;
 }
 
 export type ApiEnv = z.infer<typeof apiEnvSchema> & {
@@ -42,7 +45,13 @@ function posthogFrom(source: NodeJS.ProcessEnv): PostHogEnv | null {
     warnMissingPostHog(null, host);
     return null;
   }
-  return { projectKey, host, personalKey: text(source['POSTHOG_PERSONAL_API_KEY']) };
+  return {
+    projectKey,
+    host,
+    personalKey: text(source['POSTHOG_PERSONAL_API_KEY']),
+    projectId: text(source['POSTHOG_PROJECT_ID']),
+    appHost: postHogAppHost(source),
+  };
 }
 
 function warnMissingPostHog(projectKey: string | null, host: string | null): void {

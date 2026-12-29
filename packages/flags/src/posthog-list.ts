@@ -16,7 +16,7 @@ export function flagListConnection(
 ): FlagListConnection | null {
   const personalKey = text(source['POSTHOG_PERSONAL_API_KEY']);
   const projectId = text(source['POSTHOG_PROJECT_ID']);
-  const appHost = appHostFrom(source);
+  const appHost = postHogAppHost(source);
   if (personalKey === null || projectId === null || appHost === null) return null;
   return { personalKey, projectId, appHost };
 }
@@ -88,7 +88,10 @@ function nonempty(value: unknown): string | null {
   return typeof value === 'string' && value !== '' ? value : null;
 }
 
-function appHostFrom(source: NodeJS.ProcessEnv): string | null {
+/**
+ * Finds the address that answers PostHog's own API, which is not the one that takes events.
+ */
+export function postHogAppHost(source: NodeJS.ProcessEnv): string | null {
   const explicit = text(source['POSTHOG_APP_HOST']);
   if (explicit !== null) return explicit.replace(/\/$/u, '');
   const host = text(source['POSTHOG_HOST']);

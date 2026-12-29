@@ -8,5 +8,6 @@ export {
   type FlagReading,
   type FlagState,
 } from './reading.js';
+export { postHogAppHost } from './posthog-list.js';
 export { personPropertiesFrom, type FlagPlace, type FlagSubject } from './properties.js';
 export { flagSync, flagsAreInSync, type FlagSync } from './sync.js';
