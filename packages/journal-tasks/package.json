@@ -14,6 +14,7 @@
   },
   "devDependencies": {
     "@trellis/climate": "workspace:*",
-    "@trellis/config": "workspace:*"
+    "@trellis/config": "workspace:*",
+    "@trellis/weather": "workspace:*"
   }
 }

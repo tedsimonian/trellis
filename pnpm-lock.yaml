@@ -399,6 +399,9 @@ importers:
       '@trellis/config':
         specifier: workspace:*
         version: link:../config
+      '@trellis/weather':
+        specifier: workspace:*
+        version: link:../weather
 
   packages/local-advice:
     dependencies:
