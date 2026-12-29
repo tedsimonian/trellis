@@ -7,11 +7,17 @@ import {
   parseIsoDate,
 } from '@trellis/domain';
 
-import { gardenAfterPage } from '../sample-journal.js';
+import { gardenWithPage, pageFor } from '../sample-journal.js';
 import type { AnswerOutcome, StoredGarden, StoredTask } from '../stored-garden.js';
 import { coversAskedBy, frostRows } from './covers.js';
 import { type GardenChange, placeKey, type Scene } from './gardens.js';
-import { type Breach, judgePage, type Ledger, ledgerAfterDone } from './promise.js';
+import {
+  type Breach,
+  judgePage,
+  judgePageOvertakenByAnAnswer,
+  type Ledger,
+  ledgerAfterDone,
+} from './promise.js';
 import type { Reading } from './readings.js';
 
 const NOTHING_OWED: Ledger = { owed: new Map(), lastSaidFrost: new Set() };
@@ -27,6 +33,7 @@ export interface WalkPlan {
   readonly checksADay: number;
   readonly answersADay: number;
   readonly changes?: readonly GardenChange[];
+  readonly answersLandMidCheck?: true;
   readonly knownGaps: readonly Breach[];
 }
 
@@ -37,6 +44,7 @@ interface Moment {
   readonly checksToday: number;
   readonly answersToday: number;
   readonly changed: boolean;
+  readonly isDueAgain: boolean;
   readonly path: Path | null;
 }
 
@@ -130,6 +138,7 @@ function momentKey(moment: Moment): string {
     moment.checksToday,
     moment.answersToday,
     moment.changed,
+    moment.isDueAgain,
   ]);
 }
 
@@ -150,17 +159,30 @@ function stepped(moment: Moment, step: string, changes: Partial<Moment>): Moment
   };
 }
 
-/** Plans and stores one page. The database's own write takes the place of the store step here. */
-function afterCheck(moment: Moment, reading: Reading, plan: WalkPlan): Taken {
-  const { scene, today, ledger } = moment;
-  const stored = gardenAfterPage(scene.garden, {
+function plannedFor({ scene, today }: Moment, reading: Reading) {
+  return pageFor(scene.garden, {
     today,
     nights: reading.nights,
     climate: reading.climateWasRead ? scene.climate : 'the_read_failed',
     ...(reading.crops === undefined ? {} : { crops: reading.crops }),
   });
-  const after = onlyFrost(stored);
-  const judged = judgePage({
+}
+
+interface PageMoments {
+  readonly planned: Moment;
+  readonly stored: Moment;
+}
+
+/**
+ * Plans a page from one moment and stores it in another, which differ only when an answer lands
+ * between the two. The database's own write takes the place of the store step here.
+ */
+function afterCheck({ planned, stored }: PageMoments, reading: Reading, plan: WalkPlan): Taken {
+  const { scene, today, ledger } = stored;
+  const after = onlyFrost(gardenWithPage(scene.garden, plannedFor(planned, reading), today));
+  const isOvertaken = planned !== stored;
+  const judge = isOvertaken ? judgePageOvertakenByAnAnswer : judgePage;
+  const judged = judge({
     today,
     nights: plan.nights,
     reading,
@@ -169,19 +191,16 @@ function afterCheck(moment: Moment, reading: Reading, plan: WalkPlan): Taken {
     after,
     ledger,
   });
+  const landed = isOvertaken ? ' (the answer above landed while this page was planned)' : '';
   return {
     breaches: judged.breaches,
-    moment: stepped(moment, describeReading(reading), {
+    moment: stepped(stored, `${describeReading(reading)}${landed}`, {
       scene: { ...scene, garden: after },
       ledger: judged.ledger,
-      checksToday: moment.checksToday + 1,
+      checksToday: stored.checksToday + (isOvertaken ? 0 : 1),
+      isDueAgain: isOvertaken,
     }),
   };
-}
-
-function checks(moment: Moment, plan: WalkPlan): readonly Taken[] {
-  if (moment.checksToday === plan.checksADay) return [];
-  return plan.readings.map((reading) => afterCheck(moment, reading, plan));
 }
 
 /** Lists the rows a phone may still show: today's and yesterday's, even one since withdrawn. */
@@ -209,6 +228,15 @@ function answers(moment: Moment, plan: WalkPlan): readonly Moment[] {
   );
 }
 
+function checks(moment: Moment, plan: WalkPlan): readonly Taken[] {
+  if (moment.checksToday >= plan.checksADay && !moment.isDueAgain) return [];
+  const mayBeOvertaken = plan.answersLandMidCheck === true && !moment.isDueAgain;
+  const answeredMeanwhile = mayBeOvertaken ? answers(moment, plan) : [];
+  return [moment, ...answeredMeanwhile].flatMap((stored) =>
+    plan.readings.map((reading) => afterCheck({ planned: moment, stored }, reading, plan)),
+  );
+}
+
 function gardenChanges(moment: Moment, { changes = [] }: WalkPlan): readonly Moment[] {
   if (moment.changed) return [];
   return changes.map(({ name, make }) => {
@@ -220,7 +248,7 @@ function gardenChanges(moment: Moment, { changes = [] }: WalkPlan): readonly Mom
 }
 
 function nextDay(moment: Moment, plan: WalkPlan): readonly Moment[] {
-  if (moment.today === plan.to) return [];
+  if (moment.today === plan.to || moment.isDueAgain) return [];
   const next = { today: dayAfter(moment.today), checksToday: 0, answersToday: 0 };
   return [stepped(moment, 'the day ends', next)];
 }
@@ -254,6 +282,7 @@ function startOf(plan: WalkPlan): Moment {
     checksToday: 0,
     answersToday: 0,
     changed: false,
+    isDueAgain: false,
     path: null,
   };
 }

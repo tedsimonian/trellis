@@ -170,9 +170,7 @@ function askedAfterDone({ before }: PageCheck, onThePage: Covers): readonly Brea
 }
 
 function askedAfterNotDone({ before, today }: PageCheck, onThePage: Covers): readonly Breach[] {
-  const cameClearToday = coversOf(
-    frostRows(before).filter((row) => row.local_date === today && row.withdrawn_reason !== null),
-  );
+  const cameClearToday = withdrawnOn(before, today);
   return [...coversOf(saidNotDoneOn(before, today))]
     .filter(([key, { night }]) => night > today && onThePage.has(key))
     .map(([key]) =>
@@ -190,11 +188,15 @@ function changedDoneRows({ before, after }: PageCheck): readonly Breach[] {
   return doneRows(before).some((row) => !kept.has(row)) ? ['done-cover-changed'] : [];
 }
 
+function withdrawnOn(garden: StoredGarden, today: CalendarDay): Covers {
+  return coversOf(
+    frostRows(garden).filter((row) => row.local_date === today && row.withdrawn_reason !== null),
+  );
+}
+
 function unexplainedDrops(check: PageCheck): readonly Breach[] {
   const { after, ledger, today } = check;
-  const explained = coversOf(
-    frostRows(after).filter((row) => row.local_date === today && row.withdrawn_reason !== null),
-  );
+  const explained = withdrawnOn(after, today);
   return [...ledger.owed]
     .filter(([key, cover]) => cameClear(check, cover) && !explained.has(key))
     .map(() => 'dropped-without-its-reason');
@@ -264,6 +266,20 @@ export function judgePage(asked: PageCheck): Judged {
       ...unexplainedDrops(check),
       ...untoldFrost(check),
     ],
+  };
+}
+
+/**
+ * Judges a page that was planned before an answer landed and stored after it. The answer makes the
+ * page due again within the hour, so only what that next page cannot put right is a breach.
+ */
+export function judgePageOvertakenByAnAnswer(asked: PageCheck): Judged {
+  const { ledger } = judgePage(asked);
+  const explained = withdrawnOn(asked.after, asked.today);
+  const unsettled = [...asked.ledger.owed].filter(([key]) => !explained.has(key));
+  return {
+    ledger: { ...ledger, owed: new Map([...unsettled, ...ledger.owed]) },
+    breaches: changedDoneRows(asked),
   };
 }
 

@@ -80,6 +80,16 @@ export const WALK_PLANS: readonly WalkPlan[] = [
     knownGaps: ['asked-twice-after-a-clear-spell', 'done-on-a-withdrawn-card-ignored'],
   },
   {
+    ...ONE_PLANT_ONE_NIGHT,
+    name: 'answers-land-mid-check',
+    from: '2027-05-31',
+    answers: DONE_OR_NOT,
+    checksADay: 2,
+    answersADay: 1,
+    answersLandMidCheck: true,
+    knownGaps: ['done-on-a-withdrawn-card-ignored'],
+  },
+  {
     name: 'two-nights',
     scene: sceneWith([CORN_IN_THE_BED]),
     nights: twoNights,

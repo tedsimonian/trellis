@@ -100,6 +100,7 @@ export function forecastFrom(
 export interface PageAsked {
   readonly today: string;
   readonly nights?: Nights | 'the_read_failed';
+  readonly forecast?: ForecastReading;
   readonly climate?: ClimateCell | 'the_read_failed';
   readonly crops?: 'no_record_was_read';
 }
@@ -130,7 +131,7 @@ export function pageFor(garden: StoredGarden, asked: PageAsked): DayPage {
     crops: asked.crops === undefined ? crops : new Map(),
     cellKey: climateCellKey(place.latitude, place.longitude),
     climate: climateRead(asked.climate),
-    forecast: forecastRead(place, today, asked.nights),
+    forecast: asked.forecast ?? forecastRead(place, today, asked.nights),
   });
 }
 
@@ -144,14 +145,20 @@ function rowFor(task: PageTask, today: CalendarDay): StoredTask {
 }
 
 /** Stores a page the way the database does: one row a job a day, and never over an answered row. */
-export function gardenAfterPage(garden: StoredGarden, asked: PageAsked): StoredGarden {
-  const today = calendarDay(asked.today);
-  const page = pageFor(garden, asked);
+export function gardenWithPage(
+  garden: StoredGarden,
+  page: DayPage,
+  today: CalendarDay,
+): StoredGarden {
   const fresh = page.tasks.filter(
     (task) => !garden.tasks.some((row) => isSameRow(row, task, today) && row.outcome !== null),
   );
   const kept = garden.tasks.filter((row) => !fresh.some((task) => isSameRow(row, task, today)));
   return { ...garden, tasks: [...kept, ...fresh.map((task) => rowFor(task, today))] };
+}
+
+export function gardenAfterPage(garden: StoredGarden, asked: PageAsked): StoredGarden {
+  return gardenWithPage(garden, pageFor(garden, asked), calendarDay(asked.today));
 }
 
 export function openRows(garden: StoredGarden, today: string): readonly StoredTask[] {
