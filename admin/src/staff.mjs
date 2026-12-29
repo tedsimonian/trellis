@@ -38,6 +38,19 @@ export async function staffFromRequest(request) {
 }
 
 /**
+ * Gives a signed-in actor the role held now, so a removed role or a session opened by an earlier
+ * sign-in stops working. Sample staff pass through only when Supabase sign-in is not live.
+ *
+ * @param actor - Actor read from the session, or undefined
+ * @returns Actor with the current role, or undefined when no role is held
+ */
+export async function withCurrentRole(actor) {
+  if (actor === undefined || !staffAuthConnection().live) return actor;
+  const role = (await readStaffRoles())[actor.id];
+  return isStaffRole(role) ? { ...actor, role } : undefined;
+}
+
+/**
  * Lists staff accounts that already hold a dashboard role.
  *
  * @returns Staff rows

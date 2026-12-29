@@ -24,7 +24,7 @@ flowchart LR
 
   subgraph start [Getting started]
     cover["Cover: sign in or start a garden<br/>✓ RouteTest.kt<br/>✓ CoverLayoutTest.kt"]
-    sign_in["Email and password on the cover<br/>✓ SessionTest.kt"]
+    sign_in["Email and password on the cover. With no signal you stay signed in, and only a refusal from Supabase signs you out<br/>✓ SessionTest.kt<br/>✓ AuthSessionTest.kt"]
     google_sign_in["Sign in with Google on the cover<br/>✗ unproven"]:::unproven
     setup_location["Where is your garden? Use phone location<br/>✓ PlaceLookupTest.kt"]
     setup_location_typed["Location: type a real place<br/>✓ PlaceLookupTest.kt<br/>✓ SetupDraftTest.kt<br/>✓ SetupTruthTests.swift"]
@@ -156,6 +156,7 @@ flowchart LR
     api_post_garden_containers["POST /garden/containers<br/>✓ writes.test.ts"]
     api_post_garden_plantings["POST /garden/plantings<br/>✗ unproven"]:::unproven
     api_get_journal_today["GET /journal/today<br/>✗ unproven"]:::unproven
+    api_post_journal_answers["POST /journal/answers<br/>✓ journal-routes.test.ts"]
     api_delete_account["DELETE /account<br/>✗ unproven"]:::unproven
   end
 

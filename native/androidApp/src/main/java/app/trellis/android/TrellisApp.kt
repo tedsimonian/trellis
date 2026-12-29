@@ -59,7 +59,6 @@ import app.trellis.android.garden.greenhouseLabel
 import app.trellis.android.garden.nowIso
 import app.trellis.android.garden.outdoorLabel
 import app.trellis.android.garden.outdoorPlaceOf
-import app.trellis.android.garden.refreshHeldSession
 import app.trellis.android.garden.spaceKindOf
 import app.trellis.android.garden.weatherKindOf
 import app.trellis.android.journal.LocalJournalColors
@@ -157,19 +156,10 @@ fun TrellisApp(
 
     LaunchedEffect(Unit) {
         store.online = phoneOnline(context)
+        store.freshSession()
         if (store.book.gardenSaved) {
             withContext(Dispatchers.IO) { store.refreshGarden(day) }
             store.online = phoneOnline(context)
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        val held = (store.sessionState as? SessionState.SignedIn)?.session ?: return@LaunchedEffect
-        val restored = withContext(Dispatchers.IO) { refreshHeldSession(services, held, nowMs()) }
-        if (restored != null) {
-            store.keepIfSignedIn(SignInOutcome.SignedIn, restored)
-        } else {
-            store.signOut()
         }
     }
 

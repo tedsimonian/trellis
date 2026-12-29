@@ -33,6 +33,7 @@ import app.trellis.destinationAllowed
 import app.trellis.gpsPlaceFromMatch
 import app.trellis.isLocalSession
 import app.trellis.matchingPlaceForCity
+import app.trellis.mustSendAgain
 import app.trellis.openingDestination
 import app.trellis.photoFileName
 import app.trellis.photosAfter
@@ -44,6 +45,8 @@ import app.trellis.sessionStateFrom
 import app.trellis.tapedPhotos
 import app.trellis.withoutSampleCoaching
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
@@ -72,6 +75,8 @@ class GardenStore(
 
     var online by mutableStateOf(true)
 
+    private val oneRefreshAtATime = Mutex()
+
     private val queue = OfflineQueue().also { it.restore(book.offlineMarks) }
 
     init {
@@ -96,19 +101,36 @@ class GardenStore(
     }
 
     /**
-     * The signed-in session, refreshed once it has run out. Answers null when it cannot be refreshed
-     * now, and leaves the gardener signed in.
+     * The signed-in session, refreshed once it has run out. Answers null while no session in date can
+     * be had.
      */
-    suspend fun freshSession(): GardenerSession? {
-        val held = (sessionState as? SessionState.SignedIn)?.session ?: return null
-        val fresh =
-            withContext(Dispatchers.IO) { refreshHeldSession(services, held, System.currentTimeMillis()) }
-        if (fresh == null || sessionState != SessionState.SignedIn(held)) return null
-        if (fresh != held) {
-            sessions.write(fresh)
-            sessionState = SessionState.SignedIn(fresh)
+    suspend fun freshSession(): GardenerSession? =
+        oneRefreshAtATime.withLock {
+            val held = (sessionState as? SessionState.SignedIn)?.session ?: return null
+            val refreshed =
+                withContext(Dispatchers.IO) { refreshHeldSession(services, held, System.currentTimeMillis()) }
+            settleRefresh(held, refreshed)
+            val settled = (sessionState as? SessionState.SignedIn)?.session ?: return null
+            settled.takeIf { it.expiresAtEpochMs > System.currentTimeMillis() }
         }
-        return fresh
+
+    /**
+     * Stores the outcome of a refresh without moving the gardener to another page. Does nothing when
+     * the gardener signed out or signed in again while the refresh was on its way.
+     *
+     * @param refreshed the session to hold, or null when Supabase refused it
+     */
+    private fun settleRefresh(
+        held: GardenerSession,
+        refreshed: GardenerSession?,
+    ) {
+        if ((sessionState as? SessionState.SignedIn)?.session != held) return
+        if (refreshed == null) {
+            signOut()
+            return
+        }
+        sessions.write(refreshed)
+        sessionState = SessionState.SignedIn(refreshed)
     }
 
     fun searchPlaces(typed: String): List<GardenPlace> = places.search(typed).orEmpty()
@@ -128,6 +150,11 @@ class GardenStore(
         disk.write(next)
     }
 
+    /**
+     * Changes the stored book. One change runs at a time, because a garden refresh changes it away
+     * from the main thread and must not write over a photo added meanwhile.
+     */
+    @Synchronized
     fun update(change: (PhoneBook) -> PhoneBook) {
         write(change(book))
     }
@@ -247,18 +274,18 @@ class GardenStore(
     }
 
     fun deleteGarden() {
-        write(
-            book.copy(
+        update {
+            it.copy(
                 setup = SetupDraft(),
                 extraSetups = emptyList(),
                 gardenSaved = false,
                 pending = emptyList(),
                 diary = emptyList(),
-                photos = photosRemoved(book.photos),
+                photos = photosRemoved(it.photos),
                 weather = null,
                 todayIso = "",
-            ),
-        )
+            )
+        }
         photoFiles.keepOnly(emptyList())
         destination = Destination.SetupLocation
     }
@@ -300,15 +327,15 @@ class GardenStore(
             return false
         }
         val pending = withoutSampleCoaching(book.pending)
-        write(
-            book.copy(
+        update {
+            it.copy(
                 gardenSaved = true,
-                setup = book.setup.copy(reviewAccepted = true),
+                setup = it.setup.copy(reviewAccepted = true),
                 todayIso = day,
                 pending = pending,
                 addingFromBook = false,
-            ),
-        )
+            )
+        }
         if (!disk.read().gardenSaved) {
             destination = Destination.SetupReview
             return false
@@ -430,15 +457,15 @@ class GardenStore(
                 synced = false,
             )
         queue.enqueue(mark)
-        write(
-            book.copy(
+        update {
+            it.copy(
                 pending = remaining,
-                diary = diary.sortedByDescending { it.day },
-                photos = photosAnswered(book.photos, taskId, day),
+                diary = diary.sortedByDescending { page -> page.day },
+                photos = photosAnswered(it.photos, taskId, day),
                 todayIso = day,
                 offlineMarks = queue.snapshot(),
-            ),
-        )
+            )
+        }
         if (online) sendMark(mark, status, reason, note, nowIso)
     }
 
@@ -450,16 +477,18 @@ class GardenStore(
         nowIso: String,
     ) {
         val account = liveAccount() ?: return
-        account.recordAnswer(answerRecordJson(mark)) ?: return
-        account.setTaskStatus(
-            TaskStatusChange(
-                taskId = mark.taskKey,
-                status = status,
-                reason = reason,
-                detail = note ?: "",
-                effectiveAt = nowIso,
-            ),
-        )
+        if (mustSendAgain(account.recordAnswer(answerRecordJson(mark)))) return
+        val moved =
+            account.setTaskStatus(
+                TaskStatusChange(
+                    taskId = mark.taskKey,
+                    status = status,
+                    reason = reason,
+                    detail = note ?: "",
+                    effectiveAt = nowIso,
+                ),
+            )
+        if (mustSendAgain(moved)) return
         queue.markSynced(mark.taskKey, mark.occurredAt)
         update { it.copy(offlineMarks = queue.snapshot()) }
     }
