@@ -1,0 +1,91 @@
+name: Android test build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  settings:
+    name: Check the settings without printing them
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out the branch
+        uses: actions/checkout@v7
+
+      - name: Refuse a wrong SUPABASE_URL
+        if: ${{ !cancelled() && !startsWith(vars.SUPABASE_URL, 'https://') }}
+        run: |
+          echo "::error title=Test build cannot start::The variable SUPABASE_URL is missing or does not start with https://. Set it on GitHub under Settings > Secrets and variables > Actions > Variables."
+          exit 1
+
+      - name: Refuse a wrong SUPABASE_PUBLISHABLE_KEY
+        if: ${{ !cancelled() && !startsWith(vars.SUPABASE_PUBLISHABLE_KEY, 'sb_publishable_') }}
+        run: |
+          echo "::error title=Test build cannot start::The variable SUPABASE_PUBLISHABLE_KEY is missing or does not start with sb_publishable_. Set it on GitHub under Settings > Secrets and variables > Actions > Variables."
+          exit 1
+
+      - name: Refuse a wrong POSTHOG_KEY
+        if: ${{ !cancelled() && vars.POSTHOG_KEY && !startsWith(vars.POSTHOG_KEY, 'phc_') }}
+        run: |
+          echo "::error title=Test build cannot start::The variable POSTHOG_KEY does not start with phc_. Correct it on GitHub under Settings > Secrets and variables > Actions > Variables."
+          exit 1
+
+      - name: Refuse a wrong POSTHOG_HOST
+        if: ${{ !cancelled() && vars.POSTHOG_HOST && !startsWith(vars.POSTHOG_HOST, 'https://') }}
+        run: |
+          echo "::error title=Test build cannot start::The variable POSTHOG_HOST does not start with https://. Correct it on GitHub under Settings > Secrets and variables > Actions > Variables."
+          exit 1
+
+      - name: Check the test key is present
+        if: ${{ !cancelled() }}
+        env:
+          ANDROID_TEST_KEYSTORE_BASE64: ${{ secrets.ANDROID_TEST_KEYSTORE_BASE64 }}
+          ANDROID_TEST_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_TEST_KEYSTORE_PASSWORD }}
+        run: native/androidApp/check-test-key.sh
+
+  apk:
+    name: Build an APK for a phone
+    needs: settings
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      APK: ${{ github.workspace }}/trellis-test-${{ github.run_number }}.apk
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+      API_URL: https://api.yudaelabs.com
+      POSTHOG_KEY: ${{ vars.POSTHOG_KEY }}
+      POSTHOG_HOST: ${{ vars.POSTHOG_HOST }}
+    steps:
+      - name: Check out the branch
+        uses: actions/checkout@v7
+
+      - name: Install Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up the Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platforms;android-37.2 platforms;android-36 build-tools;36.0.0 platform-tools
+
+      - name: Build and sign the APK
+        env:
+          ANDROID_TEST_KEYSTORE_BASE64: ${{ secrets.ANDROID_TEST_KEYSTORE_BASE64 }}
+          ANDROID_TEST_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_TEST_KEYSTORE_PASSWORD }}
+        run: native/androidApp/build-test-apk.sh "$APK"
+
+      - name: Offer the APK for download
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ env.APK }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
