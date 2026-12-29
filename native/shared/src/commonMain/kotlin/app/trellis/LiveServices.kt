@@ -193,9 +193,6 @@ class PostHogClient(
     private val host: String,
     private val http: HttpCall,
 ) {
-    /**
-     * Sends one capture batch. The shell does not call this until it has a product event to record.
-     */
     fun capture(body: String): HttpResponse? =
         http.send(
             HttpRequest(
