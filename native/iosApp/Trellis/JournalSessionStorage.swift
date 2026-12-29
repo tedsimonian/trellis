@@ -8,6 +8,7 @@ extension JournalSession {
         dropUnusableSession()
         readBook()
         if let session = sessionStore.read() {
+            claimUnownedBook(for: session.userId)
             openBook(of: session.userId)
             waitForAccount()
         }

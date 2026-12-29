@@ -143,8 +143,7 @@ extension JournalSession {
 
     func restorePhotos() {
         let stored: [StoredPhoto] = decode(photosKey) ?? []
-        let state = carriedPhotoState
-        photos = stored.compactMap { $0.photo ?? carriedPhoto($0, state: state) }
+        photos = stored.compactMap { $0.photo ?? carriedPhoto($0) }
         if stored.contains(where: { $0.photo == nil }) {
             persistPhotos()
         }
@@ -161,16 +160,7 @@ extension JournalSession {
         photoFolder.keepOnly(books.compactMap { $0 }.joined().map(\.id))
     }
 
-    /**
-     A photo from before photos had owners goes to the account this phone already held. With none, it
-     stays on this phone, so it never reaches a person who signs in later.
-     */
-    private var carriedPhotoState: PhotoState {
-        let ownerId = ledger.ownerId ?? sessionStore.read()?.userId
-        return ownerId == nil ? .onlyOnThisPhone : .waiting
-    }
-
-    private func carriedPhoto(_ stored: StoredPhoto, state: PhotoState) -> JournalPhoto? {
+    private func carriedPhoto(_ stored: StoredPhoto) -> JournalPhoto? {
         guard let jpeg = stored.jpeg else { return nil }
         let photoId = stored.id.lowercased()
         let taskId = stored.taskId ?? ""
@@ -180,7 +170,7 @@ extension JournalSession {
             id: photoId,
             day: answeredDay?.id ?? gardenDayKey,
             taskId: taskId,
-            state: state
+            state: .waiting
         )
     }
 }

@@ -54,7 +54,7 @@ class StoredPhotosTest {
 
     @Test
     fun theDiaryListsAnEarlierDayThatHoldsOnlyAPhoto() {
-        val written = CachedDiaryDay("2026-12-20", null, listOf("Pinch the basil"), listOf("done"))
+        val written = CachedDiaryDay("2026-12-20", null, listOf(entryFromLines("Pinch the basil", "done")))
         val book = PhoneBook(diary = listOf(written), photos = listOf(photoOn("2026-12-21"), photoOn(TODAY)))
 
         assertEquals(listOf("2026-12-21", "2026-12-20"), book.diaryPages(TODAY).map { it.day })

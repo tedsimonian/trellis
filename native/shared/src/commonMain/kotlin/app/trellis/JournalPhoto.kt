@@ -5,7 +5,6 @@ enum class PhotoState {
     Kept,
     MovedSinceKept,
     Refused,
-    OnlyOnThisPhone,
     Removing,
 }
 
@@ -88,7 +87,7 @@ private fun stateOnceMoved(state: PhotoState): PhotoState =
     when (state) {
         PhotoState.Kept, PhotoState.MovedSinceKept -> PhotoState.MovedSinceKept
         PhotoState.Waiting, PhotoState.Refused -> PhotoState.Waiting
-        PhotoState.OnlyOnThisPhone, PhotoState.Removing -> state
+        PhotoState.Removing -> state
     }
 
 /**
@@ -98,14 +97,7 @@ private fun stateOnceMoved(state: PhotoState): PhotoState =
 fun photosWithout(
     photos: List<JournalPhoto>,
     photoId: String,
-): List<JournalPhoto> =
-    photos.mapNotNull { photo ->
-        when {
-            photo.id != photoId -> photo
-            photo.state == PhotoState.OnlyOnThisPhone -> null
-            else -> photo.copy(state = PhotoState.Removing)
-        }
-    }
+): List<JournalPhoto> = photos.map { if (it.id == photoId) it.copy(state = PhotoState.Removing) else it }
 
 /**
  * Earlier days that hold a photo and no written page. The diary lists them, so no photo is out of

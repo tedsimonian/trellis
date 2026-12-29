@@ -1,8 +1,8 @@
 package app.trellis.android.garden
 
+import app.trellis.ANSWER_DECLINED
 import app.trellis.ANSWER_DONE
 import app.trellis.AnsweredDay
-import app.trellis.AnsweredTask
 import app.trellis.DraftContainer
 import app.trellis.DraftPlant
 import app.trellis.JournalTask
@@ -101,6 +101,11 @@ fun PhoneBook.withGarden(drafts: List<SetupDraft>): PhoneBook {
     )
 }
 
+/**
+ * True when the book holds anything of a gardener's. Settings alone are not a garden.
+ */
+fun PhoneBook.holdsSomething(): Boolean = offlineMarks.isNotEmpty() || this != withoutGarden()
+
 fun PhoneBook.withoutGarden(): PhoneBook =
     copy(
         setup = SetupDraft(),
@@ -121,13 +126,12 @@ fun PhoneBook.withAnswer(
     mark: OfflineMark,
 ): PhoneBook {
     val held = diary.find { it.day == mark.answeredOn }
-    val line = if (mark.answer == ANSWER_DONE) LINE_DONE else mark.reason ?: LINE_NOT_DONE
+    val entry = DiaryEntry(task.id, task.diaryHeadline ?: task.headline, mark.answer, mark.reason, mark.note)
     val page =
         CachedDiaryDay(
             day = mark.answeredOn,
             weather = weather,
-            written = listOf(task.diaryHeadline ?: task.headline) + held?.written.orEmpty(),
-            answers = listOf(line) + held?.answers.orEmpty(),
+            entries = listOf(entry) + held?.entries.orEmpty(),
         )
     return copy(
         pending = pending.filter { it.id != task.id },
@@ -165,11 +169,22 @@ private fun diaryDayFrom(day: AnsweredDay): CachedDiaryDay =
     CachedDiaryDay(
         day = day.day,
         weather = day.weather,
-        written = day.answers.map { it.wording },
-        answers = day.answers.map(::answerLine),
+        entries = day.answers.map { DiaryEntry(it.taskId, it.wording, it.outcome, it.reason, it.note) },
     )
 
-private fun answerLine(answer: AnsweredTask): String = if (answer.outcome == ANSWER_DONE) LINE_DONE else answer.reason ?: LINE_NOT_DONE
+internal fun answerLine(entry: DiaryEntry): String = if (entry.outcome == ANSWER_DONE) LINE_DONE else entry.reason ?: LINE_NOT_DONE
+
+/**
+ * Reads one task from a diary page an earlier build stored as two lines of text.
+ */
+internal fun entryFromLines(
+    wording: String,
+    answer: String,
+): DiaryEntry {
+    val outcome = if (answer == LINE_DONE) ANSWER_DONE else ANSWER_DECLINED
+    val reason = answer.takeIf { it != LINE_DONE && it != LINE_NOT_DONE && it.isNotEmpty() }
+    return DiaryEntry(taskId = null, wording, outcome, reason, note = null)
+}
 
 private fun labelledDraft(draft: SetupDraft): SetupDraft =
     draft.copy(

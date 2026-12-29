@@ -15,12 +15,22 @@ import app.trellis.SetupDraft
 import app.trellis.TemperatureUnit
 import app.trellis.photoOnlyDays
 
+data class DiaryEntry(
+    val taskId: String?,
+    val wording: String,
+    val outcome: String,
+    val reason: String?,
+    val note: String?,
+)
+
 data class CachedDiaryDay(
     val day: String,
     val weather: DayWeather?,
-    val written: List<String>,
-    val answers: List<String>,
-)
+    val entries: List<DiaryEntry>,
+) {
+    val written: List<String> get() = entries.map { it.wording }
+    val answers: List<String> get() = entries.map(::answerLine)
+}
 
 data class PhoneBook(
     val setup: SetupDraft = SetupDraft(),
@@ -55,7 +65,7 @@ fun PhoneBook.heldPhotos(): HeldPhotos = HeldPhotos(ledger, photos)
 fun PhoneBook.diaryPages(today: String): List<CachedDiaryDay> {
     val photoPages =
         photoOnlyDays(photos, diary.map { it.day }, today).map { day ->
-            CachedDiaryDay(day = day, weather = null, written = emptyList(), answers = emptyList())
+            CachedDiaryDay(day = day, weather = null, entries = emptyList())
         }
     return (diary + photoPages).sortedByDescending { it.day }
 }

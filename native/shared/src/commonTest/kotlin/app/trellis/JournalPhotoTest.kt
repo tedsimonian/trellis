@@ -35,17 +35,9 @@ class JournalPhotoTest {
 
     @Test
     fun onlyWaitingPhotosAreSentAndEachOnce() {
-        val photos = listOf(page.copy(state = PhotoState.OnlyOnThisPhone), page.copy(state = PhotoState.Kept), task)
+        val photos = listOf(page.copy(state = PhotoState.Refused), page.copy(state = PhotoState.Kept), task)
         assertEquals(task, nextPhotoToSettle(savedGarden(photos), "me", emptyList()))
         assertNull(nextPhotoToSettle(savedGarden(photos), "me", listOf(task)))
-    }
-
-    @Test
-    fun aPhotoOnlyOnThisPhoneIsNeverSentEvenWhenItMovesOrTheGardenIsReplaced() {
-        val old = listOf(task.copy(state = PhotoState.OnlyOnThisPhone))
-        val moved = photosSentAgain(photosAnswered(old, "water", "2026-06-02"))
-        assertEquals("2026-06-02", moved.single().day)
-        assertNull(nextPhotoToSettle(savedGarden(moved), "me", emptyList()))
     }
 
     @Test
@@ -84,11 +76,6 @@ class JournalPhotoTest {
     fun aPhotoAtTheApisLimitFitsAndOneByteMoreDoesNot() {
         assertTrue(photoFits(4_194_304))
         assertFalse(photoFits(4_194_305))
-    }
-
-    @Test
-    fun anOldPhotoOnlyOnThisPhoneGoesAtOnce() {
-        assertEquals(emptyList(), photosWithout(listOf(task.copy(state = PhotoState.OnlyOnThisPhone)), task.id))
     }
 
     @Test

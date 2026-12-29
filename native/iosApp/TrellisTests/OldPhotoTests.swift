@@ -48,20 +48,13 @@ struct OldPhotoTests {
 
     @Test func anOldPhotoWithNoAccountIsNeverSentToSomeoneWhoSignsInLater() throws {
         try storeAnOldPhoto()
-        let signedOut = try openedPhone(heldBy: nil)
-        #expect(signedOut.photos.map(\.state) == [.onlyOnThisPhone])
-        let later = try openedPhone(heldBy: "later")
-        let photo = try #require(later.photos.first)
-        let savedGarden = GardenLedger(
-            ownerId: "later",
-            accountChecked: true,
-            gardenOnAccount: true,
-            deleteWaiting: false,
-            spaces: [],
-            removals: []
-        )
-        let held = HeldPhotos(ledger: savedGarden, photos: later.photos)
-        #expect(JournalPhotoKt.nextPhotoToSettle(held: held, personId: "later", tried: []) == nil)
+        let phone = try openedPhone(heldBy: nil)
+        let photo = try #require(phone.photos.first)
+        phone.openBook(of: "later")
+        #expect(phone.photos.isEmpty)
+        phone.clearUnusedPhotoFiles()
+        #expect(folder.data(photo.id) != nil)
+        #expect(try openedPhone(heldBy: "later").photos.isEmpty)
         #expect(folder.data(photo.id) != nil)
     }
 

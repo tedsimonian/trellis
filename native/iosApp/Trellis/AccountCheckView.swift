@@ -9,7 +9,7 @@ struct AccountCheckView: View {
         JournalScaffold(theme: session.theme, weather: nil, cornerLabel: "", showsLeaf: false) {
             if session.accountCheck == AccountCheck.unreachable {
                 OutOfReachPage()
-            } else if session.accountCheck == AccountCheck.twoGardens, let conflict = session.gardenConflict {
+            } else if session.accountCheck == AccountCheck.conflict, let conflict = session.gardenConflict {
                 TwoGardensPage(conflict: conflict)
             } else {
                 PlantLoader(theme: session.theme)

@@ -55,6 +55,7 @@ final class JournalSession: ObservableObject {
     var ledger = GardenLedgerKt.emptyGardenLedger(ownerId: nil)
     var syncing = false
     var syncAsked = false
+    var olderDaysWanted = false
     var plantToReplace: String?
     var containerToFinish: ContainerSpot?
 
