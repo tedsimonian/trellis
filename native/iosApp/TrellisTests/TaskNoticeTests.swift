@@ -14,8 +14,7 @@ import Testing
 }
 
 @Test func anAnsweredTaskDoesNotRemind() {
-    let task = frostCoverTask()
-    task.status = TaskNoticeStatus.completed
+    let task = frostCoverTask(status: TaskNoticeStatus.completed)
     let planned = TaskNoticeKt.plannedTaskReminders(
         pending: [task],
         day: "2026-12-29",
@@ -25,7 +24,7 @@ import Testing
     #expect(planned.isEmpty)
 }
 
-private func frostCoverTask() -> JournalTask {
+private func frostCoverTask(status: String = TaskNoticeStatus.released) -> JournalTask {
     JournalTask(
         id: "cover",
         spaceId: "space-1",
@@ -35,7 +34,7 @@ private func frostCoverTask() -> JournalTask {
         instructions: "Put the cover on before dark.",
         successCriterion: "The tomatoes are covered.",
         templateId: "frost.protect.cover",
-        status: TaskNoticeStatus.released,
+        status: status,
         windowStart: "2026-12-29T00:00:00Z",
         windowEnd: "2026-12-30T00:00:00Z",
         weatherDependent: true,
