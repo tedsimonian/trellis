@@ -218,16 +218,25 @@ class GardenStore(
      * this account.
      */
     private fun openBookOf(userId: String) {
-        val ownerId = book.ledger.ownerId
-        if (ownerId == userId) return
-        if (ownerId == null) {
-            keep { it.copy(ledger = ledgerOwnedBy(it.ledger, userId)) }
-            return
+        keep { held ->
+            val ownerId = held.ledger.ownerId
+            when (ownerId) {
+                userId -> held
+                null -> held.copy(ledger = ledgerOwnedBy(held.ledger, userId))
+                else -> bookSwappedFor(userId, held, ownerId)
+            }
         }
-        disk.setAside(ownerId, book)
-        val own = disk.takeBack(userId) ?: PhoneBook(settings = book.settings, ledger = emptyGardenLedger(userId))
-        synchronized(lock) { queue.restore(own.offlineMarks) }
-        keep { own }
+    }
+
+    private fun bookSwappedFor(
+        userId: String,
+        held: PhoneBook,
+        ownerId: String,
+    ): PhoneBook {
+        disk.setAside(ownerId, held)
+        val own = disk.takeBack(userId) ?: PhoneBook(settings = held.settings, ledger = emptyGardenLedger(userId))
+        queue.restore(own.offlineMarks)
+        return own
     }
 
     fun updateSetup(change: (SetupDraft) -> SetupDraft) {
@@ -384,7 +393,10 @@ class GardenStore(
         sessions.clear()
         sessionState = SessionState.SignedOut
         accountCheck = AccountCheck.Settled
-        keep { PhoneBook(settings = it.settings) }
+        keep {
+            queue.restore(emptyList())
+            PhoneBook(settings = it.settings)
+        }
         destination = Destination.Cover
     }
 
@@ -404,9 +416,13 @@ class GardenStore(
     }
 
     fun refreshWeather(day: String) {
+        val owner = book.ledger.ownerId
         val place = book.setup.location ?: return
         val weather = forecast.today(place, day)
-        update { it.copy(weather = weather, todayIso = day) }
+        update {
+            val sameGarden = it.ledger.ownerId == owner && it.setup.location == place
+            if (sameGarden) it.copy(weather = weather, todayIso = day) else it
+        }
     }
 
     /**

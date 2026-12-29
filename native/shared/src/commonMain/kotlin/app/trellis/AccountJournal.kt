@@ -5,6 +5,7 @@ private val ACCOUNT_TASK_ID = Regex("[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA
 data class TodayRead(
     val weather: DayWeather?,
     val tasks: List<JournalTask>,
+    val pageWritten: Boolean,
 )
 
 data class AnsweredTask(
@@ -22,18 +23,20 @@ data class AnsweredDay(
 )
 
 /**
- * Reads the body of today's page. A day with no page yet has no tasks. A body that is not a page
- * answers null.
+ * Reads the body of today's page. A day with no page yet has no tasks and is not `pageWritten`,
+ * whether the garden is too new or was never saved: the ledger's `gardenOnAccount` says which. A
+ * body that is not a page answers null.
  */
 internal fun todayReadFrom(body: String): TodayRead? {
     val fields = parseJson(body)?.asObject() ?: return null
-    if (fields["page"] is JsonValue.Null) return TodayRead(weather = null, tasks = emptyList())
+    if (fields["page"] is JsonValue.Null) return TodayRead(weather = null, tasks = emptyList(), pageWritten = false)
     val page = fields.objectField("page") ?: return null
     val day = page.stringField("local_date") ?: return null
     val tasks = page.arrayField("tasks") ?: return null
     return TodayRead(
         weather = dayWeatherIn(page),
         tasks = tasks.mapNotNull { it.asObject()?.let { task -> pageTaskIn(task, day) } },
+        pageWritten = true,
     )
 }
 

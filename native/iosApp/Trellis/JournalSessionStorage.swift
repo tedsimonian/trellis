@@ -61,7 +61,11 @@ extension JournalSession {
     }
 
     func encode<T: Encodable>(_ value: T?, key: String) {
-        guard let value, let data = try? JSONEncoder().encode(value) else { return }
+        guard let value else {
+            UserDefaults.standard.removeObject(forKey: key)
+            return
+        }
+        guard let data = try? JSONEncoder().encode(value) else { return }
         UserDefaults.standard.set(data, forKey: key)
     }
 
