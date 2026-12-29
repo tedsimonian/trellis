@@ -119,6 +119,7 @@ function addPlanting(
       p_catalogue_version: planting.catalogue_version,
       p_id: planting.id,
       p_started_as: planting.started_as,
+      p_started_as_note: planting.started_as_note,
     }),
   );
 }

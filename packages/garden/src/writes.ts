@@ -4,6 +4,7 @@ import { absentToNull } from './nulls.js';
 
 const MAX_LATITUDE = 90;
 const MAX_LONGITUDE = 180;
+const MAX_STARTED_AS_NOTE_CHARACTERS = 200;
 
 const nullableText = z
   .string()
@@ -61,8 +62,27 @@ const containerFacts = {
 const plantingFacts = {
   id: z.uuid(),
   plant_id: z.string().min(1),
-  started_as: nullableChoice(['seed', 'young_plant']),
+  started_as: nullableChoice(['seed', 'young_plant', 'other']),
+  started_as_note: z
+    .string()
+    .min(1)
+    .max(MAX_STARTED_AS_NOTE_CHARACTERS)
+    .nullable()
+    .optional()
+    .transform((value) => absentToNull(value)),
 };
+
+const NOTE_WITHOUT_OTHER = {
+  path: ['started_as_note'],
+  message: 'A note is only allowed when started_as is other.',
+};
+
+function noteBelongsToOther(planting: {
+  readonly started_as: string | null;
+  readonly started_as_note: string | null;
+}): boolean {
+  return planting.started_as_note === null || planting.started_as === 'other';
+}
 
 export const spaceWriteSchema = z.strictObject(spaceFacts);
 export type SpaceWrite = z.infer<typeof spaceWriteSchema>;
@@ -70,11 +90,13 @@ export type SpaceWrite = z.infer<typeof spaceWriteSchema>;
 export const containerWriteSchema = z.strictObject({ ...containerFacts, space_id: z.uuid() });
 export type ContainerWrite = z.infer<typeof containerWriteSchema>;
 
-export const plantingWriteSchema = z.strictObject({
-  ...plantingFacts,
-  container_id: z.uuid(),
-  catalogue_version: nullableText,
-});
+export const plantingWriteSchema = z
+  .strictObject({
+    ...plantingFacts,
+    container_id: z.uuid(),
+    catalogue_version: nullableText,
+  })
+  .refine(noteBelongsToOther, NOTE_WITHOUT_OTHER);
 export type PlantingWrite = z.infer<typeof plantingWriteSchema>;
 
 export const placeWriteSchema = z.strictObject({
@@ -107,7 +129,9 @@ export const gardenWriteSchema = z.strictObject({
         containers: z.array(
           z.strictObject({
             ...containerFacts,
-            plantings: z.array(z.strictObject(plantingFacts)),
+            plantings: z.array(
+              z.strictObject(plantingFacts).refine(noteBelongsToOther, NOTE_WITHOUT_OTHER),
+            ),
           }),
         ),
       }),

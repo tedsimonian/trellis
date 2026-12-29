@@ -49,6 +49,7 @@ export interface StoredPlanting {
   readonly plant_id: string;
   readonly catalogue_version: string;
   readonly started_as: string | null;
+  readonly started_as_note: string | null;
 }
 
 export interface AnsweredDay {
