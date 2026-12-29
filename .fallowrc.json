@@ -29,6 +29,11 @@
       "reason": "The statechart engine imports each view by its path and reads these names, so no import in the repository names them."
     },
     {
+      "file": "tools/statechart/models/journal-task/view.ts",
+      "exports": ["*"],
+      "reason": "The statechart engine imports each view by its path and reads these names, so no import in the repository names them."
+    },
+    {
       "file": "packages/db/src/generated/database.types.ts",
       "exports": ["*"],
       "reason": "Supabase's generator writes this file, and it emits helper types the repository does not import."

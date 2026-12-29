@@ -1,16 +1,16 @@
 # Statechart
 
-How a gardener moves through Trellis, and how a frost card moves through its life. Each chart comes from a TLA+ model. TLC, a model checker, walks every state the model can reach and checks each rule in every one of them. A rule is a promise the app makes to a gardener.
+How a gardener moves through the Trellis journal, and how a task on today's page moves. Each chart comes from a TLA+ model. TLC, a model checker, walks every state the model can reach and checks each rule in every one of them. A rule is a promise the journal makes to a gardener. Sign-in is the cover, in flight.
 
 The models are in `tools/statechart/models`. `pnpm statechart` writes this file again. `pnpm statechart:check` fails when this file is out of date. It also fails when a rule breaks that `tools/statechart/src/models.ts` does not list as broken, or when a listed rule starts to hold.
 
-## How a gardener moves through the app
+## How a gardener moves through the journal
 
-Where a gardener lands, from the moment they open the app until they reach the four tabs. FEATURE-MAP.md shows every screen inside the tabs.
+Where a gardener lands, from the moment they open the journal until they reach today, the diary, a past page, or Settings. FEATURE-MAP.md shows every journal route. Sign-in is the cover, in flight.
 
 ```mermaid
 ---
-title: "How a gardener moves through the app"
+title: "How a gardener moves through the journal"
 ---
 stateDiagram-v2
   classDef bugPath stroke:#1680f3,stroke-width:2.5px
@@ -30,66 +30,65 @@ stateDiagram-v2
   class lg1 yellow
   class lg2 teal
   s0: Opening the app
-  s1: Answering the setup questions
-  s2: Reading your garden from your account
-  s3: Welcome back, sign in
-  s4: In the app, on the Tasks, Garden, Diary and You tabs
-  s5: Save your garden
-  s6: No garden on this account, set one up
-  s7: Can't load your garden
+  s1: Cover, in flight
+  s2: Answering the setup questions
+  s3: Today, on the journal page
+  s4: Loading, while the first jobs are prepared
+  s5: Diary, every past day
+  s6: Settings
+  s7: A past journal page
   [*] --> s0
-  s0 --> s1: you open the app [first time on this phone]
-  s0 --> s2: you open the app [signed in, the phone holds no garden]
-  s0 --> s3: you open the app [you signed out on this phone]
-  s0 --> s4: you open the app [signed in, the phone holds your garden]
-  s1 --> s5: you answer every question
-  s1 --> s3: you tap Already have an account? Sign in
-  s2 --> s6: your account has no garden
-  s2 --> s7: the garden cannot be read
-  s3 --> s2: you sign in with email and password or you sign in with Google
-  s3 --> s1: you tap Back or Start a new garden
-  s2 --> s4: your garden comes back from your account
-  s4 --> s1: you delete your account
-  s4 --> s3: you sign out
-  s4 --> s6: you remove your last space
-  s5 --> s1: you tap Back
-  s5 --> s2: you sign in with email and password or you sign in with Google
-  s6 --> s3: you tap Use another account
-  s6 --> s4: you finish setting up
-  s7 --> s2: you tap Try again
-  s7 --> s3: you sign out
+  s0 --> s1: you open the app [signed out]
+  s0 --> s2: you open the app [signed in, no saved garden]
+  s0 --> s3: you open the app [signed in, the phone holds your garden]
+  s1 --> s2: you leave the cover [in flight, no saved garden]
+  s2 --> s4: you answer every setup question and tap Yes
+  s3 --> s1: you sign out
+  s3 --> s5: you open the diary
+  s3 --> s6: you open Settings from today
+  s4 --> s3: the garden is saved
+  s1 --> s3: you leave the cover [in flight, the phone holds your garden]
+  s5 --> s3: you go back to today
+  s5 --> s1: you sign out
+  s5 --> s7: you tap a past day
+  s6 --> s1: you delete the account or you sign out
+  s6 --> s2: you delete the garden
+  s6 --> s3: you go back to today
+  s7 --> s3: you go back to today
+  s7 --> s1: you sign out
+  s7 --> s5: you go back to the diary
   class s1 blue
   class s2 yellow
-  class s3 blue
-  class s4 teal
-  class s5 blue
-  class s6 yellow
-  class s7 yellow
+  class s3 teal
+  class s4 yellow
+  class s5 teal
+  class s6 teal
+  class s7 teal
 ```
 
-TLC reached 46 states and 125 steps. The chart draws 8 states and 20 arrows.
+TLC reached 11 states and 20 steps. The chart draws 8 states and 19 arrows.
 
 ### Rules
 
-- ✓ `NeverAskedToSetUpAgain` holds. A gardener whose account already holds a garden is never asked to set one up again.
-- ✓ `ASetUpIsNeverDroppedQuietly` holds. If you answer the setup questions and then sign in to an account that already has a garden, the app keeps that garden and tells you it set your new answers aside.
-- ✓ `OnlyASignedInGardenerSeesAGarden` holds. Only a signed-in gardener reaches the tabs, and only with a garden on the phone.
+- ✓ `OnlyTheCoverWhenSignedOut` holds. A signed-out gardener sees the cover, and no journal page behind it.
+- ✓ `ASavedGardenOpensToday` holds. Today, the diary, a past page, and Settings open only when the phone holds a saved garden.
+- ✓ `NoGardenStaysInSetup` holds. Setup and loading run only while the phone holds no saved garden.
 - ✓ `NoDeadlock` holds. A gardener is never stuck: every screen has a way on.
 
 ### What the model leaves out
 
-- Every screen inside the tabs. FEATURE-MAP.md has them.
-- A sign-in that fails or that you cancel. You stay where you were.
-- A sign-out or an account deletion that fails part way.
+- Every setup step, and every Settings page. FEATURE-MAP.md has them.
+- Cover sign-in, which is in flight while Clerk is replaced.
+- A garden coming back on a new phone, which waits on a session the product API will accept.
 - The crash screen, and the blank moment while the phone reads what it stored.
 
-## How a frost card moves through its life
+## How a task on today's page moves
 
-One frost card for one plant, as the phone plans the season again each time a forecast comes in. The model runs four days, and the frost night is one of the first three. Only weather cards, like this one, can be swapped or taken off. Any other card is answered or missed.
+One pending task on today's journal page. After it is answered, the next waiting task replaces it. With no signal, marks stay on the phone, and more tasks need a connection.
 
 ```mermaid
 ---
-title: "How a frost card moves through its life"
+title: "How a task on today's page moves"
 ---
 stateDiagram-v2
   classDef bugPath stroke:#1680f3,stroke-width:2.5px
@@ -103,58 +102,72 @@ stateDiagram-v2
   state "Legend" as legend {
     lg0: waiting
     lg1: answered
-    lg2: taken off
-    lg3: over
+    lg2: over
   }
   class lg0 blue
   class lg1 teal
-  class lg2 orange
-  class lg3 tan
-  s0: New on today's list
-  s1: Taken off, the night will be clear
-  s2: Done
-  s3: Put off until tomorrow
-  s4: Still on the list from an earlier day
-  s5: The night passed with no answer
-  s6: Swapped for a card for the new frost night
+  class lg2 tan
+  s0: One pending task on today's page
+  s1: Did it
+  s2: Not done
+  s3: More tasks need a connection
+  s4: The written tasks for today are done
   [*] --> s0
-  s0 --> s2: you tap Done
-  s0 --> s3: you tap Not today
-  s0 --> s5: the night passes
-  s0 --> s6: a new forecast moves the frost to another night
-  s0 --> s1: a new forecast says the night will be clear [unless it is the frost night]
-  s0 --> s4: a new day comes
-  s3 --> s5: the night passes
-  s3 --> s6: a new forecast moves the frost to another night
-  s4 --> s2: you tap Done
-  s4 --> s3: you tap Not today
-  s4 --> s5: the night passes
-  s4 --> s6: a new forecast moves the frost to another night
-  s3 --> s1: a new forecast says the night will be clear [unless it is the frost night]
-  s3 --> s4: a new day comes
-  s4 --> s1: a new forecast says the night will be clear [unless it is the frost night]
+  s0 --> s1: you mark Did it
+  s0 --> s2: you mark Not done
+  s1 --> s3: no signal, and more tasks need a connection
+  s2 --> s3: no signal, and more tasks need a connection
+  s1 --> s0: the next task replaces it
+  s2 --> s0: the next task replaces it
+  s1 --> s4: no task remains
+  s2 --> s4: no task remains
+  s3 --> s0: a new day comes
+  s3 --> s4: the connection returns
+  s4 --> s0: a new day comes
   class s0 blue
-  class s1 orange
+  class s1 teal
   class s2 teal
-  class s3 blue
-  class s4 blue
-  class s5 tan
-  class s6 orange
+  class s3 tan
+  class s4 tan
 ```
 
-TLC reached 82 states and 172 steps. The chart draws 7 states and 15 arrows.
+TLC reached 14 states and 29 steps. The chart draws 5 states and 11 arrows.
 
 ### Rules
 
-- ✓ `AnAnsweredCardStays` holds. A card you have answered stays as you left it. It is never taken off or swapped for another.
-- ✓ `NeverTakenOffOnItsLastDay` holds. A frost card is never taken off on its own last day, the day of the frost night.
-- ✓ `SilenceIsNotAThaw` holds. A card leaves only when a forecast says the night will be clear or moves the frost to another night. A forecast that says nothing about the night is no reason to take it off.
-- ✓ `NoDeadlock` holds. A card is never stuck: until the season ends, something can always happen next.
+- ✓ `AnAnsweredTaskLeavesThePage` holds. A task you have answered leaves today. The page does not keep showing it.
+- ✓ `OneTaskAtATime` holds. Today's page shows one pending task, or none.
+- ✓ `NoDeadlock` holds. A task is never stuck: until the day ends, something can always happen next.
 
 ### What the model leaves out
 
-- Every card but the first. A forecast that moves the frost makes a new card for the new night, and the model does not follow it.
-- Pick a day, and the check-ins after the night, such as Covered and Brought in.
-- The seconds after you answer while you can still tap Undo. The phone does not count the answer until then, so a forecast in those seconds may treat the card as unanswered. Nobody has replayed this.
-- A new card for another night that arrives already marked answered. `pnpm verify:frost-cards` checks for that.
-- Cards the server makes. The model follows the phone, which plans the season again on its own.
+- See more, How to, footnotes, and a photo taped to the task. FEATURE-MAP.md has them.
+- The reason dialog after Not done, and a note or a photo with that answer.
+- Changing a past page, and the warning that later tasks may be redone.
+- A live coach rewrite after an answer. The phones still hold marks locally.
+
+## Journal routes
+
+These ids come from `native/shared/src/commonMain/kotlin/app/trellis/Route.kt`. FEATURE-MAP.md shows how a gardener reaches each one. `pnpm statechart:check` fails when a route here is missing from this file.
+
+- `cover`
+- `setup.location`
+- `setup.location.typed`
+- `setup.space`
+- `setup.space.outdoors`
+- `setup.space.greenhouse`
+- `setup.plants`
+- `setup.plants.add`
+- `setup.plants.catalogue`
+- `setup.container`
+- `setup.spaces`
+- `setup.time`
+- `setup.review`
+- `setup.loading`
+- `today`
+- `past`
+- `diary`
+- `settings`
+- `settings.themes`
+- `settings.units`
+- `settings.notifications`
