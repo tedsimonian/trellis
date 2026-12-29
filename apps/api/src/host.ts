@@ -2,7 +2,9 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import type { PlantRecord } from '@trellis/catalogue/pure';
 
+import { createProductAnalytics } from './analytics.js';
 import { readWallClock } from './clock.js';
+import { createCrashReports } from './crash-reports.js';
 import { loadApiEnv } from './env.js';
 import { createFlagService } from './flags.js';
 import { handleApi } from './handler.js';
@@ -22,6 +24,8 @@ export function createApiHandler(catalogue: readonly PlantRecord[]): ApiHandler 
     catalogue,
     clock: readWallClock,
     flags: createFlagService(env.posthog),
+    analytics: createProductAnalytics(env.posthog),
+    crashes: createCrashReports(env),
   };
   return (request, response) => handleApi(deps, request, response);
 }

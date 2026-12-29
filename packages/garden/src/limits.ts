@@ -16,10 +16,10 @@ export interface AccountLimits {
 }
 
 /**
- * Reads a Clerk role name into a Trellis garden role. Friends and family and a
- * super admin are the only roles this mapping keeps.
+ * Reads stored Trellis role text. Friends and family and a super admin are the
+ * only roles this mapping keeps.
  *
- * @param raw - Role text from Clerk metadata or a claim
+ * @param raw - Role text from the stored Trellis role
  * @returns A known Trellis role, or null when the text names neither role
  */
 export function trellisRoleFrom(raw: unknown): string | null {

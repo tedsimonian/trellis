@@ -3,7 +3,7 @@ import Shared
 
 extension JournalSession {
     func signInWithGoogle() {
-        Task { await finishClerkGoogle() }
+        Task { await finishGoogle() }
     }
 
     func deleteAccount() {
@@ -29,10 +29,9 @@ extension JournalSession {
 
     private func finishDeleteAccount() async {
         if let session = sessionStore.read(),
-           let token = ClerkSessionKt.clerkAccessToken(session: session) {
+           let token = SessionKt.sessionAccessToken(session: session) {
             _ = live.api()?.deleteAccount(accessToken: token)
         }
-        await ClerkGardenAuth.signOut()
         sessionStore.clear()
         password = ""
         needsCode = false

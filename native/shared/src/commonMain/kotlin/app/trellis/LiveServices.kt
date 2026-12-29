@@ -217,7 +217,7 @@ class ApiClient(
     /**
      * Reads the flags the product API evaluated for this person. Answers null without a session.
      *
-     * @param accessToken the gardener's Clerk session, or null when nobody is signed in
+     * @param accessToken the gardener's Supabase session, or null when nobody is signed in
      */
     fun readFlags(accessToken: String?): FlagReading? {
         val token = accessToken ?: return null
@@ -235,17 +235,17 @@ class ApiClient(
     }
 
     /**
-     * Reads the rebuild garden the product API holds for this person. Answers null without a Clerk
-     * session. The phone does not parse this body into the old public garden_spaces rows.
+     * Reads the rebuild garden the product API holds for this person. Answers null without a
+     * Supabase session. The phone does not parse this body into the old public garden_spaces rows.
      *
-     * @param accessToken the gardener's Clerk session, or null when nobody is signed in
+     * @param accessToken the gardener's Supabase session, or null when nobody is signed in
      */
     fun readGarden(accessToken: String?): HttpResponse? = signedGet("/garden", accessToken)
 
     /**
-     * Deletes the signed-in person and their Clerk user. Answers null without a Clerk session.
+     * Deletes the signed-in person and their Supabase Auth user. Answers null without a session.
      *
-     * @param accessToken the gardener's Clerk session, or null when nobody is signed in
+     * @param accessToken the gardener's Supabase session, or null when nobody is signed in
      */
     fun deleteAccount(accessToken: String?): HttpResponse? {
         val token = accessToken ?: return null

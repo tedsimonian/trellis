@@ -111,8 +111,9 @@ final class JournalSession: ObservableObject {
         await finishEmailAccount(.createAccount)
     }
 
-    func verifyClerkCode(_ code: String) async {
-        applyClerk(await ClerkGardenAuth.verifyCode(code))
+    func verifyCoverCode(_ code: String) async {
+        signInFailed = true
+        needsCode = false
     }
 
     func showSignIn() {
@@ -132,7 +133,6 @@ final class JournalSession: ObservableObject {
     }
 
     func finishSignOut() async {
-        await ClerkGardenAuth.signOut()
         sessionStore.clear()
         password = ""
         needsCode = false

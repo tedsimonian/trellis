@@ -1,4 +1,4 @@
-const TREND_DAYS = '-7d';
+const APP_OPENED_EVENT = 'app.opened';
 
 /**
  * Reports whether this server can query PostHog. No secret value is returned.
@@ -41,7 +41,7 @@ export async function chosenAnalytics() {
   }
   try {
     const payload = await queryPostHog(dailyPeopleQuery());
-    return liveAnalytics(connection, payload);
+    return liveAnalytics(connection, payloadFromHogql(payload));
   } catch (error) {
     return {
       ...connection,
@@ -64,10 +64,25 @@ function disconnectedAnalytics(connection) {
 
 function dailyPeopleQuery() {
   return {
-    kind: 'TrendsQuery',
-    series: [{ kind: 'EventsNode', event: '$pageview', name: 'Daily people', math: 'dau' }],
-    interval: 'day',
-    dateRange: { date_from: TREND_DAYS },
+    kind: 'HogQLQuery',
+    query: `SELECT toString(toDate(timestamp)) AS day, uniq(person_id) AS people
+FROM events
+WHERE timestamp >= now() - INTERVAL 7 DAY
+  AND event = '${APP_OPENED_EVENT}'
+GROUP BY day
+ORDER BY day`,
+  };
+}
+
+function payloadFromHogql(payload) {
+  const rows = Array.isArray(payload.results) ? payload.results : [];
+  return {
+    results: [
+      {
+        labels: rows.map((row) => String(row[0] ?? '')),
+        data: rows.map((row) => Number(row[1] ?? 0)),
+      },
+    ],
   };
 }
 
@@ -96,7 +111,7 @@ function liveAnalytics(connection, payload) {
   return {
     ...connection,
     sample: false,
-    notice: 'Live PostHog product analytics. These figures come from captured events, not the sample store.',
+    notice: 'Phones that opened the app each day, live from PostHog.',
     series: labels.map((day, index) => ({ day, people: Number(data[index] ?? 0) })),
   };
 }

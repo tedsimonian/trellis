@@ -117,8 +117,8 @@ export async function listAccountAddOns(state) {
   }
   const live = (Array.isArray(liveRows) ? liveRows : []).map((row) => ({
     id: row.person_id,
-    name: row.clerk_user_id,
-    email: row.clerk_user_id,
+    name: row.auth_user_id ?? row.person_id,
+    email: row.auth_user_id ?? row.person_id,
     live: true,
     plan: row.add_ons?.plan ?? 'free',
     credits: row.add_ons?.credits ?? null,
@@ -131,7 +131,7 @@ export async function listAccountAddOns(state) {
       other: row.add_ons?.other ?? {},
     },
   }));
-  return { live: true, accounts: [...live, ...sample] };
+  return { live: true, accounts: live };
 }
 
 /**

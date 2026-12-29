@@ -16,13 +16,12 @@ const PRODUCT_KEY = 'trellis_admin_product';
 
 const state = {
   session: null,
-  auth: { clerk: { connected: true, live: false }, posthog: { connected: false }, autumn: { connected: false } },
+  auth: { auth: { connected: true, live: false }, posthog: { connected: false }, autumn: { connected: false } },
   error: '',
   notice: '',
   view: 'overview',
   userId: null,
   productId: 'trellis',
-  clerk: null,
 };
 
 const app = document.querySelector('#app');
@@ -206,7 +205,7 @@ async function overviewPage() {
         ${sparkline(daily.daily.map((row) => row.sessions))}
       </div>
       <div class="panel">
-        <h3>PostHog product analytics</h3>
+        <h3>Phones that opened the app each day</h3>
         ${analytics}
       </div>
     </div>
@@ -455,7 +454,7 @@ async function rolesPage() {
      <button type="button" data-save-role="${row.id}">Save role</button>`,
   ]);
   return `
-    ${pageHead('Staff roles', `<a class="autumn-link" href="${data.clerk.rolesUrl}" target="_blank" rel="noreferrer">Open roles in Clerk</a>`)}
+    ${pageHead('Staff roles')}
     ${table(['Name', 'Email', 'Role', 'Change'], rows)}
   `;
 }
@@ -529,7 +528,7 @@ async function render() {
   if (state.session === null) {
     app.innerHTML = signInView();
     bindSignIn();
-    await finishClerkRedirect();
+    await finishStaffRedirect();
     return;
   }
   restoreProduct();
@@ -572,8 +571,8 @@ function bindSignIn() {
 
 async function startOauth(provider) {
   try {
-    if (state.auth.clerk.live) {
-      await startClerkOauth(provider);
+    if (state.auth.auth.live) {
+      await startStaffOauth(provider);
       return;
     }
     state.session = await api('/api/oauth', {
@@ -589,22 +588,28 @@ async function startOauth(provider) {
   }
 }
 
-async function startClerkOauth(provider) {
-  const clerk = await loadClerk();
-  const origin = location.origin;
-  await clerk.client.signIn.authenticateWithRedirect({
-    strategy: provider === 'apple' ? 'oauth_apple' : 'oauth_google',
-    redirectUrl: `${origin}/sso-callback`,
-    redirectUrlComplete: `${origin}/`,
-  });
+async function startStaffOauth(provider) {
+  const verifier = randomVerifier();
+  sessionStorage.setItem('trellis_staff_verifier', verifier);
+  const challenge = await pkceChallenge(verifier);
+  const redirect = `${location.origin}/sso-callback`;
+  const url = new URL(`${state.auth.auth.supabaseUrl.replace(/\/$/u, '')}/auth/v1/authorize`);
+  url.searchParams.set('provider', provider);
+  url.searchParams.set('redirect_to', redirect);
+  url.searchParams.set('code_challenge', challenge);
+  url.searchParams.set('code_challenge_method', 'S256');
+  location.assign(url.toString());
 }
 
-async function finishClerkRedirect() {
-  if (!state.auth.clerk.live || location.pathname !== '/sso-callback') return;
+async function finishStaffRedirect() {
+  if (!state.auth.auth.live || location.pathname !== '/sso-callback') return;
   try {
-    const clerk = await loadClerk();
-    await clerk.handleRedirectCallback({ transferable: false });
-    if (clerk.isSignedIn) await finishClerkSession(clerk);
+    const code = new URLSearchParams(location.search).get('code');
+    const verifier = sessionStorage.getItem('trellis_staff_verifier');
+    if (!code || !verifier) throw new Error('That sign-in could not be completed.');
+    const token = await exchangeStaffCode(code, verifier);
+    sessionStorage.removeItem('trellis_staff_verifier');
+    await finishStaffSession(token);
   } catch (error) {
     state.error = error.message ?? 'That staff account does not exist.';
     const node = document.querySelector('#signin-error');
@@ -612,9 +617,28 @@ async function finishClerkRedirect() {
   }
 }
 
-async function finishClerkSession(clerk) {
-  const token = await clerk.session.getToken();
-  state.session = await api('/api/clerk/session', {
+async function exchangeStaffCode(code, verifier) {
+  const response = await fetch(
+    `${state.auth.auth.supabaseUrl.replace(/\/$/u, '')}/auth/v1/token?grant_type=pkce`,
+    {
+      method: 'POST',
+      headers: {
+        apikey: state.auth.auth.publishableKey,
+        authorization: `Bearer ${state.auth.auth.publishableKey}`,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ auth_code: code, code_verifier: verifier }),
+    },
+  );
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || !payload.access_token) {
+    throw new Error('That sign-in could not be completed.');
+  }
+  return payload.access_token;
+}
+
+async function finishStaffSession(token) {
+  state.session = await api('/api/staff/session', {
     method: 'POST',
     headers: { authorization: `Bearer ${token}` },
     body: '{}',
@@ -624,36 +648,26 @@ async function finishClerkSession(clerk) {
   await render();
 }
 
-async function loadClerk() {
-  if (state.clerk) return state.clerk;
-  const key = state.auth.clerk.publishableKey;
-  const domain = state.auth.clerk.frontendApi;
-  if (!key || !domain) throw new Error('That sign-in could not be completed.');
-  await loadScript(`https://${domain}/npm/@clerk/ui@1/dist/ui.browser.js`);
-  await loadScript(`https://${domain}/npm/@clerk/clerk-js@6/dist/clerk.browser.js`, key);
-  const clerk = window.Clerk;
-  await clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
-  state.clerk = clerk;
-  return clerk;
+function randomVerifier() {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return base64Url(bytes);
 }
 
-function loadScript(src, publishableKey) {
-  return new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = src;
-    script.async = true;
-    script.crossOrigin = 'anonymous';
-    if (publishableKey) script.setAttribute('data-clerk-publishable-key', publishableKey);
-    script.onload = resolve;
-    script.onerror = () => reject(new Error('Clerk scripts could not load.'));
-    document.head.appendChild(script);
-  });
+async function pkceChallenge(verifier) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+  return base64Url(new Uint8Array(digest));
+}
+
+function base64Url(bytes) {
+  let text = '';
+  for (const byte of bytes) text += String.fromCharCode(byte);
+  return btoa(text).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 }
 
 function bindShell() {
   document.querySelector('#signout')?.addEventListener('click', async () => {
     await api('/api/signout', { method: 'POST', body: '{}' });
-    if (state.clerk?.isSignedIn) await state.clerk.signOut();
     state.session = null;
     state.notice = '';
     await render();
@@ -736,12 +750,16 @@ async function onSaveOffering(button) {
 async function onNote(event) {
   event.preventDefault();
   const text = new FormData(event.target).get('text');
-  await api(`/api/users/${state.userId}/notes`, {
-    method: 'POST',
-    body: JSON.stringify({ text }),
-  });
-  state.notice = 'Support note saved.';
-  await render();
+  try {
+    await api(`/api/users/${state.userId}/notes`, {
+      method: 'POST',
+      body: JSON.stringify({ text }),
+    });
+    state.notice = 'Support note saved.';
+    await render();
+  } catch (error) {
+    alert(error.message);
+  }
 }
 
 async function onRole(button) {
@@ -765,7 +783,7 @@ async function boot() {
   try {
     state.auth = await api('/api/auth/config');
   } catch {
-    state.auth = { clerk: { connected: true, live: false }, posthog: { connected: false }, autumn: { connected: false } };
+    state.auth = { auth: { connected: true, live: false }, posthog: { connected: false }, autumn: { connected: false } };
   }
   try {
     state.session = await api('/api/session');

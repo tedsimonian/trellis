@@ -1,7 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
+import { appVersionIn } from './analytics.js';
 import { requireCaller } from './caller.js';
-import { deleteClerkUser } from './clerk.js';
+import { deleteAuthUser } from './session.js';
 import type { ApiDependencies } from './dependencies.js';
 import { readFlags, readOneFlag } from './flag-routes.js';
 import {
@@ -13,6 +14,7 @@ import {
   type SignedCall,
 } from './garden-routes.js';
 import { answerJson } from './http.js';
+import { saveJournalAnswer } from './journal-routes.js';
 import { routeKey } from './routes.js';
 
 function pathOf(url: string | undefined): URL {
@@ -20,7 +22,13 @@ function pathOf(url: string | undefined): URL {
 }
 
 const SIGNED_ROUTES: Readonly<Record<string, (call: SignedCall) => Promise<void> | void>> = {
-  [routeKey('POST', '/session')]: (call) => {
+  [routeKey('POST', '/session')]: async (call) => {
+    await call.deps.analytics.capture({
+      distinctId: call.caller.authUserId,
+      event: 'garden_session_opened',
+      appVersion: appVersionIn(call.request.headers['x-app-version']),
+      properties: {},
+    });
     answerJson(call.response, 200, { person_id: call.caller.personId });
   },
   [routeKey('GET', '/garden')]: async (call) => {
@@ -34,9 +42,10 @@ const SIGNED_ROUTES: Readonly<Record<string, (call: SignedCall) => Promise<void>
   [routeKey('POST', '/garden/containers')]: handleGardenWrite,
   [routeKey('POST', '/garden/plantings')]: handleGardenWrite,
   [routeKey('GET', '/journal/today')]: readToday,
+  [routeKey('POST', '/journal/answers')]: saveJournalAnswer,
   [routeKey('DELETE', '/account')]: async (call) => {
     await call.deps.store.deletePerson(call.caller.personId);
-    await deleteClerkUser(call.deps.env, call.caller.clerkUserId);
+    await deleteAuthUser(call.deps.env, call.caller.authUserId);
     answerJson(call.response, 200, { deleted: true });
   },
 };
@@ -72,7 +81,15 @@ async function runSignedRoute(call: SignedCall, pathname: string): Promise<void>
 
 function flagKeyIn(method: string, pathname: string): string | null {
   if (method !== 'GET' || !pathname.startsWith('/flags/')) return null;
-  return emptyToNull(decodeURIComponent(pathname.slice('/flags/'.length)));
+  return emptyToNull(decodedPart(pathname.slice('/flags/'.length)));
+}
+
+function decodedPart(part: string): string {
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return '';
+  }
 }
 
 function emptyToNull(value: string): string | null {

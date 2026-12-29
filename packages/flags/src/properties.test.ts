@@ -4,34 +4,22 @@ import { test } from 'node:test';
 import { personPropertiesFrom } from './properties.js';
 
 await test('unanswered place fields stay out of the flag properties', () => {
-  assert.deepEqual(
-    personPropertiesFrom({
-      countryCode: null,
-      place: null,
-      timezone: null,
-      latitude: null,
-      longitude: null,
-    }),
-    {},
-  );
+  assert.deepEqual(personPropertiesFrom({ countryCode: null, region: null, timezone: null }), {});
 });
 
-await test('a known place can target a country and a point', () => {
+await test('a known place can target a country and a region', () => {
   assert.deepEqual(
     personPropertiesFrom({
-      countryCode: 'KR',
-      place: 'Seoul',
-      timezone: 'Asia/Seoul',
-      latitude: 37.57,
-      longitude: 126.98,
+      countryCode: 'CA',
+      region: 'British Columbia',
+      timezone: 'America/Vancouver',
     }),
     {
-      country_code: 'KR',
-      place: 'Seoul',
-      timezone: 'Asia/Seoul',
-      latitude: '37.57',
-      longitude: '126.98',
-      $geoip_country_code: 'KR',
+      country_code: 'CA',
+      $geoip_country_code: 'CA',
+      region: 'British Columbia',
+      $geoip_subdivision_1_name: 'British Columbia',
+      timezone: 'America/Vancouver',
     },
   );
 });

@@ -1,18 +1,18 @@
-import { clerkApi, clerkRows, gardenClerkSecret } from './clerk-http.mjs';
-import { gardenStoreConnected, readGardenRows, rebuildGardenReady } from './persist.mjs';
+import { gardenStoreConnected, readGardenRows, rebuildGardenReady, rebuildRpc } from './persist.mjs';
 import { searchGardeners } from './lookup.mjs';
+import { readEnv } from './env.mjs';
 
 /**
- * Reports whether live user lookup can read the Trellis Clerk project.
+ * Reports whether live user lookup can read Supabase Auth or the garden store.
  *
- * @returns True when the garden Clerk secret is set
+ * @returns True when live users can be listed
  */
 export function liveUsersConnected() {
-  return gardenClerkSecret() !== '';
+  return gardenStoreConnected() || authAdminReady();
 }
 
 /**
- * Lists live users from the Trellis Clerk project and the garden store.
+ * Lists live users from Supabase Auth and the garden store.
  *
  * @param query - Search text
  * @returns User rows and a live notice
@@ -29,12 +29,12 @@ export async function listLiveUsers(query) {
 /**
  * Loads one live user record.
  *
- * @param userId - Clerk user id, rebuild person id, or profile id
+ * @param userId - Supabase Auth user id, rebuild person id, or profile id
  * @returns User detail, or undefined
  */
 export async function liveUserDetail(userId) {
   const users = await loadLiveUsers();
-  const user = users.find((row) => row.id === userId || row.clerkUserId === userId);
+  const user = users.find((row) => row.id === userId || row.authUserId === userId);
   if (user === undefined) return undefined;
   return {
     sample: false,
@@ -52,18 +52,15 @@ export async function liveUserDetail(userId) {
 
 function liveUserNotice() {
   if (gardenStoreConnected()) {
-    return 'Live user records from the Trellis Clerk project and the garden data.';
+    return 'Live user records from Supabase Auth and the garden data.';
   }
-  return 'Live user records from the Trellis Clerk project. Garden data is not connected.';
+  return 'Live user records from Supabase Auth. Garden data is not connected.';
 }
 
 async function loadLiveUsers() {
-  const secret = gardenClerkSecret();
-  if (secret === '') return [];
-  const payload = await clerkApi(secret, '/users?limit=100&order_by=-created_at');
-  const clerkUsers = clerkRows(payload).map(userFromClerk);
+  const authUsers = await loadAuthUsers();
   const gardens = await loadGardens();
-  const matched = clerkUsers.map((user) => attachGarden(user, gardens));
+  const matched = authUsers.map((user) => attachGarden(user, gardens));
   return [...matched, ...unmatchedGardenUsers(matched, gardens)];
 }
 
@@ -72,54 +69,58 @@ function unmatchedGardenUsers(users, gardens) {
   const extra = [];
   for (const [email, garden] of Object.entries(gardens.byEmail)) {
     if (email === '' || emails.has(email)) continue;
-    extra.push({
-      id: garden.personId,
-      clerkUserId: '',
-      name: email,
-      email,
-      plan: 'starter',
-      status: 'active',
-      credits: null,
-      country: garden.country,
-      lastSeen: '',
-      garden: {
-        spaces: garden.spaces,
-        containers: garden.containers,
-        plantings: garden.plantings,
-        source: garden.source,
-        personId: garden.personId,
-      },
-    });
+    extra.push(gardenUser(garden, email));
+  }
+  for (const garden of Object.values(gardens.byAuth)) {
+    if (users.some((row) => row.authUserId === garden.authUserId || row.id === garden.personId)) {
+      continue;
+    }
+    extra.push(gardenUser(garden, garden.authUserId));
   }
   return extra;
 }
 
-function userFromClerk(row) {
-  const email = primaryEmail(row);
-  const name = [row.first_name, row.last_name].filter(Boolean).join(' ') || email || row.id;
+function gardenUser(garden, label) {
+  return {
+    id: garden.personId,
+    authUserId: garden.authUserId ?? '',
+    name: label,
+    email: label,
+    plan: 'starter',
+    status: 'active',
+    credits: null,
+    country: garden.country,
+    lastSeen: '',
+    garden: {
+      spaces: garden.spaces,
+      containers: garden.containers,
+      plantings: garden.plantings,
+      source: garden.source,
+      personId: garden.personId,
+    },
+  };
+}
+
+function userFromAuth(row) {
+  const email = row.email ?? '';
+  const name = userName(row) || email || row.id;
   return {
     id: row.id,
-    clerkUserId: row.id,
+    authUserId: row.id,
     name,
     email,
     plan: 'starter',
-    status: row.banned ? 'suspended' : 'active',
+    status: row.banned_until ? 'suspended' : 'active',
     credits: null,
     country: '',
-    lastSeen: millisToIso(row.last_sign_in_at ?? row.updated_at),
+    lastSeen: row.last_sign_in_at ?? row.updated_at ?? '',
     garden: emptyGarden(),
   };
 }
 
-function primaryEmail(row) {
-  const addresses = Array.isArray(row.email_addresses) ? row.email_addresses : [];
-  const primary = addresses.find((item) => item.id === row.primary_email_address_id);
-  return primary?.email_address ?? addresses[0]?.email_address ?? '';
-}
-
-function millisToIso(value) {
-  if (typeof value !== 'number' || value <= 0) return '';
-  return new Date(value).toISOString();
+function userName(row) {
+  const meta = row.user_metadata ?? {};
+  return [meta.full_name, meta.name].find((value) => typeof value === 'string' && value !== '') ?? '';
 }
 
 function emptyGarden() {
@@ -127,32 +128,27 @@ function emptyGarden() {
 }
 
 async function loadGardens() {
-  if (!gardenStoreConnected()) return { byClerk: {}, byEmail: {}, rebuild: false };
+  if (!gardenStoreConnected()) return { byAuth: {}, byEmail: {}, rebuild: false };
   if (await rebuildGardenReady()) return loadRebuildGardens();
   return loadPublicGardens();
 }
 
 async function loadRebuildGardens() {
-  const people = await readGardenRows(
-    '/rest/v1/people?select=id,clerk_user_id,country_code,deleted_at',
-    'rebuild',
-  );
-  const spaces = await readGardenRows('/rest/v1/spaces?select=id,person_id', 'rebuild');
-  const containers = await readGardenRows('/rest/v1/containers?select=id,person_id', 'rebuild');
-  const plantings = await readGardenRows('/rest/v1/plantings?select=id,person_id', 'rebuild');
-  const byClerk = {};
-  for (const person of people) {
-    if (person.deleted_at) continue;
-    byClerk[person.clerk_user_id] = {
+  const people = await rebuildRpc('rebuild_list_people');
+  const byAuth = {};
+  for (const person of Array.isArray(people) ? people : []) {
+    if (person.auth_user_id == null) continue;
+    byAuth[person.auth_user_id] = {
       personId: person.id,
+      authUserId: person.auth_user_id,
       country: person.country_code ?? '',
-      spaces: countFor(spaces, person.id),
-      containers: countFor(containers, person.id),
-      plantings: countFor(plantings, person.id),
+      spaces: Number(person.spaces ?? 0),
+      containers: Number(person.containers ?? 0),
+      plantings: Number(person.plantings ?? 0),
       source: 'rebuild',
     };
   }
-  return { byClerk, byEmail: {}, rebuild: true };
+  return { byAuth, byEmail: {}, rebuild: true };
 }
 
 async function loadPublicGardens() {
@@ -169,6 +165,7 @@ async function loadPublicGardens() {
     const spaceIds = spaces.filter((row) => row.profile_id === profile.id).map((row) => row.id);
     byEmail[email] = {
       personId: profile.id,
+      authUserId: profile.auth_user_id,
       country: countryFromLocale(profile.locale),
       spaces: spaceIds.length,
       containers: containers.filter((row) => spaceIds.includes(row.garden_space_id)).length,
@@ -176,20 +173,18 @@ async function loadPublicGardens() {
       source: 'garden',
     };
   }
-  return { byClerk: {}, byEmail, rebuild: false };
+  return { byAuth: {}, byEmail, rebuild: false };
+}
+
+async function loadAuthUsers() {
+  if (!authAdminReady()) return [];
+  const payload = await authAdmin('/auth/v1/admin/users?page=1&per_page=200');
+  const users = Array.isArray(payload?.users) ? payload.users : [];
+  return users.map(userFromAuth);
 }
 
 async function loadAuthEmails() {
-  const { readEnv } = await import('./env.mjs');
-  const url = readEnv('SUPABASE_URL');
-  const secret = readEnv('SUPABASE_SECRET_KEY');
-  if (url === '' || secret === '') return {};
-  const response = await fetch(`${url}/auth/v1/admin/users?page=1&per_page=200`, {
-    headers: { apikey: secret, authorization: `Bearer ${secret}` },
-  });
-  if (!response.ok) return {};
-  const payload = await response.json().catch(() => ({}));
-  const users = Array.isArray(payload.users) ? payload.users : [];
+  const users = await loadAuthUsers();
   const emails = {};
   for (const user of users) {
     emails[user.id] = user.email ?? '';
@@ -198,7 +193,7 @@ async function loadAuthEmails() {
 }
 
 function attachGarden(user, gardens) {
-  const garden = gardens.byClerk[user.clerkUserId] ?? gardens.byEmail[user.email.toLowerCase()];
+  const garden = gardens.byAuth[user.authUserId] ?? gardens.byEmail[user.email.toLowerCase()];
   if (garden === undefined) return user;
   return {
     ...user,
@@ -213,8 +208,18 @@ function attachGarden(user, gardens) {
   };
 }
 
-function countFor(rows, id, key = 'person_id') {
-  return rows.filter((row) => row[key] === id).length;
+async function authAdmin(path) {
+  const url = readEnv('SUPABASE_URL');
+  const secret = readEnv('SUPABASE_SECRET_KEY');
+  const response = await fetch(`${url.replace(/\/$/u, '')}${path}`, {
+    headers: { apikey: secret, authorization: `Bearer ${secret}` },
+  });
+  if (!response.ok) return {};
+  return response.json().catch(() => ({}));
+}
+
+function authAdminReady() {
+  return readEnv('SUPABASE_URL') !== '' && readEnv('SUPABASE_SECRET_KEY') !== '';
 }
 
 function countryFromLocale(locale) {

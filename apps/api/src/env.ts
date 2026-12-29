@@ -3,13 +3,15 @@ import process from 'node:process';
 import { readRepositoryEnvFile } from '@trellis/config';
 import { z } from 'zod';
 
+import { PUBLIC_CRASH_DSN } from './public-crash-dsn.js';
+
 const POSTHOG_PROJECT_KEY_PREFIX = 'phc_';
+const LOCAL_ENVIRONMENT = 'development';
 
 const apiEnvSchema = z.object({
   SUPABASE_URL: z.url(),
   SUPABASE_SECRET_KEY: z.string().min(1),
-  CLERK_GARDEN_SECRET_KEY: z.string().min(1),
-  CLERK_GARDEN_PUBLISHABLE_KEY: z.string().min(1),
+  SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
 });
 
 export interface PostHogEnv {
@@ -20,6 +22,8 @@ export interface PostHogEnv {
 
 export type ApiEnv = z.infer<typeof apiEnvSchema> & {
   readonly posthog: PostHogEnv | null;
+  readonly sentryDsn: string;
+  readonly environment: string;
 };
 
 export function loadApiEnv(
@@ -29,7 +33,20 @@ export function loadApiEnv(
   if (!parsed.success) {
     throw new Error(`Invalid API environment:\n${z.prettifyError(parsed.error)}`);
   }
-  return { ...parsed.data, posthog: posthogFrom(source) };
+  return {
+    ...parsed.data,
+    posthog: posthogFrom(source),
+    sentryDsn: crashDsnIn(source),
+    environment: environmentIn(source),
+  };
+}
+
+function crashDsnIn(source: NodeJS.ProcessEnv): string {
+  return text(source['SENTRY_DSN']) ?? PUBLIC_CRASH_DSN;
+}
+
+function environmentIn(source: NodeJS.ProcessEnv): string {
+  return text(source['VERCEL_ENV']) ?? text(source['NODE_ENV']) ?? LOCAL_ENVIRONMENT;
 }
 
 function posthogFrom(source: NodeJS.ProcessEnv): PostHogEnv | null {

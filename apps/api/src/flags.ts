@@ -8,9 +8,11 @@ import {
   type FlagState,
   type FlagSubject,
 } from '@trellis/flags';
-import { PostHog, type FeatureFlagEvaluations } from 'posthog-node';
+import type { FeatureFlagEvaluations, PostHog } from 'posthog-node';
 
 import type { PostHogEnv } from './env.js';
+import { regionIn } from './places.js';
+import { apiPostHog } from './posthog-client.js';
 import type { GardenSnapshot } from './store.js';
 
 export interface FlagService {
@@ -32,14 +34,14 @@ export function createFlagService(posthog: PostHogEnv | null): FlagService {
 }
 
 /**
- * Names the person a flag evaluation is for. The Clerk user id is the distinct id.
+ * Names the person a flag evaluation is for. The Supabase Auth user id is the distinct id.
  */
-export function subjectFrom(clerkUserId: string, garden: GardenSnapshot): FlagSubject {
-  return { distinctId: clerkUserId, place: placeFrom(garden) };
+export function subjectFrom(authUserId: string, garden: GardenSnapshot): FlagSubject {
+  return { distinctId: authUserId, place: placeFrom(garden) };
 }
 
 function liveFlags(posthog: PostHogEnv): FlagService {
-  const client = posthogClient(posthog);
+  const client = apiPostHog(posthog, posthog.personalKey);
   return {
     readingFor: (subject) => evaluate(client, { subject, exposure: 'bootstrap' }),
     readFlag: async (subject, key) => {
@@ -50,16 +52,10 @@ function liveFlags(posthog: PostHogEnv): FlagService {
   };
 }
 
-function posthogClient(posthog: PostHogEnv): PostHog {
-  if (posthog.personalKey === null) {
-    return new PostHog(posthog.projectKey, { host: posthog.host });
-  }
-  return new PostHog(posthog.projectKey, {
-    host: posthog.host,
-    personalApiKey: posthog.personalKey,
-  });
-}
-
+/**
+ * Works out flags for one person. The place goes with the question and is never saved on the
+ * person, so PostHog keeps no record of where an account gardens.
+ */
 async function evaluate(
   client: PostHog,
   request: {
@@ -69,7 +65,6 @@ async function evaluate(
   },
 ): Promise<FlagReading> {
   try {
-    identify(client, request.subject);
     const flags = await client.evaluateFlags(request.subject.distinctId, {
       personProperties: personPropertiesFrom(request.subject.place),
       ...(request.onlyKey === undefined ? {} : { flagKeys: [request.onlyKey] }),
@@ -78,13 +73,6 @@ async function evaluate(
   } catch {
     return EMPTY_READING;
   }
-}
-
-function identify(client: PostHog, subject: FlagSubject): void {
-  client.identify({
-    distinctId: subject.distinctId,
-    properties: personPropertiesFrom(subject.place),
-  });
 }
 
 function readingFrom(flags: FeatureFlagEvaluations, exposure: 'bootstrap' | 'used'): FlagReading {
@@ -109,9 +97,7 @@ async function flush(client: PostHog): Promise<void> {
 function placeFrom(garden: GardenSnapshot): FlagPlace {
   return {
     countryCode: garden.person.country_code,
-    place: garden.person.lookup_name,
+    region: regionIn(garden.person.lookup_name),
     timezone: garden.person.timezone,
-    latitude: garden.person.latitude,
-    longitude: garden.person.longitude,
   };
 }

@@ -1,6 +1,6 @@
 import { writeAudit } from './audit.mjs';
-import { clerkConnection, writeClerkStaffRole } from './clerk.mjs';
-import { persistNote } from './persist.mjs';
+import { staffAuthConnection, writeStaffRole } from './staff.mjs';
+import { gardenStoreConnected, persistNote } from './persist.mjs';
 import { gardenerById, nextId, staffById } from './store.mjs';
 import { isStaffRole } from './permissions.mjs';
 
@@ -14,7 +14,7 @@ function requireReason(reason) {
  * Adds a support note to a user account.
  *
  * @param request - State, staff actor, user id, and note text
- * @returns The note, or an error
+ * @returns The note, or an error when it is too short or could not be stored
  */
 export async function addNote(request) {
   const gardener = gardenerById(request.state, request.gardenerId);
@@ -30,18 +30,31 @@ export async function addNote(request) {
     text,
     at: new Date().toISOString(),
   };
+  if (!(await keepNote(note))) {
+    return { error: 'The note was not saved. Try again later.', status: 503 };
+  }
   request.state.notes.unshift(note);
-  await persistNote(note);
   await writeAudit(request.state, {
     actorId: request.actor.id,
     actorName: request.actor.name,
     action: 'support.note',
     target: request.gardenerId,
     before: null,
-    after: text,
-    reason: text,
+    after: note.id,
+    reason: 'Support note added',
   });
   return { note };
+}
+
+/**
+ * Stores a note. With no store connected the dashboard shows sample users only, and their notes
+ * last as long as the process.
+ *
+ * @param note - Note record
+ * @returns True when the note was kept
+ */
+async function keepNote(note) {
+  return gardenStoreConnected() ? persistNote(note) : true;
 }
 
 /**
@@ -57,7 +70,7 @@ export async function setRole(request) {
   if (request.staffId === request.actor.id && request.role !== 'admin') {
     return { error: 'An admin cannot remove their own admin role.', status: 409 };
   }
-  if (clerkConnection().live) {
+  if (staffAuthConnection().live) {
     return setLiveRole(request, reason.reason);
   }
   return setSampleRole(request, reason.reason);
@@ -65,7 +78,7 @@ export async function setRole(request) {
 
 async function setLiveRole(request, reason) {
   const before = request.actor.role;
-  const written = await writeClerkStaffRole({ staffId: request.staffId, role: request.role });
+  const written = await writeStaffRole({ staffId: request.staffId, role: request.role });
   if (written.error) return written;
   await writeAudit(request.state, {
     actorId: request.actor.id,

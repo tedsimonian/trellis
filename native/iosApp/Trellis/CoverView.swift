@@ -154,7 +154,7 @@ struct CoverPage: View {
                 paperWidth: paperWidth,
                 seed: CGFloat(CoverLayoutKt.COVER_ACTION_SEED)
             ) {
-                Task { await session.verifyClerkCode(code) }
+                Task { await session.verifyCoverCode(code) }
             }
             .frame(width: action.width, height: action.height)
             .offset(x: action.minX, y: action.minY)
