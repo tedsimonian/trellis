@@ -3,14 +3,19 @@ import type {
   ContainerWrite,
   JournalAnswerWrite,
   PlaceWrite,
-  PlantingWrite,
   SpaceWrite,
   TimeWrite,
 } from '@trellis/garden';
 
 import type { ApiEnv } from './env.js';
 import { rpc } from './rpc.js';
-import type { GardenSnapshot, GardenStore, JournalDay } from './store.js';
+import type {
+  AnsweredDay,
+  CataloguedPlanting,
+  GardenSnapshot,
+  GardenStore,
+  JournalDay,
+} from './store.js';
 import { writeGardenObjectOnce } from './write-once.js';
 
 function asGarden(data: unknown): GardenSnapshot {
@@ -53,6 +58,8 @@ function setPlace(client: SupabaseClient, personId: string, place: PlaceWrite): 
     p_longitude: place.longitude,
     p_timezone: place.timezone,
     p_country_code: place.country_code,
+    p_admin1: place.admin1,
+    p_location_source: place.location_source,
   });
 }
 
@@ -61,6 +68,7 @@ function setTime(client: SupabaseClient, personId: string, time: TimeWrite): Pro
     p_person_id: personId,
     p_amount: time.amount,
     p_period: time.period,
+    p_unit: time.unit,
   });
 }
 
@@ -72,6 +80,7 @@ function createSpace(client: SupabaseClient, personId: string, space: SpaceWrite
       p_outdoor_kind: space.outdoor_kind,
       p_greenhouse_kind: space.greenhouse_kind,
       p_name: space.name,
+      p_id: space.id,
     }),
   );
 }
@@ -91,6 +100,8 @@ function addContainer(
       p_width: container.width,
       p_height: container.height,
       p_size_unit: container.size_unit,
+      p_id: container.id,
+      p_place: container.place,
     }),
   );
 }
@@ -98,7 +109,7 @@ function addContainer(
 function addPlanting(
   client: SupabaseClient,
   personId: string,
-  planting: PlantingWrite,
+  planting: CataloguedPlanting,
 ): Promise<string> {
   return writeGardenObjectOnce(() =>
     rpc<string>(client, 'rebuild_add_planting', {
@@ -106,8 +117,32 @@ function addPlanting(
       p_container_id: planting.container_id,
       p_plant_id: planting.plant_id,
       p_catalogue_version: planting.catalogue_version,
+      p_id: planting.id,
+      p_started_as: planting.started_as,
+      p_started_as_note: planting.started_as_note,
     }),
   );
+}
+
+function wholeGardenWrites(
+  client: SupabaseClient,
+): Pick<GardenStore, 'saveGarden' | 'removePlanting' | 'deleteGarden'> {
+  return {
+    saveGarden: (personId, garden, catalogueVersion) =>
+      writeGardenObjectOnce(() =>
+        rpc<boolean>(client, 'rebuild_save_garden', {
+          p_person_id: personId,
+          p_garden: garden,
+          p_catalogue_version: catalogueVersion,
+        }),
+      ),
+    removePlanting: (personId, plantingId) =>
+      rpc<boolean>(client, 'rebuild_remove_planting', {
+        p_person_id: personId,
+        p_planting_id: plantingId,
+      }),
+    deleteGarden: (personId) => rpc(client, 'rebuild_delete_garden', { p_person_id: personId }),
+  };
 }
 
 export function createSupabaseStore(env: ApiEnv): GardenStore {
@@ -116,6 +151,7 @@ export function createSupabaseStore(env: ApiEnv): GardenStore {
   });
   return {
     ...gardenReads(client),
+    ...wholeGardenWrites(client),
     setTrellisRole: (personId, role) =>
       setTrellisRole(client, personId, role).then(() => undefined),
     setPlace: (personId, place) => setPlace(client, personId, place).then(() => undefined),
@@ -123,6 +159,12 @@ export function createSupabaseStore(env: ApiEnv): GardenStore {
     createSpace: (personId, space) => createSpace(client, personId, space),
     addContainer: (personId, container) => addContainer(client, personId, container),
     addPlanting: (personId, planting) => addPlanting(client, personId, planting),
+    readAnsweredDays: (personId, read) =>
+      rpc<readonly AnsweredDay[]>(client, 'rebuild_read_answered_days', {
+        p_person_id: personId,
+        p_before: read.before,
+        p_limit: read.limit,
+      }),
     readJournalDay: async (personId, localDate) =>
       asJournalDay(
         await rpc<unknown>(client, 'rebuild_read_journal_day', {
