@@ -6,16 +6,15 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+private const val TODAY = "2026-12-22"
+
+private const val YESTERDAY = "2026-12-21"
+
 class JournalTaskTest {
     @Test
-    fun todayShowsOneReleasedTaskAndSaysWhenAnotherWaits() {
-        val page =
-            todayPageFrom(
-                day = "2026-12-22",
-                weather = DayWeather(WEATHER_SUNNY, 18.0),
-                pending = listOf(sampleJournalTask("cover"), sampleJournalTask("water")),
-                offline = false,
-            )
+    fun todayShowsOneTaskAndSaysWhenAnotherWaits() {
+        val today = GardenToday(TODAY, DayWeather(WEATHER_SUNNY, 18.0), offline = false)
+        val page = todayPageFrom(today, pageWrittenFor(TODAY, "cover", "water"))
         assertEquals(TodayPageKind.TaskOpen, page.kind)
         assertEquals("cover", page.task?.id)
         assertTrue(page.anotherTaskWaiting)
@@ -23,21 +22,57 @@ class JournalTaskTest {
     }
 
     @Test
-    fun answeredTasksStayOffThePage() {
-        val done = sampleJournalTask("cover").copy(status = TASK_STATUS_COMPLETED)
-        val page = todayPageFrom("2026-12-22", null, listOf(done), offline = false)
-        assertEquals(TodayPageKind.WrittenTasksDone, page.kind)
-        assertNull(page.task)
-        assertFalse(page.anotherTaskWaiting)
+    fun theNextTaskReplacesTheOneAnswered() {
+        val afterOne = pageWithoutTask(pageWrittenFor(TODAY, "cover", "water"), "cover")
+        val second = todayPageFrom(online(), afterOne)
+        assertEquals("water", second.task?.id)
+        assertFalse(second.anotherTaskWaiting)
+        assertEquals(TodayPageKind.WrittenTasksDone, todayPageFrom(online(), pageWithoutTask(afterOne, "water")).kind)
     }
 
     @Test
-    fun offlineWithNothingPendingAsksForAConnection() {
-        val page = todayPageFrom("2026-12-22", null, emptyList(), offline = true)
-        assertEquals(TodayPageKind.OfflineMoreTasks, page.kind)
-        assertTrue(page.offline)
+    fun aFrostTaskFromLastNightIsNeverShownAsTonights() {
+        val lastNight = pageWrittenFor(YESTERDAY, "frost")
+        assertEquals(TodayPageKind.TaskOpen, todayPageFrom(online(YESTERDAY), lastNight).kind)
+        for (today in listOf(online(), offline())) {
+            val page = todayPageFrom(today, lastNight)
+            assertNull(page.task)
+            assertFalse(page.anotherTaskWaiting)
+        }
     }
+
+    @Test
+    fun anUnwrittenPageIsNotADoneOne() {
+        val notWritten = heldPageFrom(TodayRead(day = null, weather = null, tasks = emptyList()), TODAY, marks = emptyList())
+        assertEquals(TodayPageKind.NotWrittenYet, todayPageFrom(online(), notWritten).kind)
+        assertEquals(TodayPageKind.NotReadYet, todayPageFrom(online(), HeldPage()).kind)
+        assertEquals(TodayPageKind.NotReadYet, todayPageFrom(online(), pageWrittenFor(YESTERDAY)).kind)
+    }
+
+    @Test
+    fun offlineSaysWhetherTodaysPageWasEverHere() {
+        assertEquals(TodayPageKind.OfflineMoreTasks, todayPageFrom(offline(), pageWrittenFor(TODAY)).kind)
+        assertEquals(TodayPageKind.OfflineNoPage, todayPageFrom(offline(), HeldPage()).kind)
+        assertEquals("cover", todayPageFrom(offline(), pageWrittenFor(TODAY, "cover")).task?.id)
+    }
+
+    @Test
+    fun onlyAMissingPageIsAskedForAgain() {
+        assertEquals(
+            listOf(TodayPageKind.NotWrittenYet, TodayPageKind.NotReadYet),
+            TodayPageKind.entries.filter(::awaitsPage),
+        )
+    }
+
+    private fun online(day: String = TODAY): GardenToday = GardenToday(day, weather = null, offline = false)
+
+    private fun offline(): GardenToday = GardenToday(TODAY, weather = null, offline = true)
 }
+
+internal fun pageWrittenFor(
+    day: String,
+    vararg taskIds: String,
+): HeldPage = HeldPage(askedFor = day, writtenFor = day, tasks = taskIds.map(::sampleJournalTask))
 
 internal fun sampleJournalTask(id: String): JournalTask =
     JournalTask(

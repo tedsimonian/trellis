@@ -1,9 +1,5 @@
 package app.trellis
 
-const val SAMPLE_FROST_TASK_ID = "frost-cover"
-
-const val SAMPLE_WATER_TASK_ID = "water-beans"
-
 data class JournalNote(
     val word: String,
     val meaning: String,
@@ -33,16 +29,6 @@ private val NOTE_GLOSSARY =
         JournalNote("thin", "To thin is to take out extra seedlings so the rest have room."),
         JournalNote("bolt", "To bolt is to send up a flower stalk, often when the weather turns hot."),
     )
-
-/**
- * Drops the sample frost and watering tasks so today's page coaches only from released work.
- */
-fun withoutSampleCoaching(tasks: List<JournalTask>): List<JournalTask> = tasks.filter { task -> !isSampleCoaching(task.id) }
-
-/**
- * True when this id is one of the old sample tasks that used to stand in for today's coaching.
- */
-fun isSampleCoaching(id: String): Boolean = id == SAMPLE_FROST_TASK_ID || id == SAMPLE_WATER_TASK_ID
 
 /**
  * Finds unfamiliar words in a task so the page can underline them and open a note.

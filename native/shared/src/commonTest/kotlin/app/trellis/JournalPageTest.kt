@@ -37,11 +37,4 @@ class JournalPageTest {
         assertEquals("How to pinch", howToLink("Pinch the basil"))
         assertEquals("How to do this", howToLink("   "))
     }
-
-    @Test
-    fun missingWeatherStaysOffThePage() {
-        val page = todayPageFrom("2026-12-22", weather = null, pending = emptyList(), offline = false)
-        assertEquals(null, page.weather)
-        assertEquals(TodayPageKind.WrittenTasksDone, page.kind)
-    }
 }

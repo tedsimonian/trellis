@@ -48,3 +48,14 @@ class OfflineQueue {
         marks.addAll(stored)
     }
 }
+
+/**
+ * Picks the outcome a reason stands for. Too little time only puts the job off, so it can come back.
+ * Any other reason turns the job down.
+ *
+ * @param notEnoughTime the words this phone shows for that choice
+ */
+fun notDoneOutcome(
+    reason: String,
+    notEnoughTime: String,
+): String = if (reason == notEnoughTime) ANSWER_NOT_TODAY else ANSWER_DECLINED
