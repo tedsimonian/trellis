@@ -45,6 +45,7 @@ function testDeps(
       posthog: null,
     },
     store,
+    photos: unusedPhotos(),
     catalogue: [],
     clock: () => new Date('2026-12-25T00:00:00Z'),
     flags: {
@@ -93,5 +94,13 @@ function listen(server: ReturnType<typeof createServer>): Promise<void> {
     server.listen(0, '127.0.0.1', () => {
       resolve();
     });
+  });
+}
+
+function unusedPhotos(): ApiDependencies['photos'] {
+  return new Proxy({} as ApiDependencies['photos'], {
+    get() {
+      throw new Error('Saving an answer must not read photos.');
+    },
   });
 }

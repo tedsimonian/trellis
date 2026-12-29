@@ -13,6 +13,7 @@
     "@trellis/flags": "workspace:*",
     "@trellis/garden": "workspace:*",
     "posthog-node": "^6.13.4",
+    "sharp": "^0.35.6",
     "zod": "^4.1.12"
   }
 }
