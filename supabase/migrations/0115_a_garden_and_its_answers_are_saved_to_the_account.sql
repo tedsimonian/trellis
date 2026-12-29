@@ -11,7 +11,18 @@ ALTER TABLE rebuild.containers
   ADD COLUMN place text CHECK (place IN ('raised_bed', 'pallet_bed', 'in_the_ground'));
 
 ALTER TABLE rebuild.plantings
-  ADD COLUMN IF NOT EXISTS started_as text CHECK (started_as IN ('seed', 'young_plant'));
+  ADD COLUMN IF NOT EXISTS started_as text,
+  ADD COLUMN IF NOT EXISTS started_as_note text;
+
+ALTER TABLE rebuild.plantings
+  DROP CONSTRAINT IF EXISTS plantings_started_as_check,
+  ADD CONSTRAINT plantings_started_as_check
+    CHECK (started_as IN ('seed', 'young_plant', 'other')),
+  ADD CONSTRAINT plantings_started_as_note_check
+    CHECK (
+      started_as_note IS NULL
+      OR (started_as IS NOT DISTINCT FROM 'other' AND char_length(started_as_note) <= 200)
+    );
 
 CREATE OR REPLACE FUNCTION public.rebuild_read_garden(p_person_id uuid)
 RETURNS jsonb
@@ -82,7 +93,8 @@ BEGIN
         'container_id', planting.container_id,
         'plant_id', planting.plant_id,
         'catalogue_version', planting.catalogue_version,
-        'started_as', planting.started_as
+        'started_as', planting.started_as,
+        'started_as_note', planting.started_as_note
       ) ORDER BY planting.created_at, planting.id)
       FROM rebuild.plantings AS planting
       WHERE planting.person_id = p_person_id
@@ -259,7 +271,8 @@ CREATE FUNCTION public.rebuild_add_planting(
   p_plant_id text,
   p_catalogue_version text,
   p_id uuid DEFAULT NULL,
-  p_started_as text DEFAULT NULL
+  p_started_as text DEFAULT NULL,
+  p_started_as_note text DEFAULT NULL
 )
 RETURNS uuid
 LANGUAGE plpgsql
@@ -294,11 +307,12 @@ BEGIN
     END IF;
   END IF;
   INSERT INTO rebuild.plantings (
-    id, person_id, space_id, container_id, plant_id, catalogue_version, started_as, created_at
+    id, person_id, space_id, container_id, plant_id, catalogue_version, started_as,
+    started_as_note, created_at
   )
   VALUES (
     v_id, p_person_id, v_space, p_container_id, p_plant_id, p_catalogue_version, p_started_as,
-    clock_timestamp()
+    p_started_as_note, clock_timestamp()
   );
   RETURN v_id;
 END;
@@ -342,7 +356,8 @@ BEGIN
         v_plant ->> 'plant_id',
         p_catalogue_version,
         (v_plant ->> 'id')::uuid,
-        v_plant ->> 'started_as'
+        v_plant ->> 'started_as',
+        v_plant ->> 'started_as_note'
       );
     END LOOP;
   END LOOP;
@@ -520,7 +535,7 @@ REVOKE ALL ON FUNCTION public.rebuild_set_place(uuid, text, double precision, do
 REVOKE ALL ON FUNCTION public.rebuild_set_time(uuid, numeric, text, text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.rebuild_create_space(uuid, text, text, text, text, uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.rebuild_add_container(uuid, uuid, text, text, text, numeric, numeric, text, uuid, text) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.rebuild_add_planting(uuid, uuid, text, text, uuid, text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.rebuild_add_planting(uuid, uuid, text, text, uuid, text, text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.rebuild_save_garden(uuid, jsonb, text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.rebuild_remove_planting(uuid, uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.rebuild_delete_garden(uuid) FROM PUBLIC, anon, authenticated;
@@ -533,7 +548,7 @@ GRANT EXECUTE ON FUNCTION public.rebuild_set_place(uuid, text, double precision,
 GRANT EXECUTE ON FUNCTION public.rebuild_set_time(uuid, numeric, text, text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.rebuild_create_space(uuid, text, text, text, text, uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION public.rebuild_add_container(uuid, uuid, text, text, text, numeric, numeric, text, uuid, text) TO service_role;
-GRANT EXECUTE ON FUNCTION public.rebuild_add_planting(uuid, uuid, text, text, uuid, text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.rebuild_add_planting(uuid, uuid, text, text, uuid, text, text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.rebuild_save_garden(uuid, jsonb, text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.rebuild_remove_planting(uuid, uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION public.rebuild_delete_garden(uuid) TO service_role;

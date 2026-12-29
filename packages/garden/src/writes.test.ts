@@ -5,6 +5,7 @@ import {
   containerWriteSchema,
   gardenWriteSchema,
   journalAnswerWriteSchema,
+  plantingWriteSchema,
   spaceWriteSchema,
   timeWriteSchema,
 } from './writes.js';
@@ -34,6 +35,19 @@ await test('an omitted outdoor kind stays null', () => {
 
 await test('a garden object without the id its phone gave it is refused', () => {
   assert.equal(spaceWriteSchema.safeParse({ setting: 'indoors' }).success, false);
+});
+
+await test('a note on how a plant started is kept only with other', () => {
+  const plant = { id: ID, container_id: ID, plant_id: 'basil' };
+  const accepts = (startedAs: string | null, note: string | null) =>
+    plantingWriteSchema.safeParse({ ...plant, started_as: startedAs, started_as_note: note })
+      .success;
+  assert.equal(accepts('other', 'x'.repeat(200)), true);
+  assert.equal(accepts('other', null), true);
+  assert.equal(accepts('other', 'x'.repeat(201)), false);
+  assert.equal(accepts('seed', 'From a friend'), false);
+  assert.equal(accepts(null, 'From a friend'), false);
+  assert.equal(plantingWriteSchema.parse(plant).started_as_note, null);
 });
 
 await test('an omitted time stays null', () => {
