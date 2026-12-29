@@ -2,6 +2,7 @@ package app.trellis
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class OfflineQueueTest {
@@ -40,5 +41,14 @@ class OfflineQueueTest {
             )
         assertTrue(json.contains("\"effective_on\":\"2026-12-22\""))
         assertTrue(json.contains("\"source\":\"just-now\""))
+    }
+
+    @Test
+    fun anAnswerSentWithAnExpiredSessionIsSentAgain() {
+        assertTrue(mustSendAgain(null))
+        assertTrue(mustSendAgain(HttpResponse(status = 401, body = "")))
+        assertTrue(mustSendAgain(HttpResponse(status = 503, body = "")))
+        assertFalse(mustSendAgain(HttpResponse(status = 200, body = "")))
+        assertFalse(mustSendAgain(HttpResponse(status = 400, body = "")))
     }
 }
