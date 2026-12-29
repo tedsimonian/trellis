@@ -396,6 +396,9 @@ importers:
       '@trellis/climate':
         specifier: workspace:*
         version: link:../climate
+      '@trellis/config':
+        specifier: workspace:*
+        version: link:../config
 
   packages/local-advice:
     dependencies:

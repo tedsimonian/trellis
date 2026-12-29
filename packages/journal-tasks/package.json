@@ -13,6 +13,7 @@
     "zod": "^4.1.12"
   },
   "devDependencies": {
-    "@trellis/climate": "workspace:*"
+    "@trellis/climate": "workspace:*",
+    "@trellis/config": "workspace:*"
   }
 }

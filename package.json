@@ -56,6 +56,7 @@
     "app:update:internal": "pnpm eas update --branch internal --environment preview",
     "simulate:season": "tsx tools/simulate-season/src/cli.ts",
     "verify:frost-cards": "tsx apps/app/scripts/frost-card-check/cli.ts",
+    "verify:journal-frost": "tsx packages/journal-tasks/src/frost-check/cli.ts",
     "db:types": "tsx tools/db-types/src/cli.ts",
     "db:link": "supabase link --project-ref",
     "db:migrations:list": "supabase migration list --linked",

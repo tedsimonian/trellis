@@ -14,7 +14,7 @@ import {
   readForecast,
 } from '@trellis/domain';
 
-import { type DayPage, planDayPage } from './day-page.js';
+import { type DayPage, type PlaceClimate, planDayPage } from './day-page.js';
 import {
   type AnswerOutcome,
   placeOf,
@@ -43,11 +43,16 @@ export function cellAt({ latitude, longitude }: typeof MINNEAPOLIS): ClimateCell
   return cell;
 }
 
-export type Night = 'clear' | 'watch' | 'frosty' | 'no_answer' | 'no_row';
+export type Night = 'clear' | 'watch' | 'elevated' | 'frosty' | 'no_answer' | 'no_row';
 
 const FROST_BY_NIGHT = {
   clear: { frost_probability: 0, frost_band: 'none', frost_member_count: ENSEMBLE_MEMBERS },
   watch: { frost_probability: 0.15, frost_band: 'watch', frost_member_count: ENSEMBLE_MEMBERS },
+  elevated: {
+    frost_probability: 0.45,
+    frost_band: 'elevated',
+    frost_member_count: ENSEMBLE_MEMBERS,
+  },
   frosty: { frost_probability: 0.9, frost_band: 'high', frost_member_count: ENSEMBLE_MEMBERS },
   no_answer: { frost_probability: null, frost_band: null, frost_member_count: 0 },
 } as const;
@@ -69,7 +74,11 @@ function forecastDayFor(date: CalendarDay, night: Exclude<Night, 'no_row'>): For
 export type Nights = Readonly<Record<string, Night>>;
 
 /** Builds a forecast whose nights are clear unless `nights` says otherwise. */
-export function forecastFrom(today: CalendarDay, nights: Nights): ForecastReading {
+export function forecastFrom(
+  today: CalendarDay,
+  nights: Nights,
+  place = MINNEAPOLIS,
+): ForecastReading {
   const days = Array.from({ length: FORECAST_HORIZON_DAYS }, (_, ahead) =>
     formatIsoDate(addDays(parseIsoDate(today), ahead)),
   ).flatMap((date) => {
@@ -77,8 +86,9 @@ export function forecastFrom(today: CalendarDay, nights: Nights): ForecastReadin
     return night === 'no_row' ? [] : [forecastDayFor(date, night)];
   });
   return readForecast({
-    cell_key: climateCellKey(MINNEAPOLIS.latitude, MINNEAPOLIS.longitude),
-    ...MINNEAPOLIS,
+    cell_key: climateCellKey(place.latitude, place.longitude),
+    latitude: place.latitude,
+    longitude: place.longitude,
     timezone: 'America/Chicago',
     issued_at: `${today}T06:00:00Z`,
     provenance: 'a sample forecast',
@@ -90,31 +100,37 @@ export function forecastFrom(today: CalendarDay, nights: Nights): ForecastReadin
 export interface PageAsked {
   readonly today: string;
   readonly nights?: Nights | 'the_read_failed';
-  readonly climate?: ClimateCell;
+  readonly climate?: ClimateCell | 'the_read_failed';
+  readonly crops?: 'no_record_was_read';
 }
 
-function cellKeyOf(garden: StoredGarden): string {
-  const { latitude, longitude } = placeOf(garden) ?? MINNEAPOLIS;
-  return climateCellKey(latitude, longitude);
+function placeAsked(garden: StoredGarden): typeof MINNEAPOLIS {
+  return placeOf(garden) ?? MINNEAPOLIS;
 }
 
 function forecastRead(
+  place: typeof MINNEAPOLIS,
   today: CalendarDay,
   nights: PageAsked['nights'] = {},
 ): ForecastReading | null {
-  return nights === 'the_read_failed' ? null : forecastFrom(today, nights);
+  return nights === 'the_read_failed' ? null : forecastFrom(today, nights, place);
+}
+
+function climateRead(climate: PageAsked['climate'] = cellAt(MINNEAPOLIS)): PlaceClimate | null {
+  if (climate === 'the_read_failed') return null;
+  return { stored: climate, guarded: guardFrostDates(climate).cell };
 }
 
 export function pageFor(garden: StoredGarden, asked: PageAsked): DayPage {
   const today = calendarDay(asked.today);
-  const stored = asked.climate ?? cellAt(MINNEAPOLIS);
+  const place = placeAsked(garden);
   return planDayPage({
     garden,
     today,
-    crops,
-    cellKey: cellKeyOf(garden),
-    climate: { stored, guarded: guardFrostDates(stored).cell },
-    forecast: forecastRead(today, asked.nights),
+    crops: asked.crops === undefined ? crops : new Map(),
+    cellKey: climateCellKey(place.latitude, place.longitude),
+    climate: climateRead(asked.climate),
+    forecast: forecastRead(place, today, asked.nights),
   });
 }
 
