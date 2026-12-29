@@ -64,7 +64,7 @@ final class JournalSession: ObservableObject {
             journal: SampleGardenJournal(),
             phoneLocation: PhoneLocation(),
             sessionStore: KeychainSessionStore(),
-            live: LiveServices(env: publicEnvFromBundle(), http: http)
+            live: LiveServices(env: publicEnvFromBundle(), http: http, appVersion: installedAppVersion())
         )
     }
 

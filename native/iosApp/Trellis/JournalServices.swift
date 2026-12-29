@@ -273,6 +273,10 @@ enum NotificationSwitch {
     }
 }
 
+func installedAppVersion() -> String {
+    Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+}
+
 func publicEnvFromBundle() -> PartialPublicEnv {
     let values: [String: String]
     if let url = Bundle.main.url(forResource: "GeneratedPublicEnv", withExtension: "plist"),

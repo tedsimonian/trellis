@@ -31,8 +31,6 @@ import app.trellis.android.journal.TitleSize
 import app.trellis.android.journal.UnderlinedLink
 import app.trellis.android.journal.journalColors
 
-const val JOURNAL_APP_VERSION = "0.1.0-beta"
-
 @Composable
 fun DiaryScreen(
     pages: List<CachedDiaryDay>,
@@ -74,6 +72,7 @@ private fun ColumnPage(
 
 @Composable
 fun SettingsScreen(
+    appVersion: String,
     onThemes: () -> Unit,
     onUnits: () -> Unit,
     onNotifications: () -> Unit,
@@ -99,7 +98,7 @@ fun SettingsScreen(
         UnderlinedLink(stringResource(R.string.sign_out), onClick = onSignOut)
         Spacer(Modifier.height(28.dp))
         HandText(
-            stringResource(R.string.version_line, JOURNAL_APP_VERSION),
+            stringResource(R.string.version_line, appVersion),
             size = FootSize,
             color = journalColors().mute,
         )
