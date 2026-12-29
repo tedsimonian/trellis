@@ -91,6 +91,11 @@ void test('a new garden is told what to sow and water on its first day', () => {
   assert.deepEqual(page.withheld, []);
 });
 
+void test('a young plant is never thinned, because nobody said its pot is crowded', () => {
+  const { tasks } = pageFor(SAMPLE_GARDEN, { today: ADDED_ON });
+  assert.ok(!tasks.some((task) => task.candidate.family === 'thin'));
+});
+
 void test('a rerun of the same day plans the same rows and nothing more', () => {
   const again = gardenAfterPage(TOLD, { today: TWO_DAYS_BEFORE, nights: FROST });
 

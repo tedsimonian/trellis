@@ -30,7 +30,7 @@ import {
   type ShownJob,
   waitsUntilTomorrow,
 } from './job-history.js';
-import { canBeAnsweredOnThePage, runSpaceDay } from './new-jobs.js';
+import { canBeAnsweredOnThePage, runSpaceDay, thinsAYoungPlant } from './new-jobs.js';
 import { type GardenPlace, placeOf, type StoredGarden } from './stored-garden.js';
 import { type PageTask, pageTaskFrom, type Reader, readerOf, writtenFor } from './written-task.js';
 
@@ -178,6 +178,7 @@ function newJobsFor(draft: PageDraft, dropped: ReadonlyMap<string, WithdrawnReas
     candidates: outcomes
       .flatMap((outcome) => outcome.released)
       .filter(canBeAnsweredOnThePage)
+      .filter((candidate) => !thinsAYoungPlant(candidate, draft.garden))
       .filter((candidate) => mayAskAboutFrost(candidate, jobs, frostPlaceOf(climate))),
     takenBack: new Set(
       outcomes.flatMap(({ superseded, withdrawn }) =>

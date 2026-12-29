@@ -29,6 +29,7 @@ import {
 } from '@trellis/task-engine';
 
 import { isSettled, type ShownJob } from './job-history.js';
+import type { StoredGarden } from './stored-garden.js';
 import { type Reader, writtenFor } from './written-task.js';
 
 const FIRST_DAY_KEPT = calendarDay('0001-01-01');
@@ -53,6 +54,16 @@ const ASKS_FOR_MORE_THAN_DONE: readonly ((templateId: TemplateId) => boolean)[] 
   isStageAssumption,
   isFrostCheck,
 ];
+
+/**
+ * Reports whether a job would thin a plant that came as a young plant. Thinning rests on crowded
+ * seedlings, and nobody has said a bought pot holds more than one.
+ */
+export function thinsAYoungPlant(candidate: TaskCandidate, garden: StoredGarden): boolean {
+  if (candidate.family !== 'thin') return false;
+  const planting = garden.plantings.find(({ id }) => id === candidate.planting_id);
+  return planting?.started_as === 'young_plant';
+}
 
 /**
  * Reports whether the journal can take the answer a job asks for. The page offers done and not
