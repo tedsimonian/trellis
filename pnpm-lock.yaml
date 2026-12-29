@@ -71,9 +71,15 @@ importers:
       '@trellis/catalogue':
         specifier: workspace:*
         version: link:../../packages/catalogue
+      '@trellis/climate':
+        specifier: workspace:*
+        version: link:../../packages/climate
       '@trellis/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@trellis/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       '@trellis/flags':
         specifier: workspace:*
         version: link:../../packages/flags

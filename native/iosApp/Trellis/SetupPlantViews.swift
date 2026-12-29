@@ -63,10 +63,10 @@ struct PlantAddView: View {
             )
             .font(JournalFont.hand(JournalMeasure.handwrittenBody))
             .foregroundStyle(session.theme.muted)
-            recommendedPlants
             WrittenLink(title: JournalCopy.pickAnotherPlant, theme: session.theme) {
                 session.open(.setupPlantsCatalogue)
             }
+            recommendedPlants
             Spacer()
             SetupFooter(theme: session.theme, onBack: session.goBack, onNext: session.goNext)
         }

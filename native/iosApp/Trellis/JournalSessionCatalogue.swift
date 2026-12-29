@@ -2,12 +2,9 @@ import Foundation
 
 extension JournalSession {
     func prepareCatalogue() async {
-        guard !catalogue.isReady else {
-            catalogueReady = true
-            return
-        }
         catalogueLoading = true
         await catalogue.prepare()
+        await catalogue.prepareClimate(place: garden.place)
         catalogueLoading = false
         catalogueReady = catalogue.isReady
     }

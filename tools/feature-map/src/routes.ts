@@ -64,6 +64,9 @@ function publicApiRoutes(handler: string): readonly NamedRoute[] {
     routes.push({ id: 'GET /catalogue', box: apiBoxId('GET', '/catalogue') });
     routes.push({ id: 'GET /catalogue/:id', box: apiBoxId('GET', '/catalogue/id') });
   }
+  if (handler.includes("call.url.pathname !== '/climate'")) {
+    routes.push({ id: 'GET /climate', box: apiBoxId('GET', '/climate') });
+  }
   if (handler.includes("call.url.pathname !== '/places'")) {
     routes.push({ id: 'GET /places', box: apiBoxId('GET', '/places') });
   }

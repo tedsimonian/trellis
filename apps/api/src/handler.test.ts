@@ -74,6 +74,15 @@ await test('GET /catalogue search matches a listed name', async () => {
   );
 });
 
+await test('GET /climate needs no session and returns the derived cell facts', async () => {
+  const body = await getClimate(
+    '/climate?latitude=44.98&longitude=-93.26&timezone=America/Chicago',
+  );
+  assert.equal(body.growing_season_days, 176);
+  assert.equal(body.mean_annual_extreme_min_c, -28.8);
+  assert.equal(body.hardiness_zone, '5a');
+});
+
 await test('GET /catalogue/:id needs no session', async () => {
   const body = await getJson('/catalogue/basil');
   assert.equal(body.id, 'basil');
@@ -98,6 +107,32 @@ interface CataloguePlantBody {
   readonly names: { readonly en: string };
   readonly catalogue_version: string;
   readonly place_needs: { readonly grows_indoors: boolean | null } | null;
+}
+
+async function getClimate(path: string): Promise<{
+  readonly growing_season_days: number;
+  readonly mean_annual_extreme_min_c: number;
+  readonly hardiness_zone: string;
+}> {
+  const server = http.createServer((request, response) => {
+    void handleApi(climateDeps(), request, response);
+  });
+  await listen(server);
+  try {
+    const address = server.address();
+    if (address === null || typeof address === 'string') {
+      throw new Error('The test API did not bind a port.');
+    }
+    const response = await fetch(`http://127.0.0.1:${String(address.port)}${path}`);
+    assert.equal(response.status, 200);
+    return (await response.json()) as {
+      readonly growing_season_days: number;
+      readonly mean_annual_extreme_min_c: number;
+      readonly hardiness_zone: string;
+    };
+  } finally {
+    await close(server);
+  }
 }
 
 async function getJson(path: string): Promise<CatalogueListBody & CataloguePlantBody> {
@@ -130,6 +165,33 @@ function testDeps(): ApiDependencies {
     catalogue: [BASIL, BANANA],
     clock: () => new Date('2026-04-01T00:00:00.000Z'),
     flags: unusedFlags(),
+    climateFor: async () => {
+      throw new Error('The public catalogue must not read climate.');
+    },
+  };
+}
+
+function climateDeps(): ApiDependencies {
+  return {
+    ...testDeps(),
+    climateFor: async () => ({
+      cell_key: '44.98,-93.26',
+      latitude: 44.98,
+      longitude: -93.26,
+      hardiness_zone: '5a',
+      zone_source: 'usda_phzm',
+      derived_hardiness_zone: '5a',
+      mean_annual_extreme_min_c: -28.8,
+      last_spring_frost: { p10_day_of_year: 99, p50_day_of_year: 111, p90_day_of_year: 123 },
+      first_autumn_frost: { p10_day_of_year: 268, p50_day_of_year: 287, p90_day_of_year: 299 },
+      growing_season_days: 176,
+      soil_temp_10c_day_of_year: 101,
+      warm_nights_day_of_year: 155,
+      warm_soil_day_of_year: 126,
+      warm_soil_never: false,
+      source_note: 'Fixture cell for the public climate route.',
+      computed_at: '2026-08-07T00:00:00.000Z',
+    }),
   };
 }
 

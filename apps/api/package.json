@@ -9,7 +9,9 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.112.2",
     "@trellis/catalogue": "workspace:*",
+    "@trellis/climate": "workspace:*",
     "@trellis/config": "workspace:*",
+    "@trellis/domain": "workspace:*",
     "@trellis/flags": "workspace:*",
     "@trellis/garden": "workspace:*",
     "posthog-node": "^6.13.4",

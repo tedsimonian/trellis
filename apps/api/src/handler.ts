@@ -3,6 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { plantIn, searchCatalogue } from '@trellis/catalogue/pure';
 
 import { CATALOGUE_VERSION, gardenerCatalogueHit, gardenerPlant } from './catalogue-view.js';
+import { gardenerClimate } from './climate.js';
 import { requireCaller } from './caller.js';
 import type { ApiDependencies } from './dependencies.js';
 import { answerJson } from './http.js';
@@ -62,6 +63,36 @@ function handlePublicGet(deps: ApiDependencies, url: URL, response: ServerRespon
   return false;
 }
 
+async function handleClimateGet(call: {
+  readonly deps: ApiDependencies;
+  readonly url: URL;
+  readonly response: ServerResponse;
+}): Promise<boolean> {
+  if (call.url.pathname !== '/climate') return false;
+  const latitude = numberParam(call.url, 'latitude');
+  const longitude = numberParam(call.url, 'longitude');
+  const timezone = call.url.searchParams.get('timezone')?.trim() ?? '';
+  if (latitude === null || longitude === null || timezone === '') {
+    answerJson(call.response, 400, { error: 'Name a real place.' });
+    return true;
+  }
+  const cell = await call.deps.climateFor({
+    latitude,
+    longitude,
+    timezone,
+    at: call.deps.clock(),
+  });
+  answerJson(call.response, 200, gardenerClimate(cell));
+  return true;
+}
+
+function numberParam(url: URL, name: string): number | null {
+  const raw = url.searchParams.get(name);
+  if (raw === null || raw.trim() === '') return null;
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : null;
+}
+
 async function dispatch(
   deps: ApiDependencies,
   request: IncomingMessage,
@@ -80,6 +111,7 @@ async function handleGet(call: {
 }): Promise<boolean> {
   if ((call.request.method ?? 'GET') !== 'GET') return false;
   if (handlePublicGet(call.deps, call.url, call.response)) return true;
+  if (await handleClimateGet(call)) return true;
   return handlePlacesGet(call);
 }
 

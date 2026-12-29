@@ -5,6 +5,8 @@ data class CataloguePlaceNeeds(
     val growsInGround: Boolean?,
     val growsIndoors: Boolean?,
     val seasonLengthDays: Int?,
+    val frost: String?,
+    val heat: String?,
 )
 
 data class CataloguePlant(
@@ -18,6 +20,16 @@ data class CatalogueReading(
     val plants: List<CataloguePlant>,
     val catalogueVersion: String,
 )
+
+private const val YEAR_DAYS = 365
+
+private const val FREEZE_C = 0.0
+
+private const val FAHRENHEIT_FREEZE = 32.0
+
+private const val FAHRENHEIT_SCALE = 9.0
+
+private const val CELSIUS_SCALE = 5.0
 
 /**
  * Reads the public catalogue body. An unpublished version still yields names. A body that is not
@@ -45,21 +57,18 @@ fun matchingCatalogueNames(
 }
 
 /**
- * Names plants whose recorded place needs fit this space. A missing place, a missing space, or a
- * missing figure leaves that plant off the list rather than filling the gap.
- *
- * @param growingSeasonDays the climate cell's season length already on the phone, or null when that
- * cell is absent
+ * Names plants whose recorded space and climate facts fit this garden. A missing place, space,
+ * climate cell, or plant fact leaves that plant off the list rather than filling the gap.
  */
 fun recommendedCatalogueNames(
     plants: List<CataloguePlant>,
     exposure: String?,
     place: GardenPlace?,
-    growingSeasonDays: Int?,
+    climate: ClimateReading?,
 ): List<String> {
-    if (place == null || exposure == null) return emptyList()
+    if (place == null || exposure == null || climate == null) return emptyList()
     return plants
-        .filter { plant -> fitsPlace(plant, exposure, growingSeasonDays) }
+        .filter { plant -> fitsPlace(plant, exposure, climate) }
         .map { plant -> plant.name }
 }
 
@@ -84,17 +93,20 @@ private fun placeNeedsFrom(value: JsonValue?): CataloguePlaceNeeds? {
         growsInGround = fields.booleanField("grows_in_ground"),
         growsIndoors = fields.booleanField("grows_indoors"),
         seasonLengthDays = fields.numberField("season_length_days")?.toInt(),
+        frost = fields.stringField("frost"),
+        heat = fields.stringField("heat"),
     )
 }
 
 private fun fitsPlace(
     plant: CataloguePlant,
     exposure: String,
-    growingSeasonDays: Int?,
+    climate: ClimateReading,
 ): Boolean {
     val needs = plant.placeNeeds ?: return false
     if (!fitsSpace(needs, exposure)) return false
-    return fitsSeason(needs.seasonLengthDays, growingSeasonDays)
+    if (!fitsSeason(needs.seasonLengthDays, climate.growingSeasonDays)) return false
+    return fitsClimate(needs, exposure, climate)
 }
 
 private fun fitsSpace(
@@ -117,8 +129,64 @@ private fun fitsSpace(
 
 private fun fitsSeason(
     seasonLengthDays: Int?,
-    growingSeasonDays: Int?,
+    growingSeasonDays: Int,
 ): Boolean {
-    if (seasonLengthDays == null || growingSeasonDays == null) return true
+    if (seasonLengthDays == null) return true
     return growingSeasonDays >= seasonLengthDays
 }
+
+private fun fitsClimate(
+    needs: CataloguePlaceNeeds,
+    exposure: String,
+    climate: ClimateReading,
+): Boolean {
+    if (exposure == EXPOSURE_INDOOR) return needs.growsIndoors == true
+    val frost = needs.frost ?: return checkedSeasonOnly(needs)
+    if (!frostFactHolds(frost, climate)) return false
+    return true
+}
+
+private fun checkedSeasonOnly(needs: CataloguePlaceNeeds): Boolean = needs.seasonLengthDays != null
+
+private fun frostFactHolds(
+    frost: String,
+    climate: ClimateReading,
+): Boolean {
+    val recordedMinF = recordedMinimumF(frost)
+    if (recordedMinF != null && extremeMinF(climate) < recordedMinF) return false
+    if (frostIntolerant(frost) && placeHasFrost(climate)) return false
+    if (freezeIntolerant(frost) && climate.meanAnnualExtremeMinC < FREEZE_C) return false
+    return true
+}
+
+private fun frostIntolerant(frost: String): Boolean {
+    val text = frost.lowercase()
+    return text.contains("will not tolerate frost") ||
+        text.contains("does not tolerate frost") ||
+        text.contains("intolerant of frost") ||
+        text.contains("frost and freeze sensitive") ||
+        text.contains("not cold hardy") ||
+        text.contains("tropics and the warm subtropics")
+}
+
+private fun freezeIntolerant(frost: String): Boolean {
+    val text = frost.lowercase()
+    return text.contains("not suitable for freezing") || text.contains("cannot survive freezing")
+}
+
+private fun placeHasFrost(climate: ClimateReading): Boolean =
+    climate.growingSeasonDays < YEAR_DAYS || climate.meanAnnualExtremeMinC < FREEZE_C
+
+private fun recordedMinimumF(frost: String): Double? {
+    val match = MINIMUM_F.find(frost) ?: return null
+    return match.groupValues[1].toDoubleOrNull()
+}
+
+private fun extremeMinF(climate: ClimateReading): Double =
+    climate.meanAnnualExtremeMinC * FAHRENHEIT_SCALE / CELSIUS_SCALE + FAHRENHEIT_FREEZE
+
+private val MINIMUM_F =
+    Regex(
+        """(?:below|above|to)\s+(-?\d+(?:\.\d+)?)\s*(?:°\s*F|degrees?\s+F)""",
+        RegexOption.IGNORE_CASE,
+    )
