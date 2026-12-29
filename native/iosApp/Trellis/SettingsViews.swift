@@ -193,9 +193,10 @@ struct NotificationsView: View {
                         ) {
                             session.updateSettings { $0.notificationsOn = true }
                             TaskNotice.apply(
-                                on: true,
+                                on: session.sessionStore.read() != nil && session.pendingDay == gardenDayKey(session),
                                 tasks: session.releasedTasks,
-                                day: JournalDayFormat.key(Date()),
+                                day: gardenDayKey(session),
+                                pageDay: session.pendingDay,
                                 timeZone: gardenTimeZone(session),
                             )
                         }
@@ -222,9 +223,10 @@ struct NotificationsView: View {
         .onAppear {
             if session.settings.notificationsOn {
                 TaskNotice.apply(
-                    on: true,
+                    on: session.sessionStore.read() != nil && session.pendingDay == gardenDayKey(session),
                     tasks: session.releasedTasks,
-                    day: JournalDayFormat.key(Date()),
+                    day: gardenDayKey(session),
+                    pageDay: session.pendingDay,
                     timeZone: gardenTimeZone(session),
                 )
             }

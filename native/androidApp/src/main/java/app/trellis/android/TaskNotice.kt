@@ -12,6 +12,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import app.trellis.MISSED_TASK_REMINDER_DELAY_SECONDS
 import app.trellis.PlannedTaskReminder
+import app.trellis.android.garden.AndroidSessionStore
 import app.trellis.android.garden.GardenDisk
 import app.trellis.android.garden.PhoneBook
 import app.trellis.plannedTaskReminders
@@ -58,7 +59,11 @@ fun noticePermissionNeeded(context: Context): Boolean =
  * Rebuilds today's local reminders from the garden book already stored on the phone.
  */
 fun syncStoredTaskReminders(context: Context) {
-    syncTaskReminders(context, GardenDisk(context).read())
+    syncTaskReminders(
+        context,
+        GardenDisk(context).read(),
+        AndroidSessionStore(context).read() != null,
+    )
 }
 
 /**
@@ -67,11 +72,12 @@ fun syncStoredTaskReminders(context: Context) {
 fun syncTaskReminders(
     context: Context,
     book: PhoneBook,
+    signedIn: Boolean,
 ) {
     cancelScheduledReminders(context)
-    if (!book.settings.notificationsOn || !noticePermissionGranted(context)) return
+    if (!signedIn || !book.settings.notificationsOn || !noticePermissionGranted(context)) return
     val day = gardenDay(book)
-    val planned = plannedTaskReminders(book.pending, day, sentReminderKeys(context))
+    val planned = plannedTaskReminders(book.pending, day, book.todayIso, sentReminderKeys(context))
     planned.forEach { reminder ->
         scheduleTaskReminder(context, reminder, gardenZone(book))
     }
@@ -139,7 +145,9 @@ private fun reminderFireAt(
     return now + MISSED_TASK_REMINDER_DELAY_SECONDS * MILLIS_PER_SECOND
 }
 
-private fun gardenDay(book: PhoneBook): String = LocalDate.now(gardenZone(book)).toString()
+fun gardenTodayIso(book: PhoneBook): String = LocalDate.now(gardenZone(book)).toString()
+
+private fun gardenDay(book: PhoneBook): String = gardenTodayIso(book)
 
 private fun gardenZone(book: PhoneBook): ZoneId {
     val named =

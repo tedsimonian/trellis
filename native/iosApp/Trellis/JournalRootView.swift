@@ -52,10 +52,13 @@ struct JournalRootView: View {
     }
 
     private func syncReminders() {
+        let signedIn = session.sessionStore.read() != nil
+        let day = gardenDayKey(session)
         TaskNotice.sync(
-            on: session.settings.notificationsOn,
+            on: signedIn && session.settings.notificationsOn,
             tasks: session.releasedTasks,
-            day: JournalDayFormat.key(Date()),
+            day: day,
+            pageDay: session.pendingDay,
             timeZone: gardenTimeZone(session),
         )
     }

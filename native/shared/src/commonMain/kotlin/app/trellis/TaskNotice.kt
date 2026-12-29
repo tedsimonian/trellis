@@ -45,14 +45,17 @@ fun isFrostGardenTask(task: JournalTask): Boolean {
  *
  * @param pending tasks already stored on the phone
  * @param day the garden's local calendar day
+ * @param pageDay the day those stored tasks belong to
  * @param alreadySent keys of the form `taskId|day` that already fired
  */
 fun plannedTaskReminders(
     pending: List<JournalTask>,
     day: String,
+    pageDay: String,
     alreadySent: Set<String>,
-): List<PlannedTaskReminder> =
-    pending.mapNotNull { task ->
+): List<PlannedTaskReminder> {
+    if (pageDay != day) return emptyList()
+    return pending.mapNotNull { task ->
         val headline = task.headline.trim()
         if (!isPhysicalGardenTask(task) || headline.isEmpty()) return@mapNotNull null
         if (!taskFallsOnDay(task, day)) return@mapNotNull null
@@ -64,9 +67,10 @@ fun plannedTaskReminders(
             hour = if (isFrostGardenTask(task)) FROST_TASK_REMINDER_HOUR else DAY_TASK_REMINDER_HOUR,
         )
     }
+}
 
 /**
- * True when the task's window includes this garden day. A blank window is today's stored task.
+ * True when the task's window includes this garden day. A blank window belongs to the stored page day.
  */
 fun taskFallsOnDay(
     task: JournalTask,

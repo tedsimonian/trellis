@@ -17,7 +17,7 @@ class TaskNoticeTest {
                     windowEnd = "",
                 ),
             )
-        val planned = plannedTaskReminders(pending, "2026-12-29", emptySet())
+        val planned = plannedTaskReminders(pending, "2026-12-29", "2026-12-29", emptySet())
         assertEquals(1, planned.size)
         assertEquals("Cover the tomatoes tonight", planned.single().headline)
         assertEquals(FROST_TASK_REMINDER_HOUR, planned.single().hour)
@@ -35,7 +35,7 @@ class TaskNoticeTest {
                     windowEnd = "",
                 ),
             )
-        val planned = plannedTaskReminders(pending, "2026-12-29", emptySet())
+        val planned = plannedTaskReminders(pending, "2026-12-29", "2026-12-29", emptySet())
         assertEquals(DAY_TASK_REMINDER_HOUR, planned.single().hour)
     }
 
@@ -51,8 +51,8 @@ class TaskNoticeTest {
                     windowEnd = "",
                 ),
             )
-        assertTrue(plannedTaskReminders(pending, "2026-12-29", emptySet()).isEmpty())
-        assertTrue(plannedTaskReminders(emptyList(), "2026-12-29", emptySet()).isEmpty())
+        assertTrue(plannedTaskReminders(pending, "2026-12-29", "2026-12-29", emptySet()).isEmpty())
+        assertTrue(plannedTaskReminders(emptyList(), "2026-12-29", "2026-12-29", emptySet()).isEmpty())
     }
 
     @Test
@@ -67,7 +67,7 @@ class TaskNoticeTest {
                     windowEnd = "",
                 ),
             )
-        assertTrue(plannedTaskReminders(pending, "2026-12-29", emptySet()).isEmpty())
+        assertTrue(plannedTaskReminders(pending, "2026-12-29", "2026-12-29", emptySet()).isEmpty())
     }
 
     @Test
@@ -81,7 +81,7 @@ class TaskNoticeTest {
                     windowEnd = "2026-12-30T00:00:00Z",
                 ),
             )
-        assertTrue(plannedTaskReminders(pending, "2026-12-29", emptySet()).isEmpty())
+        assertTrue(plannedTaskReminders(pending, "2026-12-29", "2026-12-29", emptySet()).isEmpty())
     }
 
     @Test
@@ -96,6 +96,20 @@ class TaskNoticeTest {
                 ),
             )
         val sent = setOf(reminderSentKey("cover", "2026-12-29"))
-        assertTrue(plannedTaskReminders(pending, "2026-12-29", sent).isEmpty())
+        assertTrue(plannedTaskReminders(pending, "2026-12-29", "2026-12-29", sent).isEmpty())
+    }
+
+    @Test
+    fun anOldStoredPageDoesNotRemind() {
+        val pending =
+            listOf(
+                sampleJournalTask("cover").copy(
+                    templateId = "frost.protect.cover",
+                    headline = "Cover the tomatoes tonight",
+                    windowStart = "",
+                    windowEnd = "",
+                ),
+            )
+        assertTrue(plannedTaskReminders(pending, "2026-12-29", "2026-12-28", emptySet()).isEmpty())
     }
 }

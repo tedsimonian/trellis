@@ -10,6 +10,7 @@ enum TaskNotice {
         on: Bool,
         tasks: [JournalTask],
         day: String,
+        pageDay: String,
         timeZone: TimeZone,
     ) {
         guard on else {
@@ -21,7 +22,7 @@ enum TaskNotice {
                 cancel()
                 return
             }
-            schedule(tasks: tasks, day: day, timeZone: timeZone)
+            schedule(tasks: tasks, day: day, pageDay: pageDay, timeZone: timeZone)
         }
     }
 
@@ -37,9 +38,10 @@ enum TaskNotice {
         on: Bool,
         tasks: [JournalTask],
         day: String,
+        pageDay: String,
         timeZone: TimeZone,
     ) {
-        apply(on: on, tasks: tasks, day: day, timeZone: timeZone)
+        apply(on: on, tasks: tasks, day: day, pageDay: pageDay, timeZone: timeZone)
     }
 
     static func markSent(taskId: String, day: String) {
@@ -51,6 +53,7 @@ enum TaskNotice {
     private static func schedule(
         tasks: [JournalTask],
         day: String,
+        pageDay: String,
         timeZone: TimeZone,
     ) {
         cancel()
@@ -58,6 +61,7 @@ enum TaskNotice {
             TaskNoticeKt.plannedTaskReminders(
                 pending: tasks,
                 day: day,
+                pageDay: pageDay,
                 alreadySent: sentKeys(),
             )
         planned.forEach { reminder in
@@ -116,9 +120,15 @@ enum TaskNotice {
     }
 }
 
+@MainActor
 func gardenTimeZone(_ session: JournalSession) -> TimeZone {
     let named = session.garden.place?.timezone ?? ""
     return TimeZone(identifier: named) ?? .current
+}
+
+@MainActor
+func gardenDayKey(_ session: JournalSession) -> String {
+    JournalDayFormat.key(Date(), timeZone: gardenTimeZone(session))
 }
 
 final class TaskNoticeCenter: NSObject, UNUserNotificationCenterDelegate {

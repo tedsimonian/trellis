@@ -53,7 +53,6 @@ import app.trellis.android.garden.nowIso
 import app.trellis.android.garden.outdoorLabel
 import app.trellis.android.garden.outdoorPlaceOf
 import app.trellis.android.garden.spaceKindOf
-import app.trellis.android.garden.todayIso
 import app.trellis.android.garden.weatherKindOf
 import app.trellis.android.journal.LocalJournalColors
 import app.trellis.android.journal.colorsFor
@@ -109,7 +108,10 @@ fun TrellisApp(services: LiveServices) {
                 places = PlaceLookup(http),
                 forecast = DayForecast(http),
                 services = services,
-                onBookWritten = { next -> syncTaskReminders(context, next) },
+                onBookWritten = { next ->
+                    syncTaskReminders(context, next, AndroidSessionStore(context).read() != null)
+                },
+                onSignedOut = { cancelPendingTaskNotice(context) },
             )
         }
     val clerkSignIn = remember { ClerkSignIn() }
@@ -127,7 +129,7 @@ fun TrellisApp(services: LiveServices) {
     var shortWait by remember { mutableStateOf(false) }
     var loadingStage by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
-    val day = todayIso()
+    val day = gardenTodayIso(store.book)
 
     LaunchedEffect(Unit) {
         store.online = phoneOnline(context)

@@ -6,6 +6,7 @@ import Testing
     let planned = TaskNoticeKt.plannedTaskReminders(
         pending: [task],
         day: "2026-12-29",
+        pageDay: "2026-12-29",
         alreadySent: Set<String>(),
     )
     #expect(planned.count == 1)
@@ -18,6 +19,7 @@ import Testing
     let planned = TaskNoticeKt.plannedTaskReminders(
         pending: [task],
         day: "2026-12-29",
+        pageDay: "2026-12-29",
         alreadySent: Set<String>(),
     )
     #expect(planned.isEmpty)

@@ -46,6 +46,7 @@ final class JournalSession: ObservableObject {
     let monitor = NWPathMonitor()
     let offlineQueue = OfflineQueue()
     var releasedTasks: [JournalTask] = []
+    var pendingDay = ""
 
     let gardenKey = "journal.garden"
     let settingsKey = "journal.settings"
@@ -140,6 +141,10 @@ final class JournalSession: ObservableObject {
         signInFailed = false
         settingsPane = "main"
         route = .cover
+        releasedTasks = []
+        pendingTasks = []
+        pendingDay = ""
+        TaskNotice.cancel()
     }
 
     func open(_ next: JournalRoute) {

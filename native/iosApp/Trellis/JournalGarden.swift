@@ -164,9 +164,14 @@ enum JournalDayFormat {
     }
 
     static func key(_ date: Date) -> String {
+        key(date, timeZone: .current)
+    }
+
+    static func key(_ date: Date, timeZone: TimeZone) -> String {
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)
         formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = timeZone
         formatter.dateFormat = "yyyy-MM-dd"
         return formatter.string(from: date)
     }
