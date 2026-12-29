@@ -131,7 +131,7 @@ export async function listAccountAddOns(state) {
       other: row.add_ons?.other ?? {},
     },
   }));
-  return { live: true, accounts: [...live, ...sample] };
+  return { live: true, accounts: live };
 }
 
 /**

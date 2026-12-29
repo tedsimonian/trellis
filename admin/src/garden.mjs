@@ -1,5 +1,5 @@
 import { clerkApi, clerkRows, gardenClerkSecret } from './clerk-http.mjs';
-import { gardenStoreConnected, readGardenRows, rebuildGardenReady } from './persist.mjs';
+import { gardenStoreConnected, readGardenRows, rebuildGardenReady, rebuildRpc } from './persist.mjs';
 import { searchGardeners } from './lookup.mjs';
 
 /**
@@ -133,22 +133,15 @@ async function loadGardens() {
 }
 
 async function loadRebuildGardens() {
-  const people = await readGardenRows(
-    '/rest/v1/people?select=id,clerk_user_id,country_code,deleted_at',
-    'rebuild',
-  );
-  const spaces = await readGardenRows('/rest/v1/spaces?select=id,person_id', 'rebuild');
-  const containers = await readGardenRows('/rest/v1/containers?select=id,person_id', 'rebuild');
-  const plantings = await readGardenRows('/rest/v1/plantings?select=id,person_id', 'rebuild');
+  const people = await rebuildRpc('rebuild_list_people');
   const byClerk = {};
-  for (const person of people) {
-    if (person.deleted_at) continue;
+  for (const person of Array.isArray(people) ? people : []) {
     byClerk[person.clerk_user_id] = {
       personId: person.id,
       country: person.country_code ?? '',
-      spaces: countFor(spaces, person.id),
-      containers: countFor(containers, person.id),
-      plantings: countFor(plantings, person.id),
+      spaces: Number(person.spaces ?? 0),
+      containers: Number(person.containers ?? 0),
+      plantings: Number(person.plantings ?? 0),
       source: 'rebuild',
     };
   }
@@ -211,10 +204,6 @@ function attachGarden(user, gardens) {
       personId: garden.personId,
     },
   };
-}
-
-function countFor(rows, id, key = 'person_id') {
-  return rows.filter((row) => row[key] === id).length;
 }
 
 function countryFromLocale(locale) {
