@@ -1,5 +1,6 @@
 import {
   frostWasAnswered,
+  nightWasAnswered,
   lastUsableDate,
   type ForecastReading,
   type ForecastDay,
@@ -22,7 +23,7 @@ function sunshineWasAnswered(day: ForecastDay): boolean {
 }
 
 const FORECAST_ANSWER_BY_FAMILY: Readonly<Record<TaskFamily, AnswerOnTheDay | null>> = {
-  'frost.protect': frostWasAnswered,
+  'frost.protect': nightWasAnswered,
   harden_off: frostWasAnswered,
   'greenhouse.vent': sunshineWasAnswered,
   'heat.protect': null,

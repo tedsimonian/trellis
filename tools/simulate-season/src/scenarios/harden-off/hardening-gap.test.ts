@@ -7,7 +7,6 @@ import {
   type CalendarDay,
   defaultUnitPreferences,
   type ForecastDay,
-  forecastDaySchema,
   forecastDays,
   FORECAST_HORIZON_DAYS,
   type GardenSpace,
@@ -25,6 +24,7 @@ import {
 } from '@trellis/task-engine';
 
 import {
+  dayAndItsNight,
   type DatedRelease,
   datedReleases,
   loadClimate,
@@ -39,8 +39,7 @@ const crops = await loadCropIndex();
 const climate = await loadClimate(garden, calendarDay('2027-03-01'));
 
 const warmNights: ForecastDay[] = recording.days.map((day) =>
-  forecastDaySchema.parse({
-    ...day,
+  dayAndItsNight(day, {
     temperature_min_c: 15,
     temperature_max_c: 24,
     frost_probability: 0,
@@ -101,8 +100,7 @@ await test('hardening off asks whether the plants kept going once more than 3 da
 
 await test('the question does not wait on the weather', () => {
   const frosty = warmNights.map((day) =>
-    forecastDaySchema.parse({
-      ...day,
+    dayAndItsNight(day, {
       temperature_max_c: day.date >= '2027-05-20' ? 2 : day.temperature_max_c,
     }),
   );
@@ -208,7 +206,7 @@ await test('a check-in over eight plants keeps its card face within the card', (
 
 function coldDaysOn(coldDates: readonly string[]): ForecastDay[] {
   return warmNights.map((day) =>
-    coldDates.includes(day.date) ? forecastDaySchema.parse({ ...day, temperature_max_c: 5 }) : day,
+    coldDates.includes(day.date) ? dayAndItsNight(day, { temperature_max_c: 5 }) : day,
   );
 }
 
@@ -292,8 +290,7 @@ const FROST_UNKNOWN_NIGHTS = ['2027-05-11', '2027-05-12', '2027-05-13', '2027-05
 
 const frostUnknown = warmNights.map((day) =>
   FROST_UNKNOWN_NIGHTS.includes(day.date)
-    ? forecastDaySchema.parse({
-        ...day,
+    ? dayAndItsNight(day, {
         frost_probability: null,
         frost_band: null,
         frost_member_count: 0,
@@ -340,7 +337,7 @@ await test('a night out held because the forecast said nothing of frost says why
 function hardeningCardOn15May(rows: WeatherBefore['rows']): string | undefined {
   const pastMild = warmNights
     .filter((day) => day.date >= '2027-05-11' && day.date <= '2027-05-14')
-    .map((day) => forecastDaySchema.parse({ ...day, temperature_max_c: 9 }));
+    .map((day) => dayAndItsNight(day, { temperature_max_c: 9 }));
   const reading = readForecast({ ...recording, days: [...warmNights] });
   const today = calendarDay('2027-05-15');
   const outcome = runDay({

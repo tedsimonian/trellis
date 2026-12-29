@@ -93,9 +93,20 @@ export function isSpaceWide(job: JobIdentity): boolean {
   return SPACE_WIDE_WORK_GROUPS.has(workGroupOf(templateIdOf(job)));
 }
 
-export function isTheSameJob(space: JobGround, one: JobIdentity, other: JobIdentity): boolean {
+/**
+ * Reports whether two jobs are the same kind of work. Frost work is for one night, so protecting a
+ * container tonight and again tomorrow are two jobs.
+ */
+function isTheSameWork(one: JobIdentity, other: JobIdentity): boolean {
   if (workGroupOf(templateIdOf(one)) !== workGroupOf(templateIdOf(other))) return false;
-  if (isSpaceWide(one)) return lastUsableDate(one) === lastUsableDate(other);
+  return (
+    familyOf(templateIdOf(one)) !== 'frost.protect' || lastUsableDate(one) === lastUsableDate(other)
+  );
+}
+
+export function isTheSameJob(space: JobGround, one: JobIdentity, other: JobIdentity): boolean {
+  if (!isTheSameWork(one, other)) return false;
+  if (isSpaceWide(one)) return true;
   const family = familyOf(templateIdOf(one));
   return (
     jobSubjectKey(space, one.planting_id, family) ===

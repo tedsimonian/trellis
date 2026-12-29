@@ -5,7 +5,6 @@ import {
   calendarDay,
   type ClimateCell,
   type ForecastDay,
-  forecastDaySchema,
   forecastDays,
   lastUsableDate,
   plantingSchema,
@@ -15,6 +14,7 @@ import { firstAutumnFrostNight, settledSpace } from '@trellis/task-engine';
 
 import { simulateSeason, type SeasonResult } from '../../simulate.js';
 import {
+  dayAndItsNight,
   loadClimate,
   loadCropIndex,
   loadSeasonRecording,
@@ -23,6 +23,7 @@ import {
 
 const FIRST_DAY = calendarDay('2027-03-01');
 const RECORDED_FROST_NIGHT = '2027-10-24';
+const EVENING_BEFORE_THE_RECORDED_FROST = '2027-10-23';
 
 type Spaces = Awaited<ReturnType<typeof loadSpaceFiles>>;
 
@@ -54,7 +55,7 @@ await test('a tender plant is picked until the recorded frost and asked for ever
   );
   assert.ok(lastPickings.length > 0);
   for (const entry of lastPickings) {
-    assert.equal(lastUsableDate(entry.task), RECORDED_FROST_NIGHT);
+    assert.equal(lastUsableDate(entry.task), EVENING_BEFORE_THE_RECORDED_FROST);
     assert.doesNotMatch(entry.task.card_body, /\bthe your\b/);
   }
   const pickings = season.resolutions
@@ -89,7 +90,8 @@ await test('a bed with something else to cover still gets its cover card on the 
   const season = await tomatoSeason(withBasilBesideTheTomato);
   const onTheFrost = season.resolutions.filter(
     (entry) =>
-      entry.family === 'frost.protect' && lastUsableDate(entry.task) === RECORDED_FROST_NIGHT,
+      entry.family === 'frost.protect' &&
+      lastUsableDate(entry.task) === EVENING_BEFORE_THE_RECORDED_FROST,
   );
   const basilCover = onTheFrost.filter(
     (entry) =>
@@ -115,9 +117,7 @@ function changedOn(
   date: string,
   change: Record<string, unknown>,
 ): readonly ForecastDay[] {
-  return days.map((day) =>
-    day.date === date ? forecastDaySchema.parse({ ...day, ...change }) : day,
-  );
+  return days.map((day) => (day.date === date ? dayAndItsNight(day, { ...change }) : day));
 }
 
 function without(days: readonly ForecastDay[], from: string, to: string): readonly ForecastDay[] {

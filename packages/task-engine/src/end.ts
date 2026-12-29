@@ -75,6 +75,16 @@ function endedOn(crop: CropRecord, atTheEnd: Planting, end: AutumnEnd): Planting
   };
 }
 
+/** Ends a planting on the evening whose night killed it, going by the low that was recorded. */
+export function plantingEndedByTheCold(
+  crop: CropRecord,
+  planting: Planting,
+  evening: CalendarDay,
+): Planting {
+  const atTheEnd = advancedPlanting(crop, planting, evening);
+  return endedOn(crop, atTheEnd, { night: evening, lastClearNight: null, frostSeen: true });
+}
+
 interface Autumn {
   readonly season: SeasonWeather;
   readonly on: CalendarDay;

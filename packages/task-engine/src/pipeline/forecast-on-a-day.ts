@@ -19,8 +19,7 @@ function reachOn(forecast: ForecastReading, date: CalendarDay): ForecastReach {
   return lastRow !== undefined && date <= lastRow ? 'reaches_today' : 'stops_short_of_today';
 }
 
-function lastDayRead(forecast: ForecastReading, date: CalendarDay): CalendarDay {
-  if (forecast.days.on(date) === undefined) return date;
+function lastDayRead(date: CalendarDay): CalendarDay {
   return formatIsoDate(addDays(parseIsoDate(date), FORECAST_HORIZON_DAYS - 1));
 }
 
@@ -28,11 +27,11 @@ function lastDayRead(forecast: ForecastReading, date: CalendarDay): CalendarDay 
  * Gives the forecast as it reads on a day, cut to `FORECAST_HORIZON_DAYS`: the source answers
  * sixteen days, but past about a week the spread stops growing and the extra days are climatology
  * rather than this year's weather. A day can be missing from the forecast, so the horizon is a span
- * of days and never a count of rows, and a day the forecast holds no row for reads no days at all.
+ * of days and never a count of rows, and one missing day never hides the days after it.
  */
 export function forecastOnADay(forecast: ForecastReading, date: CalendarDay): ForecastOnADay {
   return {
-    forecast: { ...forecast, days: forecast.days.narrowedTo(date, lastDayRead(forecast, date)) },
+    forecast: { ...forecast, days: forecast.days.narrowedTo(date, lastDayRead(date)) },
     reach: reachOn(forecast, date),
   };
 }

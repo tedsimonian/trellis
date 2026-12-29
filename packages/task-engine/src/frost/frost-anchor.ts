@@ -5,6 +5,7 @@ import {
   type ClimateCell,
   type ForecastDay,
   type FrostAnsweredDay,
+  type NightAhead,
   type FrostLikelihood,
   type FrostDateSpread,
   type FrostTolerance,
@@ -217,8 +218,20 @@ export function latestSeasonEnd(
 
 export const PROTECTIVE_FROST_LIKELIHOODS: readonly FrostLikelihood[] = ['elevated', 'high'];
 
+/** Reports whether a day's own low, midnight to midnight, is likely to be a frost. */
 export function isFrostyNight(day: ForecastDay): day is FrostAnsweredDay {
   return frostWasAnswered(day) && PROTECTIVE_FROST_LIKELIHOODS.includes(day.frost_band);
+}
+
+/**
+ * Gives the night that begins on a day's evening when it is likely to bring a frost.
+ *
+ * @returns null when the night is clear or the forecast did not settle it
+ */
+export function frostyNightAhead(day: ForecastDay): NightAhead | null {
+  const { night_ahead: night } = day;
+  if (night === undefined) return null;
+  return PROTECTIVE_FROST_LIKELIHOODS.includes(night.frost_band) ? night : null;
 }
 
 export function aHardFreezeReaches(

@@ -5,7 +5,6 @@ import {
   addDays,
   calendarDay,
   type ForecastDay,
-  forecastDaySchema,
   type GardenSpace,
   parseIsoDate,
   positiveInt,
@@ -17,6 +16,7 @@ import { loadSpaceFile, unitPreferencesFrom } from '@trellis/garden-loader';
 import { plantingIdsWateredBy, replaySeason, runDay } from '@trellis/task-engine';
 
 import {
+  dayAndItsNight,
   type DatedRelease,
   datedReleases,
   loadClimate,
@@ -35,8 +35,7 @@ const crops = await loadCropIndex();
 const climate = await loadClimate(garden, calendarDay('2027-03-01'));
 
 const warmNights: ForecastDay[] = recording.days.map((day) =>
-  forecastDaySchema.parse({
-    ...day,
+  dayAndItsNight(day, {
     temperature_min_c: 15,
     frost_probability: 0,
     frost_band: 'none',
@@ -46,8 +45,7 @@ const warmNights: ForecastDay[] = recording.days.map((day) =>
 function elevatedFrostOn(date: string): ForecastDay[] {
   return warmNights.map((day) =>
     day.date === date
-      ? forecastDaySchema.parse({
-          ...day,
+      ? dayAndItsNight(day, {
           temperature_min_c: 0,
           frost_probability: 0.5,
           frost_band: 'elevated',
@@ -60,8 +58,7 @@ function elevatedFrostOn(date: string): ForecastDay[] {
 function frostOn(date: string): ForecastDay[] {
   return warmNights.map((day) =>
     day.date === date
-      ? forecastDaySchema.parse({
-          ...day,
+      ? dayAndItsNight(day, {
           temperature_min_c: -3,
           frost_probability: 1,
           frost_band: 'high',
@@ -110,7 +107,7 @@ const HARDENED = { hardening_off_days_done: 14, last_hardened_off_on: calendarDa
 
 function withLow(date: string, lowC: number): ForecastDay[] {
   return warmNights.map((day) =>
-    day.date === date ? forecastDaySchema.parse({ ...day, temperature_min_c: lowC }) : day,
+    day.date === date ? dayAndItsNight(day, { temperature_min_c: lowC }) : day,
   );
 }
 

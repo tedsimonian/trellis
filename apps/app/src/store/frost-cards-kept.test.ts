@@ -68,12 +68,17 @@ const ROWS: Readonly<Record<Exclude<Night, 'absent'>, object>> = {
   },
 };
 
+function rowFor(night: Exclude<Night, 'absent'>): object {
+  const facts = ROWS[night];
+  return night === 'silent' ? facts : { ...facts, night_ahead: facts };
+}
+
 /** Builds a forecast issued on `today`, every night clear unless `nights` says otherwise. */
 function forecastOn(today: CalendarDay, nights: Readonly<Record<string, Night>>): Forecast {
   const days = SEEDED_SEASON.forecast.days.flatMap((seed, offset) => {
     const date = formatIsoDate(addDays(parseIsoDate(today), offset));
     const night = nights[date] ?? 'clear';
-    return night === 'absent' ? [] : [forecastDaySchema.parse({ ...seed, date, ...ROWS[night] })];
+    return night === 'absent' ? [] : [forecastDaySchema.parse({ ...seed, date, ...rowFor(night) })];
   });
   return { ...SEEDED_SEASON.forecast, issued_at: `${today}T00:00:00.000Z`, days };
 }

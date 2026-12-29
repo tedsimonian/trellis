@@ -4,7 +4,6 @@ import { test } from 'node:test';
 import {
   calendarDay,
   type ForecastDay,
-  forecastDaySchema,
   type GardenSpace,
   positiveInt,
   type Planting,
@@ -14,6 +13,7 @@ import { loadSpaceFiles } from '@trellis/garden-loader';
 import { type ReplayedSeason, replaySeason } from '@trellis/task-engine';
 
 import {
+  dayAndItsNight,
   loadClimate,
   loadCropIndex,
   loadSeasonRecording,
@@ -37,8 +37,7 @@ const climate = await loadClimate(bed, calendarDay('2027-03-01'));
 
 function nightWithLow(lowC: number): ForecastDay[] {
   return recording.days.map((day) =>
-    forecastDaySchema.parse({
-      ...day,
+    dayAndItsNight(day, {
       temperature_min_c: day.date === FROST_NIGHT ? lowC : 15,
       frost_probability: day.date === FROST_NIGHT ? 1 : 0,
       frost_band: day.date === FROST_NIGHT ? 'high' : 'none',

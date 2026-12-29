@@ -5,7 +5,6 @@ import {
   calendarDay,
   defaultUnitPreferences,
   type ForecastDay,
-  forecastDaySchema,
   type GardenSpace,
   lastUsableDate,
   type Planting,
@@ -16,6 +15,7 @@ import { loadSpaceFile } from '@trellis/garden-loader';
 import { plantingIdsWateredBy, replaySeason, synthesise } from '@trellis/task-engine';
 
 import {
+  dayAndItsNight,
   type DatedRelease,
   datedReleases,
   loadClimate,
@@ -32,8 +32,7 @@ const crops = await loadCropIndex();
 const climate = await loadClimate(garden, calendarDay('2027-03-01'));
 
 const warmNights: ForecastDay[] = recording.days.map((day) =>
-  forecastDaySchema.parse({
-    ...day,
+  dayAndItsNight(day, {
     temperature_min_c: 15,
     temperature_max_c: 24,
     frost_probability: 0,
@@ -197,8 +196,7 @@ const FROST_NIGHT = '2027-10-24';
 function frostedOn(date: string): ForecastDay[] {
   return warmNights.map((day) =>
     day.date === date
-      ? forecastDaySchema.parse({
-          ...day,
+      ? dayAndItsNight(day, {
           temperature_min_c: -3,
           frost_probability: 1,
           frost_band: 'high',
