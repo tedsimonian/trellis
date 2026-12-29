@@ -24,24 +24,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import app.trellis.CoverStep
 import app.trellis.DayForecast
 import app.trellis.Destination
 import app.trellis.EXPOSURE_GREENHOUSE
 import app.trellis.EXPOSURE_OUTDOOR
 import app.trellis.GardenPlace
-import app.trellis.GardenerSession
 import app.trellis.JournalTheme
 import app.trellis.JournalUnits
 import app.trellis.LiveServices
 import app.trellis.PlaceLookup
 import app.trellis.SessionState
 import app.trellis.android.garden.AndroidSessionStore
-import app.trellis.android.garden.EmailAccountAction
-import app.trellis.android.garden.EmailAccountAttempt
-import app.trellis.android.garden.EmailPasswordSignIn
 import app.trellis.android.garden.GardenDisk
 import app.trellis.android.garden.GardenStore
-import app.trellis.android.garden.GooglePkce
 import app.trellis.android.garden.PhoneBook
 import app.trellis.android.garden.SignInOutcome
 import app.trellis.android.garden.SpaceKind
@@ -87,7 +83,6 @@ import app.trellis.android.screens.UnitsScreen
 import app.trellis.android.screens.spaceKicker
 import app.trellis.platformHttpCall
 import app.trellis.todayPageFrom
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -100,8 +95,7 @@ import java.util.concurrent.TimeUnit
 @Composable
 fun TrellisApp(
     services: LiveServices,
-    oauthCallback: String?,
-    onOauthHandled: () -> Unit,
+    desk: CoverDesk,
     openBrowser: (String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -116,14 +110,6 @@ fun TrellisApp(
                 services = services,
             )
         }
-    val emailSignIn = remember { EmailPasswordSignIn(services.env, http) }
-    val googlePkce = remember { GooglePkce(services.env, http) }
-    var signInFailed by remember { mutableStateOf(false) }
-    var coverEmail by remember { mutableStateOf("") }
-    var coverPassword by remember { mutableStateOf("") }
-    var coverCode by remember { mutableStateOf("") }
-    var coverNeedsCode by remember { mutableStateOf(false) }
-    var coverCreatingAccount by remember { mutableStateOf(false) }
     var settingsPane by remember { mutableStateOf("main") }
     var typedPlace by remember { mutableStateOf("") }
     var placeMatches by remember { mutableStateOf<List<GardenPlace>>(emptyList()) }
@@ -151,21 +137,11 @@ fun TrellisApp(
         }
     }
 
-    LaunchedEffect(oauthCallback) {
-        val callback = oauthCallback ?: return@LaunchedEffect
-        if (!googlePkce.isCallback(callback)) {
-            onOauthHandled()
-            return@LaunchedEffect
-        }
-        val (outcome, session) =
-            withContext(Dispatchers.IO) { googlePkce.finish(callback, nowMs()) }
-        store.keepIfSignedIn(outcome, session)
-        signInFailed = outcome == SignInOutcome.Failed
-        if (outcome == SignInOutcome.SignedIn) {
-            coverPassword = ""
-            store.askProductGarden()
-        }
-        onOauthHandled()
+    LaunchedEffect(desk.arrived) {
+        val session = desk.arrived ?: return@LaunchedEffect
+        store.keepIfSignedIn(SignInOutcome.SignedIn, session)
+        withContext(Dispatchers.IO) { store.askProductGarden() }
+        desk.clearArrived()
     }
 
     LaunchedEffect(typedPlace) {
@@ -204,7 +180,7 @@ fun TrellisApp(
 
     val weather = weatherKindOf(store.book.weather?.word)
     val colors =
-        if (store.destination is Destination.Cover) {
+        if (store.destination is Destination.Cover || desk.choosingPassword) {
             colorsFor(JournalTheme.CleanWhite, WeatherKind.Sunny)
         } else {
             colorsFor(store.book.settings.theme, weather)
@@ -214,9 +190,13 @@ fun TrellisApp(
             ShortWaitScreen()
             return@CompositionLocalProvider
         }
+        if (store.destination is Destination.Cover || desk.choosingPassword) {
+            BackHandler(enabled = !desk.onFirstPage) { desk.turnTo(CoverStep.SignIn) }
+            CoverScreen(form = coverForm(desk), actions = coverActions(desk, openBrowser))
+            return@CompositionLocalProvider
+        }
         val book = store.book
-        val coverOrToday = store.destination is Destination.Cover || store.destination is Destination.Today
-        BackHandler(enabled = !coverOrToday) {
+        BackHandler(enabled = store.destination !is Destination.Today) {
             if (store.destination is Destination.Settings && settingsPane != "main") {
                 settingsPane = "main"
             } else {
@@ -225,38 +205,7 @@ fun TrellisApp(
         }
         when (val dest = store.destination) {
             Destination.Cover -> {
-                CoverScreen(
-                    form =
-                        CoverForm(
-                            email = coverEmail,
-                            password = coverPassword,
-                            code = coverCode,
-                            needsCode = coverNeedsCode,
-                            failed = signInFailed,
-                            creatingAccount = coverCreatingAccount,
-                        ),
-                    actions =
-                        coverActions(
-                            CoverScreenBind(
-                                emailSignIn = emailSignIn,
-                                googlePkce = googlePkce,
-                                openBrowser = openBrowser,
-                                store = store,
-                                email = coverEmail,
-                                password = coverPassword,
-                                code = coverCode,
-                                scope = scope,
-                                setEmail = { coverEmail = it },
-                                setPassword = { coverPassword = it },
-                                setCode = { coverCode = it },
-                                setFailed = { signInFailed = it },
-                                setNeedsCode = { coverNeedsCode = it },
-                                setCreating = { coverCreatingAccount = it },
-                                creatingAccount = coverCreatingAccount,
-                                clearPassword = { coverPassword = "" },
-                            ),
-                        ),
-                )
+                Unit
             }
 
             Destination.SetupLocation -> {
@@ -482,6 +431,7 @@ fun TrellisApp(
                         DeleteAccountScreen(
                             onDelete = {
                                 settingsPane = "main"
+                                desk.turnTo(CoverStep.SignIn)
                                 scope.launch {
                                     withContext(Dispatchers.IO) { store.deleteAccount() }
                                 }
@@ -497,7 +447,10 @@ fun TrellisApp(
                             onNotifications = { store.go(Destination.SettingsNotifications) },
                             onGarden = { settingsPane = "garden" },
                             onDeleteAccount = { settingsPane = "delete" },
-                            onSignOut = { store.signOut() },
+                            onSignOut = {
+                                desk.turnTo(CoverStep.SignIn)
+                                store.signOut()
+                            },
                             onBack = { store.go(Destination.Today) },
                         )
                     }
@@ -683,85 +636,24 @@ private fun phoneOnline(context: Context): Boolean {
     return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
 }
 
-private data class CoverScreenBind(
-    val emailSignIn: EmailPasswordSignIn,
-    val googlePkce: GooglePkce,
-    val openBrowser: (String) -> Unit,
-    val store: GardenStore,
-    val email: String,
-    val password: String,
-    val code: String,
-    val scope: CoroutineScope,
-    val setEmail: (String) -> Unit,
-    val setPassword: (String) -> Unit,
-    val setCode: (String) -> Unit,
-    val setFailed: (Boolean) -> Unit,
-    val setNeedsCode: (Boolean) -> Unit,
-    val setCreating: (Boolean) -> Unit,
-    val creatingAccount: Boolean,
-    val clearPassword: () -> Unit,
-)
+private fun coverForm(desk: CoverDesk): CoverForm =
+    CoverForm(
+        email = desk.email,
+        password = desk.password,
+        state = desk.state,
+        offersEmail = desk.offersEmail,
+    )
 
-private fun coverActions(bind: CoverScreenBind): CoverActions =
+private fun coverActions(
+    desk: CoverDesk,
+    openBrowser: (String) -> Unit,
+): CoverActions =
     CoverActions(
-        onEmail = bind.setEmail,
-        onPassword = bind.setPassword,
-        onCode = bind.setCode,
-        onGoogle = {
-            val address = bind.googlePkce.start()
-            if (address == null) {
-                bind.setFailed(true)
-            } else {
-                bind.openBrowser(address)
-            }
-        },
-        onSignIn = {
-            launchEmail(bind, EmailAccountAction.SignIn)
-        },
-        onCreateAccount = {
-            launchEmail(bind, EmailAccountAction.CreateAccount)
-        },
-        onVerify = { bind.setFailed(true) },
-        onSwitchMode = {
-            bind.setCreating(!bind.creatingAccount)
-            bind.setFailed(false)
-        },
+        onEmail = { desk.email = it },
+        onPassword = { desk.password = it },
+        onGoogle = { desk.startGoogle()?.let(openBrowser) },
+        onSubmit = desk::submit,
+        onTurnTo = desk::turnTo,
     )
-
-private fun launchEmail(
-    bind: CoverScreenBind,
-    action: EmailAccountAction,
-) {
-    bind.scope.launch {
-        val (outcome, session) =
-            withContext(Dispatchers.IO) {
-                bind.emailSignIn.finish(
-                    EmailAccountAttempt(
-                        email = bind.email,
-                        password = bind.password,
-                        nowEpochMs = nowMs(),
-                        action = action,
-                    ),
-                )
-            }
-        applyCoverOutcome(bind, outcome, session)
-    }
-}
-
-private fun applyCoverOutcome(
-    bind: CoverScreenBind,
-    outcome: SignInOutcome,
-    session: GardenerSession?,
-) {
-    bind.store.keepIfSignedIn(outcome, session)
-    bind.setFailed(outcome == SignInOutcome.Failed)
-    bind.setNeedsCode(
-        outcome == SignInOutcome.NeedsVerification || outcome == SignInOutcome.NeedsDeviceTrust,
-    )
-    if (outcome == SignInOutcome.SignedIn) {
-        bind.clearPassword()
-        bind.store.askProductGarden()
-    }
-}
 
 private fun nowMs(): Long = Instant.now().toEpochMilli()

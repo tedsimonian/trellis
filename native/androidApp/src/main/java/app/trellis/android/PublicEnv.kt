@@ -11,6 +11,7 @@ fun androidPublicEnv(): PartialPublicEnv =
             "GOOGLE_WEB_CLIENT_ID" to BuildConfig.GOOGLE_WEB_CLIENT_ID,
             "GOOGLE_ANDROID_CLIENT_ID" to BuildConfig.GOOGLE_ANDROID_CLIENT_ID,
             "APPLE_SIGN_IN" to BuildConfig.APPLE_SIGN_IN,
+            "EMAIL_SIGN_IN" to BuildConfig.EMAIL_SIGN_IN,
             "POSTHOG_KEY" to BuildConfig.POSTHOG_KEY,
             "POSTHOG_HOST" to BuildConfig.POSTHOG_HOST,
             "ENGINE_URL" to BuildConfig.ENGINE_URL,

@@ -1,6 +1,5 @@
 package app.trellis.android.garden
 
-import android.util.Base64
 import app.trellis.GARDEN_OAUTH_REDIRECT
 import app.trellis.GardenerSession
 import app.trellis.HttpCall
@@ -14,10 +13,7 @@ import app.trellis.googleAuthorizeUrl
 import app.trellis.jsonObject
 import app.trellis.jsonStringValue
 import app.trellis.oauthCodeFrom
-import java.security.MessageDigest
-import java.security.SecureRandom
 
-private const val VERIFIER_BYTES = 32
 private const val HTTP_SUCCESS_MIN = 200
 private const val HTTP_SUCCESS_LIMIT = 300
 private const val PKCE_PATH = "/auth/v1/token?grant_type=pkce"
@@ -36,9 +32,9 @@ class GooglePkce(
     fun start(): String? {
         val supabaseUrl = env.supabaseUrl ?: return null
         if (env.supabasePublishableKey == null) return null
-        val next = newVerifier()
-        verifier = next
-        return googleAuthorizeUrl(supabaseUrl, challengeOf(next))
+        val next = PhonePkce.next()
+        verifier = next.verifier
+        return googleAuthorizeUrl(supabaseUrl, next.challenge)
     }
 
     fun finish(
@@ -79,17 +75,6 @@ class GooglePkce(
         if (response.status < HTTP_SUCCESS_MIN || response.status >= HTTP_SUCCESS_LIMIT) return null
         return gardenerSessionFrom(response.body, nowEpochMs, SignInProvider.Google)
     }
-}
-
-private fun newVerifier(): String {
-    val bytes = ByteArray(VERIFIER_BYTES)
-    SecureRandom().nextBytes(bytes)
-    return Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
-}
-
-private fun challengeOf(verifier: String): String {
-    val digest = MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray())
-    return Base64.encodeToString(digest, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
 }
 
 private fun pkceBody(

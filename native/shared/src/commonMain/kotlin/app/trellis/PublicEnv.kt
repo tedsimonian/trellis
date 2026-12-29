@@ -6,7 +6,9 @@ private const val SUPABASE_PUBLISHABLE_KEY_PREFIX = "sb_publishable_"
 
 private const val POSTHOG_PROJECT_KEY_PREFIX = "phc_"
 
-private const val APPLE_SIGN_IN_ENABLED = "enabled"
+private const val SETTING_ENABLED = "enabled"
+
+private const val SETTING_DISABLED = "disabled"
 
 val PUBLIC_ENV_KEYS: List<String> =
     listOf(
@@ -15,6 +17,7 @@ val PUBLIC_ENV_KEYS: List<String> =
         "GOOGLE_WEB_CLIENT_ID",
         "GOOGLE_ANDROID_CLIENT_ID",
         "APPLE_SIGN_IN",
+        "EMAIL_SIGN_IN",
         "POSTHOG_KEY",
         "POSTHOG_HOST",
         "ENGINE_URL",
@@ -28,6 +31,7 @@ data class PartialPublicEnv(
     val googleWebClientId: String? = null,
     val googleAndroidClientId: String? = null,
     val appleSignIn: String? = null,
+    val emailSignIn: String? = null,
     val posthogKey: String? = null,
     val posthogHost: String? = null,
     val engineUrl: String? = null,
@@ -43,6 +47,7 @@ data class PartialPublicEnv(
         googleWebClientId = null,
         googleAndroidClientId = null,
         appleSignIn = null,
+        emailSignIn = null,
         posthogKey = null,
         posthogHost = null,
         engineUrl = null,
@@ -56,6 +61,25 @@ data class PartialPublicEnv(
  * arguments.
  */
 fun emptyPartialPublicEnv(): PartialPublicEnv = PartialPublicEnv()
+
+enum class BuildKind {
+    Test,
+    Release,
+}
+
+/**
+ * Whether the cover offers anything to do with email. A build that sets EMAIL_SIGN_IN decides for
+ * itself. Without it, a test build offers email and a release build is Google only.
+ */
+fun offersEmailSignIn(
+    env: PartialPublicEnv,
+    build: BuildKind,
+): Boolean =
+    when (env.emailSignIn) {
+        SETTING_ENABLED -> true
+        SETTING_DISABLED -> false
+        else -> build == BuildKind.Test
+    }
 
 /**
  * Reads the public values a client may carry. A missing key is absent. An empty or malformed value
@@ -110,7 +134,14 @@ private fun partialPublicEnvFrom(
             literalValue(
                 values["APPLE_SIGN_IN"],
                 "APPLE_SIGN_IN",
-                APPLE_SIGN_IN_ENABLED,
+                setOf(SETTING_ENABLED),
+                problems,
+            ),
+        emailSignIn =
+            literalValue(
+                values["EMAIL_SIGN_IN"],
+                "EMAIL_SIGN_IN",
+                setOf(SETTING_ENABLED, SETTING_DISABLED),
                 problems,
             ),
         posthogKey =
@@ -195,12 +226,12 @@ private fun suffixedValue(
 private fun literalValue(
     value: String?,
     key: String,
-    expected: String,
+    expected: Set<String>,
     problems: MutableList<String>,
 ): String? {
     if (value == null) return null
-    if (value != expected) {
-        problems += "$key must be $expected"
+    if (value !in expected) {
+        problems += "$key must be ${expected.joinToString(" or ")}"
         return null
     }
     return value
