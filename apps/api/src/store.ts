@@ -55,5 +55,11 @@ export interface GardenStore {
   addPlanting(personId: string, planting: PlantingWrite): Promise<string>;
   readJournalDay(personId: string, localDate: string): Promise<JournalDay | null>;
   recordJournalAnswer(personId: string, answer: JournalAnswerWrite): Promise<string>;
+  /**
+   * Finds the person a Supabase user became, without making one.
+   *
+   * @returns null when this user has no person.
+   */
+  findPerson(authUserId: string): Promise<string | null>;
   deleteAccount(authUserId: string): Promise<void>;
 }

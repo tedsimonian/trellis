@@ -54,6 +54,16 @@ BEGIN
 END;
 $$;
 
+CREATE FUNCTION public.rebuild_person_of(p_auth_user_id uuid)
+RETURNS uuid
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = rebuild, public, pg_temp
+AS $$
+  SELECT id FROM rebuild.people WHERE auth_user_id = p_auth_user_id;
+$$;
+
 CREATE FUNCTION public.rebuild_delete_account(p_auth_user_id uuid)
 RETURNS void
 LANGUAGE plpgsql
@@ -61,12 +71,11 @@ SECURITY DEFINER
 SET search_path = rebuild, public, pg_temp
 AS $$
 DECLARE
-  v_person_id uuid;
+  v_person_id uuid := public.rebuild_person_of(p_auth_user_id);
 BEGIN
   IF p_auth_user_id IS NULL THEN
     RAISE EXCEPTION 'rebuild_delete_account needs a Supabase user id';
   END IF;
-  SELECT id INTO v_person_id FROM rebuild.people WHERE auth_user_id = p_auth_user_id;
   PERFORM public.forget_admin_records(p_auth_user_id, v_person_id);
   PERFORM public.rebuild_delete_person(v_person_id);
   PERFORM public.purge_profile_rows(p_auth_user_id);
@@ -75,5 +84,7 @@ $$;
 
 REVOKE ALL ON FUNCTION public.purge_profile_rows(uuid) FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.forget_admin_records(uuid, uuid) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.rebuild_person_of(uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.rebuild_delete_account(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.rebuild_person_of(uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION public.rebuild_delete_account(uuid) TO service_role;

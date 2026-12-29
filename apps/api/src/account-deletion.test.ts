@@ -8,6 +8,7 @@ import type { ApiDependencies } from './dependencies.js';
 import { handleApi } from './handler.js';
 
 const AUTH_USER_ID = '7b1c9f64-3f3e-4c0a-9d1e-2f5a6b7c8d90';
+const PERSON_ID = '1d2e3f40-5a6b-4c7d-8e9f-0a1b2c3d4e5f';
 
 interface AuthStub {
   live: boolean;
@@ -16,6 +17,7 @@ interface AuthStub {
 
 const auth: AuthStub = { live: true, deleteStatus: 200 };
 const purged: string[] = [];
+const storage = { fails: false };
 const usage = { status: 202, asked: [] as unknown[] };
 const servers: http.Server[] = [];
 let api = '';
@@ -65,8 +67,16 @@ async function listen(handler: http.RequestListener): Promise<string> {
 
 function dependencies(authUrl: string, postHogUrl: string): ApiDependencies {
   const store = {
+    findPerson: () => Promise.resolve(auth.live ? PERSON_ID : null),
     deleteAccount: (authUserId: string) => {
-      purged.push(authUserId);
+      purged.push(`rows of ${authUserId}`);
+      return Promise.resolve();
+    },
+  };
+  const photos = {
+    removeEveryImage: (personId: string) => {
+      if (storage.fails) return Promise.reject(new Error('Storage is down.'));
+      purged.push(`photos of ${personId}`);
       return Promise.resolve();
     },
   };
@@ -84,6 +94,7 @@ function dependencies(authUrl: string, postHogUrl: string): ApiDependencies {
       },
     },
     store,
+    photos,
   } as unknown as ApiDependencies;
 }
 
@@ -103,6 +114,7 @@ beforeEach(() => {
   auth.live = true;
   auth.deleteStatus = 200;
   purged.length = 0;
+  storage.fails = false;
   usage.status = 202;
   usage.asked.length = 0;
 });
@@ -111,11 +123,11 @@ after(() => {
   for (const server of servers) server.close();
 });
 
-void test('deleting an account removes its rows and its sign-in', async () => {
+void test('deleting an account removes its photos, then its rows, then its sign-in', async () => {
   const response = await askToDelete(tokenFor(AUTH_USER_ID));
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { deleted: true });
-  assert.deepEqual(purged, [AUTH_USER_ID]);
+  assert.deepEqual(purged, [`photos of ${PERSON_ID}`, `rows of ${AUTH_USER_ID}`]);
   assert.equal(auth.live, false);
   assert.deepEqual(usage.asked, [
     {
@@ -127,6 +139,13 @@ void test('deleting an account removes its rows and its sign-in', async () => {
 
 void test('usage records that cannot be deleted leave the account whole, to ask again', async () => {
   usage.status = 403;
+  assert.equal((await askToDelete(tokenFor(AUTH_USER_ID))).ok, false);
+  assert.deepEqual(purged, []);
+  assert.equal(auth.live, true);
+});
+
+void test('photos that cannot be deleted leave the rows that say where they are', async () => {
+  storage.fails = true;
   assert.equal((await askToDelete(tokenFor(AUTH_USER_ID))).ok, false);
   assert.deepEqual(purged, []);
   assert.equal(auth.live, true);
