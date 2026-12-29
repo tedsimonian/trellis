@@ -35,7 +35,6 @@ const STEP_LABELS: Readonly<Record<string, string>> = {
 
 export const title = "How a task on today's page moves";
 
-
 export const colors = { waiting: 'blue', answered: 'teal', over: 'tan' };
 
 export const state = (task: JournalTask): string => LIFE_LABELS[task.life] ?? task.life;
