@@ -7,6 +7,7 @@ import { readWallClock } from './clock.js';
 import { loadApiEnv } from './env.js';
 import { createFlagService } from './flags.js';
 import { handleApi } from './handler.js';
+import { createSupabasePhotoStore } from './supabase-photo-store.js';
 import { createSupabaseStore } from './supabase-store.js';
 
 const DEFAULT_PORT = 3020;
@@ -20,6 +21,7 @@ if (catalogue.failures.length > 0) {
 const deps = {
   env,
   store: createSupabaseStore(env),
+  photos: createSupabasePhotoStore(env),
   catalogue: catalogue.records,
   clock: readWallClock,
   flags: createFlagService(env.posthog),

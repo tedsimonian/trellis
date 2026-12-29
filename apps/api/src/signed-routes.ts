@@ -13,7 +13,8 @@ import {
   type SignedCall,
 } from './garden-routes.js';
 import { answerJson } from './http.js';
-import { routeKey } from './routes.js';
+import { handlePhotos, PHOTOS_PATH } from './photo-routes.js';
+import { matchesPrefix, routeKey } from './routes.js';
 
 function pathOf(url: string | undefined): URL {
   return new URL(url ?? '/', 'http://api.trellis.local');
@@ -35,6 +36,7 @@ const SIGNED_ROUTES: Readonly<Record<string, (call: SignedCall) => Promise<void>
   [routeKey('POST', '/garden/plantings')]: handleGardenWrite,
   [routeKey('GET', '/journal/today')]: readToday,
   [routeKey('DELETE', '/account')]: async (call) => {
+    await call.deps.photos.removeEveryImage(call.caller.personId);
     await call.deps.store.deletePerson(call.caller.personId);
     await deleteAuthUser(call.deps.env, call.caller.authUserId);
     answerJson(call.response, 200, { deleted: true });
@@ -56,6 +58,10 @@ async function dispatchSigned(call: SignedCall, pathname: string): Promise<void>
   const flagKey = flagKeyIn(call.request.method ?? 'GET', pathname);
   if (flagKey !== null) {
     await readOneFlag(call, flagKey);
+    return;
+  }
+  if (matchesPrefix(pathname, PHOTOS_PATH)) {
+    await handlePhotos(call, pathname);
     return;
   }
   await runSignedRoute(call, pathname);
