@@ -183,9 +183,7 @@ function testDeps(): ApiDependencies {
     catalogue: [BASIL, BANANA],
     clock: () => new Date('2026-04-01T00:00:00.000Z'),
     flags: unusedFlags(),
-    climateFor: async () => {
-      throw new Error('The public catalogue must not read climate.');
-    },
+    climateFor: () => Promise.reject(new Error('The public catalogue must not read climate.')),
     analytics: createProductAnalytics(null),
   };
 }
@@ -193,24 +191,25 @@ function testDeps(): ApiDependencies {
 function climateDeps(): ApiDependencies {
   return {
     ...testDeps(),
-    climateFor: async () => ({
-      cell_key: '44.98,-93.26',
-      latitude: 44.98,
-      longitude: -93.26,
-      hardiness_zone: '5a',
-      zone_source: 'usda_phzm',
-      derived_hardiness_zone: '5a',
-      mean_annual_extreme_min_c: -28.8,
-      last_spring_frost: { p10_day_of_year: 99, p50_day_of_year: 111, p90_day_of_year: 123 },
-      first_autumn_frost: { p10_day_of_year: 268, p50_day_of_year: 287, p90_day_of_year: 299 },
-      growing_season_days: 176,
-      soil_temp_10c_day_of_year: 101,
-      warm_nights_day_of_year: 155,
-      warm_soil_day_of_year: 126,
-      warm_soil_never: false,
-      source_note: 'Fixture cell for the public climate route.',
-      computed_at: '2026-08-07T00:00:00.000Z',
-    }),
+    climateFor: () =>
+      Promise.resolve({
+        cell_key: '44.98,-93.26',
+        latitude: 44.98,
+        longitude: -93.26,
+        hardiness_zone: '5a',
+        zone_source: 'usda_phzm',
+        derived_hardiness_zone: '5a',
+        mean_annual_extreme_min_c: -28.8,
+        last_spring_frost: { p10_day_of_year: 99, p50_day_of_year: 111, p90_day_of_year: 123 },
+        first_autumn_frost: { p10_day_of_year: 268, p50_day_of_year: 287, p90_day_of_year: 299 },
+        growing_season_days: 176,
+        soil_temp_10c_day_of_year: 101,
+        warm_nights_day_of_year: 155,
+        warm_soil_day_of_year: 126,
+        warm_soil_never: false,
+        source_note: 'Fixture cell for the public climate route.',
+        computed_at: '2026-08-07T00:00:00.000Z',
+      }),
   };
 }
 

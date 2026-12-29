@@ -51,9 +51,7 @@ function testDeps(
       readingFor: () => Promise.resolve({}),
       readFlag: () => Promise.resolve({ on: false, variant: null }),
     },
-    climateFor: async () => {
-      throw new Error('A journal answer must not read climate.');
-    },
+    climateFor: () => Promise.reject(new Error('A journal answer must not read climate.')),
     analytics: {
       capture: (event) => {
         events.push(event);
