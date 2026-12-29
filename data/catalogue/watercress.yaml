@@ -5,10 +5,51 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - seed
+    - cutting
+  sources:
+    - publisher: Utah State University Extension
+      title: Watercress in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/watercress-in-the-garden'
+      locator: Planting and spacing
+      written_for_region: Utah
+place_needs:
+  sun: sunny location
+  frost: null
+  heat: flavor deteriorates as temperatures increase above 85°F
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: Utah State University Extension
+      title: Watercress in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/watercress-in-the-garden'
+      locator: Planting and spacing
+      written_for_region: Utah
+spacing:
+  between_plants_cm: 20.32
+  between_rows_cm: null
+  sources:
+    - publisher: Utah State University Extension
+      title: Watercress in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/watercress-in-the-garden'
+      locator: Space plants 8 inches apart
+      written_for_region: Utah
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - sow
+    - transplant
+    - water
+    - harvest
+  sources:
+    - publisher: Utah State University Extension
+      title: Watercress in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/watercress-in-the-garden'
+      locator: Planting and spacing
+      written_for_region: Utah
 risks: null

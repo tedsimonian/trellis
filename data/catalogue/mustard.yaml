@@ -5,10 +5,52 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - seed
+    - young plant
+  sources:
+    - publisher: Utah State University Extension
+      title: Mustard in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/mustard-in-the-garden'
+      locator: Planting and spacing
+      written_for_region: Utah
+place_needs:
+  sun: sunny location
+  frost: temperatures down to 32°F do not seriously damage young plants
+  heat: high summer temperatures reduce growth and cause bitter flavors
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: Utah State University Extension
+      title: Mustard in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/mustard-in-the-garden'
+      locator: Planting and spacing
+      written_for_region: Utah
+spacing:
+  between_plants_cm: 7.62
+  between_rows_cm: 30.48
+  sources:
+    - publisher: Utah State University Extension
+      title: Mustard in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/mustard-in-the-garden'
+      locator: Space 3 inches between plants; rows 12 inches apart
+      written_for_region: Utah
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - sow
+    - transplant
+    - thin
+    - water
+    - harvest
+  sources:
+    - publisher: Utah State University Extension
+      title: Mustard in the Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/mustard-in-the-garden'
+      locator: Planting and spacing
+      written_for_region: Utah
 risks: null

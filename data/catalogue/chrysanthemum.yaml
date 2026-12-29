@@ -5,10 +5,44 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - cutting
+    - young plant
+  sources:
+    - publisher: Utah State University Extension
+      title: Growing Chrysanthemums in the Home Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/growing-chrysanthemums-in-the-home-garden'
+      locator: Planting and care
+      written_for_region: Utah
+place_needs:
+  sun: full sunshine all day
+  frost: null
+  heat: null
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: Utah State University Extension
+      title: Growing Chrysanthemums in the Home Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/growing-chrysanthemums-in-the-home-garden'
+      locator: Planting and care
+      written_for_region: Utah
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - plant
+    - water
+    - pinch
+    - stake
+    - divide
+  sources:
+    - publisher: Utah State University Extension
+      title: Growing Chrysanthemums in the Home Garden
+      url: 'https://extension.usu.edu/yardandgarden/research/growing-chrysanthemums-in-the-home-garden'
+      locator: Planting and care
+      written_for_region: Utah
 risks: null

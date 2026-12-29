@@ -5,10 +5,48 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - young plant
+    - cutting
+  sources:
+    - publisher: Royal Horticultural Society
+      title: How to grow bay
+      url: 'https://www.rhs.org.uk/herbs/bay/grow-your-own'
+      locator: Planting and care
+      written_for_region: United Kingdom
+place_needs:
+  sun: full sun or light shade
+  frost: harsh frosts and cold winds can damage the foliage
+  heat: null
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: true
+  grows_indoors: true
+  sources:
+    - publisher: North Carolina State Extension
+      title: Laurus nobilis
+      url: 'https://plants.ces.ncsu.edu/plants/laurus-nobilis/'
+      locator: Culture
+      written_for_region: North Carolina
+    - publisher: Royal Horticultural Society
+      title: How to grow bay
+      url: 'https://www.rhs.org.uk/herbs/bay/grow-your-own'
+      locator: Planting and care
+      written_for_region: United Kingdom
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - plant
+    - water
+    - prune
+    - harvest
+  sources:
+    - publisher: Royal Horticultural Society
+      title: How to grow bay
+      url: 'https://www.rhs.org.uk/herbs/bay/grow-your-own'
+      locator: Planting and care
+      written_for_region: United Kingdom
 risks: null

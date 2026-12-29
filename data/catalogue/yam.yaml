@@ -5,10 +5,49 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - tuber piece
+  sources:
+    - publisher: UF/IFAS Extension
+      title: Yams — Dioscorea spp.
+      url: 'https://ask.ifas.ufl.edu/publication/HS686'
+      locator: 'Culture: tuber seed pieces, 18 inches apart in 42 inch rows, trellis, harvest 10-11 months'
+      written_for_region: Florida
+place_needs:
+  sun: null
+  frost: null
+  heat: null
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: UF/IFAS Extension
+      title: Yams — Dioscorea spp.
+      url: 'https://ask.ifas.ufl.edu/publication/HS686'
+      locator: 'Culture: tuber seed pieces, 18 inches apart in 42 inch rows, trellis, harvest 10-11 months'
+      written_for_region: Florida
+spacing:
+  between_plants_cm: 45.72
+  between_rows_cm: 106.68
+  sources:
+    - publisher: UF/IFAS Extension
+      title: Yams — Dioscorea spp.
+      url: 'https://ask.ifas.ufl.edu/publication/HS686'
+      locator: 'Culture: tuber seed pieces, 18 inches apart in 42 inch rows, trellis, harvest 10-11 months'
+      written_for_region: Florida
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - plant
+    - support
+    - harvest
+  sources:
+    - publisher: UF/IFAS Extension
+      title: Yams — Dioscorea spp.
+      url: 'https://ask.ifas.ufl.edu/publication/HS686'
+      locator: 'Culture: tuber seed pieces, 18 inches apart in 42 inch rows, trellis, harvest 10-11 months'
+      written_for_region: Florida
 risks: null

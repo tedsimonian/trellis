@@ -5,10 +5,41 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - rhizome piece
+  sources:
+    - publisher: North Carolina State Extension
+      title: Zingiber officinale
+      url: 'https://plants.ces.ncsu.edu/plants/zingiber-officinale/'
+      locator: Culture
+      written_for_region: North Carolina
+place_needs:
+  sun: partially shady spot
+  frost: bring the plant inside before temperatures drop below 50 degrees F
+  heat: null
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: true
+  grows_indoors: true
+  sources:
+    - publisher: North Carolina State Extension
+      title: Zingiber officinale
+      url: 'https://plants.ces.ncsu.edu/plants/zingiber-officinale/'
+      locator: Culture
+      written_for_region: North Carolina
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - plant
+    - water
+    - harvest
+  sources:
+    - publisher: North Carolina State Extension
+      title: Zingiber officinale
+      url: 'https://plants.ces.ncsu.edu/plants/zingiber-officinale/'
+      locator: Culture
+      written_for_region: North Carolina
 risks: null

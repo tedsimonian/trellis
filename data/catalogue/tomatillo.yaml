@@ -5,10 +5,51 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - seed
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing tomatillos and ground cherries in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-tomatillos-and-ground-cherries'
+      locator: A quick guide
+      written_for_region: Minnesota
+place_needs:
+  sun: null
+  frost: transplant to the garden after all danger of frost has passed
+  heat: can stand drought and heat
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing tomatillos and ground cherries in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-tomatillos-and-ground-cherries'
+      locator: A quick guide
+      written_for_region: Minnesota
+spacing:
+  between_plants_cm: 91.44
+  between_rows_cm: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing tomatillos and ground cherries in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-tomatillos-and-ground-cherries'
+      locator: 'Tomatillos need more space, as much as three feet'
+      written_for_region: Minnesota
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - sow
+    - transplant
+    - support
+    - water
+    - harvest
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing tomatillos and ground cherries in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-tomatillos-and-ground-cherries'
+      locator: A quick guide
+      written_for_region: Minnesota
 risks: null

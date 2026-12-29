@@ -5,10 +5,65 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - seed
+    - young plant
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing pumpkins and winter squash in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/pumpkins-and-winter-squash'
+      locator: A quick guide
+      written_for_region: Minnesota
+place_needs:
+  sun: null
+  frost: null
+  heat: need warm soils (65 degrees Fahrenheit at 2 inches soil depth) to germinate properly
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing pumpkins and winter squash in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/pumpkins-and-winter-squash'
+      locator: A quick guide
+      written_for_region: Minnesota
+spacing:
+  between_plants_cm: 60.96
+  between_rows_cm: 152.4
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing pumpkins and winter squash in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/pumpkins-and-winter-squash'
+      locator: Plant seeds 24 to 36 inches apart; rows 5 to 6 feet apart
+      written_for_region: Minnesota
 container: null
 companions: null
-jobs: null
-risks: null
+jobs:
+  names:
+    - sow
+    - transplant
+    - water
+    - harvest
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing pumpkins and winter squash in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/pumpkins-and-winter-squash'
+      locator: A quick guide
+      written_for_region: Minnesota
+risks:
+  place_record_ids:
+    - 35.14_-111.67
+    - 44.98_-93.26
+  sources:
+    - publisher: University of Arizona Cooperative Extension
+      title: Powdery Mildew
+      url: 'https://extension.arizona.edu/sites/extension.arizona.edu/files/pubs/az1033.pdf'
+      locator: 'Environmental conditions, higher elevations, and vegetable gardens'
+      written_for_region: Arizona
+    - publisher: University of Minnesota Extension
+      title: Common insects in vegetable crops
+      url: 'https://extension.umn.edu/agriculture/specialty-crops/vegetable-farming/common-insects-in-vegetable-crops'
+      locator: 'Brassica insects, flea beetles'
+      written_for_region: Minnesota

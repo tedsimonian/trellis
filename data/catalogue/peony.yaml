@@ -5,10 +5,41 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - bare-root plant
+    - division
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Peonies
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/peonies'
+      locator: Planting and dividing
+      written_for_region: Minnesota
+place_needs:
+  sun: about half a day of sunlight
+  frost: null
+  heat: need a dormancy period of at least six weeks at 40 degrees F or below
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Peonies
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/peonies'
+      locator: Planting and dividing
+      written_for_region: Minnesota
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - plant
+    - divide
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Peonies
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/peonies'
+      locator: Planting and dividing
+      written_for_region: Minnesota
 risks: null

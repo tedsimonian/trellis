@@ -5,10 +5,70 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
-spacing: null
+started_as:
+  methods:
+    - seed
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing summer squash and zucchini in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-summer-squash-and-zucchini'
+      locator: A quick guide
+      written_for_region: Minnesota
+place_needs:
+  sun: null
+  frost: sow seeds after the last frost date
+  heat: grow best and produce the most fruit in warm weather
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing summer squash and zucchini in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-summer-squash-and-zucchini'
+      locator: A quick guide
+      written_for_region: Minnesota
+spacing:
+  between_plants_cm: 20.32
+  between_rows_cm: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing summer squash and zucchini in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-summer-squash-and-zucchini'
+      locator: Thin seedlings to stand eight to 12 inches apart
+      written_for_region: Minnesota
 container: null
 companions: null
-jobs: null
-risks: null
+jobs:
+  names:
+    - sow
+    - thin
+    - water
+    - harvest
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing summer squash and zucchini in home gardens
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-summer-squash-and-zucchini'
+      locator: A quick guide
+      written_for_region: Minnesota
+risks:
+  place_record_ids:
+    - 35.14_-111.67
+    - 37.39_-5.98
+    - 44.98_-93.26
+  sources:
+    - publisher: University of Arizona Cooperative Extension
+      title: 'High-Elevation Educational Gardens, design and other considerations for starting a garden'
+      url: 'https://www.extension.arizona.edu/publication/high-elevation-educational-gardens-design-and-other-considerations-starting-garden'
+      locator: 'Pests, nematodes in old garden soils'
+      written_for_region: Arizona
+    - publisher: 'Junta de Andalucía, RAIF'
+      title: Gestión integrada de mosca blanca en cultivos protegidos
+      url: 'https://www.juntadeandalucia.es/agriculturapescaaguaydesarrollorural/raif/gestion-integrada-de-mosca-blanca-en-cultivos-protegidos/'
+      locator: 'Species of importance, damage, and virus transmission on tomato'
+      written_for_region: Andalucía
+    - publisher: University of Minnesota Extension
+      title: Common insects in vegetable crops
+      url: 'https://extension.umn.edu/agriculture/specialty-crops/vegetable-farming/common-insects-in-vegetable-crops'
+      locator: 'Brassica insects, flea beetles'
+      written_for_region: Minnesota

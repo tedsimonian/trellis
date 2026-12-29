@@ -5,10 +5,43 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - bare-root plant
+    - potted plant
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing raspberries in the home garden
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-raspberries-in-the-home-garden'
+      locator: A quick guide
+      written_for_region: Minnesota
+place_needs:
+  sun: full sun
+  frost: plant potted transplants after the threat of frost has passed
+  heat: null
+  season_length_days: null
+  grows_in_container: null
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing raspberries in the home garden
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-raspberries-in-the-home-garden'
+      locator: A quick guide
+      written_for_region: Minnesota
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - plant
+    - prune
+    - water
+    - harvest
+  sources:
+    - publisher: University of Minnesota Extension
+      title: Growing raspberries in the home garden
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-raspberries-in-the-home-garden'
+      locator: A quick guide
+      written_for_region: Minnesota
 risks: null

@@ -5,10 +5,44 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - tuber
+    - division
+  sources:
+    - publisher: North Carolina State Extension
+      title: Dahlia
+      url: 'https://plants.ces.ncsu.edu/plants/dahlia/'
+      locator: Culture
+      written_for_region: North Carolina
+place_needs:
+  sun: full sun to partial shade
+  frost: tuberous roots can be injured at temperatures below 25 degrees F
+  heat: may languish during the heat of summer
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: true
+  grows_indoors: null
+  sources:
+    - publisher: North Carolina State Extension
+      title: Dahlia
+      url: 'https://plants.ces.ncsu.edu/plants/dahlia/'
+      locator: Culture
+      written_for_region: North Carolina
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - plant
+    - water
+    - mulch
+    - stake
+    - deadhead
+  sources:
+    - publisher: North Carolina State Extension
+      title: Dahlia
+      url: 'https://plants.ces.ncsu.edu/plants/dahlia/'
+      locator: Culture
+      written_for_region: North Carolina
 risks: null

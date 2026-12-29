@@ -5,10 +5,47 @@ identity:
   kind: generic
   species: null
   cultivar: null
-started_as: null
-place_needs: null
+started_as:
+  methods:
+    - seed
+    - cutting
+  sources:
+    - publisher: North Carolina State Extension
+      title: Citrus x limon
+      url: 'https://plants.ces.ncsu.edu/plants/citrus-x-limon/'
+      locator: Culture
+      written_for_region: North Carolina
+    - publisher: University of Minnesota Extension
+      title: Growing citrus indoors
+      url: 'https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-citrus-indoors'
+      locator: Propagate new plants
+      written_for_region: Minnesota
+place_needs:
+  sun: full sun
+  frost: not cold hardy; overwinter indoors
+  heat: null
+  season_length_days: null
+  grows_in_container: true
+  grows_in_ground: true
+  grows_indoors: true
+  sources:
+    - publisher: North Carolina State Extension
+      title: Citrus x limon
+      url: 'https://plants.ces.ncsu.edu/plants/citrus-x-limon/'
+      locator: Culture
+      written_for_region: North Carolina
 spacing: null
 container: null
 companions: null
-jobs: null
+jobs:
+  names:
+    - plant
+    - water
+    - prune
+  sources:
+    - publisher: North Carolina State Extension
+      title: Citrus x limon
+      url: 'https://plants.ces.ncsu.edu/plants/citrus-x-limon/'
+      locator: Culture
+      written_for_region: North Carolina
 risks: null
