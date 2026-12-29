@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import type { ProductEvent } from './analytics.js';
 import type { ApiDependencies } from './dependencies.js';
 import { saveJournalAnswer } from './journal-routes.js';
+import { createMemoryDependencies } from './memory-dependencies.js';
 import { createMemoryStore } from './memory-store.js';
 
 const TASK_ID = '11111111-1111-4111-8111-111111111111';
@@ -13,7 +14,16 @@ const TASK_ID = '11111111-1111-4111-8111-111111111111';
 await test('a journal answer is stored and recorded as a product event', async () => {
   const store = createMemoryStore();
   const events: ProductEvent[] = [];
-  const answer = await postAnswer(testDeps(store, events), { task_id: TASK_ID, outcome: 'done' });
+  const deps = {
+    ...createMemoryDependencies(store),
+    analytics: {
+      capture: (event: ProductEvent) => {
+        events.push(event);
+        return Promise.resolve();
+      },
+    },
+  };
+  const answer = await postAnswer(deps, { task_id: TASK_ID, outcome: 'done' });
   assertStoredAnswer(answer.status, store, events);
 });
 
@@ -31,33 +41,6 @@ function assertStoredAnswer(
   assert.equal(stored.note, null);
   assert.equal(recorded.event, 'journal_answer_recorded');
   assert.equal(recorded.appVersion, '0.1.0');
-}
-
-function testDeps(
-  store: ReturnType<typeof createMemoryStore>,
-  events: ProductEvent[],
-): ApiDependencies {
-  return {
-    env: {
-      SUPABASE_URL: 'https://example.supabase.co',
-      SUPABASE_SECRET_KEY: 'sb_secret_test',
-      SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
-      posthog: null,
-    },
-    store,
-    catalogue: [],
-    clock: () => new Date('2026-12-25T00:00:00Z'),
-    flags: {
-      readingFor: () => Promise.resolve({}),
-      readFlag: () => Promise.resolve({ on: false, variant: null }),
-    },
-    analytics: {
-      capture: (event) => {
-        events.push(event);
-        return Promise.resolve();
-      },
-    },
-  };
 }
 
 async function postAnswer(

@@ -18,7 +18,7 @@ export async function callerOf(
 ): Promise<Caller | null> {
   const token = tokenIn(request.headers.authorization);
   if (token === null) return null;
-  const identity = await authUserFromToken(deps.env, token);
+  const identity = await authUserFromToken(deps, token);
   if (identity === null) return null;
   const personId = await deps.store.ensurePerson(identity.authUserId);
   const garden = await deps.store.readGarden(personId);

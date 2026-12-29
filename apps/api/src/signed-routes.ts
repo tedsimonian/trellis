@@ -81,7 +81,15 @@ async function runSignedRoute(call: SignedCall, pathname: string): Promise<void>
 
 function flagKeyIn(method: string, pathname: string): string | null {
   if (method !== 'GET' || !pathname.startsWith('/flags/')) return null;
-  return emptyToNull(decodeURIComponent(pathname.slice('/flags/'.length)));
+  return emptyToNull(decodedPart(pathname.slice('/flags/'.length)));
+}
+
+function decodedPart(part: string): string {
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return '';
+  }
 }
 
 function emptyToNull(value: string): string | null {

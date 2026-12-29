@@ -1,6 +1,7 @@
-import { PostHog } from 'posthog-node';
+import type { PostHog } from 'posthog-node';
 
 import type { PostHogEnv } from './env.js';
+import { apiPostHog } from './posthog-client.js';
 
 export interface ProductEvent {
   readonly distinctId: string;
@@ -26,7 +27,7 @@ export function createProductAnalytics(posthog: PostHogEnv | null): ProductAnaly
 }
 
 function liveAnalytics(posthog: PostHogEnv): ProductAnalytics {
-  const client = new PostHog(posthog.projectKey, { host: posthog.host });
+  const client = apiPostHog(posthog, null);
   return {
     capture: async (event) => {
       client.capture({
@@ -34,7 +35,6 @@ function liveAnalytics(posthog: PostHogEnv): ProductAnalytics {
         event: event.event,
         properties: {
           ...event.properties,
-          surface: 'api',
           ...(event.appVersion === null ? {} : { $app_version: event.appVersion }),
         },
       });

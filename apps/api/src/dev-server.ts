@@ -5,6 +5,7 @@ import { loadCatalogue } from '@trellis/catalogue';
 
 import { createProductAnalytics } from './analytics.js';
 import { readWallClock } from './clock.js';
+import { createCrashReports } from './crash-reports.js';
 import { loadApiEnv } from './env.js';
 import { createFlagService } from './flags.js';
 import { handleApi } from './handler.js';
@@ -25,6 +26,7 @@ const deps = {
   clock: readWallClock,
   flags: createFlagService(env.posthog),
   analytics: createProductAnalytics(env.posthog),
+  crashes: createCrashReports(env),
 };
 
 const port = Number.parseInt(process.env['PORT'] ?? String(DEFAULT_PORT), 10);
