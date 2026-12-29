@@ -205,7 +205,7 @@ async function overviewPage() {
         ${sparkline(daily.daily.map((row) => row.sessions))}
       </div>
       <div class="panel">
-        <h3>PostHog product analytics</h3>
+        <h3>Phones that opened the app each day</h3>
         ${analytics}
       </div>
     </div>
@@ -750,12 +750,16 @@ async function onSaveOffering(button) {
 async function onNote(event) {
   event.preventDefault();
   const text = new FormData(event.target).get('text');
-  await api(`/api/users/${state.userId}/notes`, {
-    method: 'POST',
-    body: JSON.stringify({ text }),
-  });
-  state.notice = 'Support note saved.';
-  await render();
+  try {
+    await api(`/api/users/${state.userId}/notes`, {
+      method: 'POST',
+      body: JSON.stringify({ text }),
+    });
+    state.notice = 'Support note saved.';
+    await render();
+  } catch (error) {
+    alert(error.message);
+  }
 }
 
 async function onRole(button) {

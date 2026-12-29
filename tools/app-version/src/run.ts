@@ -6,6 +6,7 @@ import { REPO_ROOT } from '@trellis/config';
 
 const APP_PACKAGE = 'trellis-app';
 const APP_MANIFEST = 'native/package.json';
+const API_RELEASE = 'apps/api/src/release.ts';
 const CHANGESET_DIR = '.changeset';
 const CHANGELOG = 'CHANGELOG.md';
 const NATIVE_CHANGELOG = 'native/CHANGELOG.md';
@@ -64,6 +65,7 @@ function shippedVersions(): Readonly<Record<string, string>> {
     ),
     'admin/public/crash-release': readText('admin/public/crash-release').trim(),
     'landing/crash-release': readText('landing/crash-release').trim(),
+    [API_RELEASE]: firstMatch(readText(API_RELEASE), /API_RELEASE = '([^']+)'/, 'the API version'),
   };
 }
 
@@ -214,7 +216,7 @@ function check(): number {
     'A pull request declares its bump in a .changeset file. Notes in CHANGELOG.md are what a store listing can post.',
   );
   if (status !== SUCCESS) return status;
-  console.log(`App version ${version} matches the Android, iOS, admin and landing builds.`);
+  console.log(`App version ${version} matches the Android, iOS, admin, landing and API builds.`);
   return pendingChangesetStatus();
 }
 
@@ -299,11 +301,12 @@ function sync(): number {
   writeText('native/iosApp/Trellis/Info.plist', nextPlist);
   writeText('admin/public/crash-release', `${version}\n`);
   writeText('landing/crash-release', `${version}\n`);
+  writeText(API_RELEASE, `export const API_RELEASE = '${version}';\n`);
   writeRootVersion(version);
   const notes = gardenerChangelog(storeChangelog());
   writeText(CHANGELOG, notes);
   writeText(NATIVE_CHANGELOG, notes);
-  console.log(`Shipped app version ${version} on Android, iOS, admin and landing.`);
+  console.log(`Shipped app version ${version} on Android, iOS, admin, landing and the API.`);
   return SUCCESS;
 }
 

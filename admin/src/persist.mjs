@@ -1,10 +1,10 @@
 import { createHash, randomBytes } from 'node:crypto';
 
 import { readEnv } from './env.mjs';
+import { adminRelease } from './release.mjs';
 
 const SECRET_KEY_PREFIX = 'sb_secret_';
 const AUDIT_EVENT = 'admin_dashboard_audit';
-const NOTE_EVENT = 'admin_dashboard_note';
 const SESSION_EVENT = 'admin_dashboard_session';
 const ROLE_EVENT = 'admin_dashboard_role';
 
@@ -209,26 +209,24 @@ function auditFromEvent(row) {
 }
 
 /**
- * Appends one support note.
+ * Stores one support note. A note is written about a gardener, so it goes to the store or nowhere.
  *
  * @param note - Note record
+ * @returns True when the store kept the note
  */
 export async function persistNote(note) {
-  if (await tableReady('admin_notes')) {
-    await supabase('/rest/v1/admin_notes', {
-      method: 'POST',
-      headers: { prefer: 'return=minimal' },
-      body: {
-        id: note.id,
-        user_id: note.gardenerId,
-        author_id: note.authorId,
-        body: note.text,
-        at: note.at,
-      },
-    });
-    return;
-  }
-  await captureEvent(NOTE_EVENT, note);
+  const result = await supabase('/rest/v1/admin_notes', {
+    method: 'POST',
+    headers: { prefer: 'return=minimal' },
+    body: {
+      id: note.id,
+      user_id: note.gardenerId,
+      author_id: note.authorId,
+      body: note.text,
+      at: note.at,
+    },
+  }).catch(() => ({ ok: false }));
+  return result.ok;
 }
 
 /**
@@ -238,31 +236,17 @@ export async function persistNote(note) {
  * @returns Notes newest first
  */
 export async function readNotes(userId) {
-  if (await tableReady('admin_notes')) {
-    const result = await supabase(
-      `/rest/v1/admin_notes?user_id=eq.${encodeURIComponent(userId)}&select=*&order=at.desc`,
-    );
-    return (Array.isArray(result.payload) ? result.payload : []).map((row) => ({
-      id: row.id,
-      gardenerId: row.user_id,
-      authorId: row.author_id,
-      text: row.body,
-      at: row.at,
-    }));
-  }
-  return (await queryEvents(NOTE_EVENT))
-    .filter((row) => row.gardenerId === userId)
-    .map(noteFromEvent);
-}
-
-function noteFromEvent(row) {
-  return {
+  const result = await supabase(
+    `/rest/v1/admin_notes?user_id=eq.${encodeURIComponent(userId)}&select=*&order=at.desc`,
+  );
+  if (!result.ok || !Array.isArray(result.payload)) return [];
+  return result.payload.map((row) => ({
     id: row.id,
-    gardenerId: row.gardenerId,
-    authorId: row.authorId,
-    text: row.text,
+    gardenerId: row.user_id,
+    authorId: row.author_id,
+    text: row.body,
     at: row.at,
-  };
+  }));
 }
 
 /**
@@ -303,6 +287,12 @@ export async function readStaffRoles() {
   return roles;
 }
 
+/**
+ * Sends one dashboard event to PostHog and asks it not to guess a place from the IP address.
+ *
+ * @param event - Event name
+ * @param properties - Event properties
+ */
 async function captureEvent(event, properties) {
   if (!posthogCaptureReady()) return;
   const host = readEnv('POSTHOG_HOST').replace(/\/$/u, '');
@@ -313,7 +303,7 @@ async function captureEvent(event, properties) {
       api_key: readEnv('POSTHOG_KEY'),
       event,
       distinct_id: 'admin-dashboard',
-      properties,
+      properties: { ...properties, $app_version: adminRelease(), $geoip_disable: true },
     }),
   }).catch(() => undefined);
 }

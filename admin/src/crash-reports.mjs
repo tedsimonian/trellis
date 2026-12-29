@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
 import { readEnv } from './env.mjs';
+import { adminRelease } from './release.mjs';
 
 const ADMIN_SURFACE = 'admin-dashboard';
 
@@ -28,7 +29,7 @@ function readPublicText(path) {
  */
 export function adminCrashConfig(publicDir) {
   const dsn = readEnv('SENTRY_DSN') || readPublicText(join(publicDir, 'crash-public-dsn'));
-  const release = readPublicText(join(publicDir, 'crash-release'));
+  const release = adminRelease();
   if (dsn === '' || release === '') return null;
   return { dsn, release, surface: ADMIN_SURFACE };
 }

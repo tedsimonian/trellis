@@ -1,4 +1,4 @@
-const TREND_DAYS = '-7d';
+const APP_OPENED_EVENT = 'app.opened';
 
 /**
  * Reports whether this server can query PostHog. No secret value is returned.
@@ -68,7 +68,7 @@ function dailyPeopleQuery() {
     query: `SELECT toString(toDate(timestamp)) AS day, uniq(person_id) AS people
 FROM events
 WHERE timestamp >= now() - INTERVAL 7 DAY
-  AND event NOT LIKE 'admin_dashboard%'
+  AND event = '${APP_OPENED_EVENT}'
 GROUP BY day
 ORDER BY day`,
   };
@@ -111,7 +111,7 @@ function liveAnalytics(connection, payload) {
   return {
     ...connection,
     sample: false,
-    notice: 'Live PostHog product analytics. Dashboard staff events are left out of these figures.',
+    notice: 'Phones that opened the app each day, live from PostHog.',
     series: labels.map((day, index) => ({ day, people: Number(data[index] ?? 0) })),
   };
 }

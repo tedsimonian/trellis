@@ -5,16 +5,17 @@ import { plantIn, searchCatalogue } from '@trellis/catalogue/pure';
 import { CATALOGUE_VERSION, gardenerPlant } from './catalogue-view.js';
 import { requireCaller } from './caller.js';
 import type { ApiDependencies } from './dependencies.js';
+import { failureAnswer } from './failure.js';
 import { answerJson } from './http.js';
 import { searchPlaces } from './places.js';
 import { matchesPrefix } from './routes.js';
 import { handleSignedIn } from './signed-routes.js';
+import { respectUsageChoice } from './usage-choice.js';
 
 export type { ApiDependencies } from './dependencies.js';
 
-function pathOf(url: string | undefined): URL {
-  return new URL(url ?? '/', 'http://api.trellis.local');
-}
+const API_ADDRESS = 'http://api.trellis.local';
+const SERVER_FAILURE = 500;
 
 async function handlePlaces(url: URL, response: ServerResponse): Promise<void> {
   const query = url.searchParams.get('q')?.trim() ?? '';
@@ -63,7 +64,11 @@ async function dispatch(
   request: IncomingMessage,
   response: ServerResponse,
 ): Promise<void> {
-  const url = pathOf(request.url);
+  const url = URL.parse(request.url ?? '/', API_ADDRESS);
+  if (url === null) {
+    answerJson(response, 404, { error: 'No such route.' });
+    return;
+  }
   if (await handleGet({ deps, request, response, url })) return;
   await handleSignedIn(deps, request, response);
 }
@@ -107,9 +112,19 @@ export async function handleApi(
   response: ServerResponse,
 ): Promise<void> {
   try {
-    await dispatch(deps, request, response);
+    await dispatch(respectUsageChoice(deps, request), request, response);
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'The API failed.';
-    answerJson(response, 400, { error: message });
+    if (phoneHungUp(request)) return;
+    const failure = failureAnswer(error);
+    if (failure.status >= SERVER_FAILURE) await deps.crashes.report(error);
+    answerJson(response, failure.status, { error: failure.error });
   }
+}
+
+/**
+ * Says whether the phone dropped the connection part way through its request, which is no fault of
+ * the API and leaves nobody to answer.
+ */
+function phoneHungUp(request: IncomingMessage): boolean {
+  return request.errored !== null;
 }
