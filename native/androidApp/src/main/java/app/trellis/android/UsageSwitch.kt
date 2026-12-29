@@ -14,15 +14,15 @@ private const val NEVER_TURNED_OFF_EPOCH_MS = 0L
 
 private val crashReportsWorker = Executors.newSingleThreadExecutor()
 
-/**
- * Keeps the usage and crash choice on this phone, apart from the garden and the session, so signing
- * out or deleting the account leaves it as the gardener set it.
- */
 class UsageSwitch(
     context: Context,
 ) : UsageSharing {
     private val prefs = context.getSharedPreferences(SHARING_PREFS, Context.MODE_PRIVATE)
 
+    /**
+     * Reads the choice from this phone. It is kept apart from the garden and the session, so signing
+     * out or deleting the account leaves it as the gardener set it. No choice yet means on.
+     */
     override fun isOn(): Boolean = prefs.getBoolean(SHARING_KEY, true)
 
     /**

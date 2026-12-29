@@ -48,10 +48,9 @@ fun installationIdFrom(raw: String?): String? = raw?.takeIf { INSTALLATION_ID.ma
 fun recordAppOpen(
     services: LiveServices,
     capture: AppOpenCapture,
-    sharing: UsageSharing,
 ): Boolean {
     if (!appOpenCaptureHolds(capture)) return false
-    val client = services.posthog(sharing) ?: return false
+    val client = services.posthog() ?: return false
     val answer = client.capture(client.captureBody(appOpenEventJson(capture))) ?: return false
     return answer.status == HTTP_OK
 }

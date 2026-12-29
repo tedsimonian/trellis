@@ -335,9 +335,12 @@ class ApiClient(
 
 class LiveServices(
     val env: PartialPublicEnv,
-    private val http: HttpCall,
+    http: HttpCall,
     private val appVersion: String = "",
+    private val sharing: UsageSharing,
 ) {
+    private val http = httpTellingUsage(http, env.apiUrl, sharing)
+
     fun supabase(): SupabaseClient? {
         val url = env.supabaseUrl ?: return null
         return SupabaseClient(url, env.supabasePublishableKey, http)
@@ -356,7 +359,7 @@ class LiveServices(
         return GardenAccount(client, session)
     }
 
-    fun posthog(sharing: UsageSharing): PostHogClient? {
+    fun posthog(): PostHogClient? {
         val key = env.posthogKey ?: return null
         val host = env.posthogHost ?: return null
         return PostHogClient(key, host.trimEnd('/'), http, appVersion, sharing)

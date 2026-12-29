@@ -26,7 +26,7 @@ class MainActivity : ComponentActivity() {
             } catch (_: IllegalArgumentException) {
                 PartialPublicEnv()
             }
-        val services = LiveServices(env, platformHttpCall(), BuildConfig.VERSION_NAME)
+        val services = LiveServices(env, platformHttpCall(), BuildConfig.VERSION_NAME, sharing = UsageSwitch(this))
         setContent {
             TrellisTheme {
                 TrellisApp(

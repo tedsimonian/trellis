@@ -40,8 +40,8 @@ class AppOpenCaptureTest {
                     posthogHost = "https://eu.i.posthog.com",
                 ),
                 http,
-            )
-        assertTrue(recordAppOpen(services, sampleCapture()) { true })
+            ) { true }
+        assertTrue(recordAppOpen(services, sampleCapture()))
         val request = http.requests.single()
         assertEquals("POST", request.method)
         assertEquals("https://eu.i.posthog.com/batch/", request.url)
@@ -55,7 +55,7 @@ class AppOpenCaptureTest {
     @Test
     fun recordAppOpenSendsNothingWithoutPostHog() {
         val http = AppOpenRecordingHttp()
-        assertFalse(recordAppOpen(LiveServices(PartialPublicEnv(), http), sampleCapture()) { true })
+        assertFalse(recordAppOpen(LiveServices(PartialPublicEnv(), http) { true }, sampleCapture()))
         assertTrue(http.requests.isEmpty())
     }
 
@@ -69,8 +69,8 @@ class AppOpenCaptureTest {
                     posthogHost = "https://eu.i.posthog.com",
                 ),
                 http,
-            )
-        assertFalse(recordAppOpen(services, sampleCapture()) { false })
+            ) { false }
+        assertFalse(recordAppOpen(services, sampleCapture()))
         assertTrue(http.requests.isEmpty())
     }
 
@@ -84,8 +84,8 @@ class AppOpenCaptureTest {
                     posthogHost = "https://eu.i.posthog.com",
                 ),
                 http,
-            )
-        assertFalse(recordAppOpen(services, sampleCapture().copy(version = "")) { true })
+            ) { true }
+        assertFalse(recordAppOpen(services, sampleCapture().copy(version = "")))
         assertTrue(http.requests.isEmpty())
     }
 
@@ -99,9 +99,9 @@ class AppOpenCaptureTest {
                     posthogHost = "https://eu.i.posthog.com",
                 ),
                 http,
-            )
+            ) { true }
         assertFalse(
-            recordAppOpen(services, sampleCapture().copy(installation = "user_2abcClerkIdentity")) { true },
+            recordAppOpen(services, sampleCapture().copy(installation = "user_2abcClerkIdentity")),
         )
         assertTrue(http.requests.isEmpty())
     }

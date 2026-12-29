@@ -60,7 +60,12 @@ final class JournalSession: ObservableObject {
 
     static func live() -> JournalSession {
         let http = HttpCallKt.sharedHttpCall()
-        let live = LiveServices(env: publicEnvFromBundle(), http: http, appVersion: installedAppVersion())
+        let live = LiveServices(
+            env: publicEnvFromBundle(),
+            http: http,
+            appVersion: installedAppVersion(),
+            sharing: UsageSwitch.shared
+        )
         return JournalSession(
             places: SharedPlaceLookup(http: http),
             weatherService: SharedDayWeather(http: http),

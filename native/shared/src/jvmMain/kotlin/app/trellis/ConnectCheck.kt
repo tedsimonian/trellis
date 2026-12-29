@@ -9,7 +9,7 @@ import java.io.File
 fun main(args: Array<String>) {
     val repoRoot = File(args.firstOrNull() ?: "..").canonicalFile
     val env = readPartialPublicEnv(developmentPublicEnv(repoRoot), "the build environment")
-    val report = LiveServices(env, platformHttpCall()).connect()
+    val report = LiveServices(env, platformHttpCall()) { true }.connect()
     for (line in report.lines()) {
         println(line)
     }

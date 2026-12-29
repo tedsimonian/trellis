@@ -11,7 +11,7 @@ import Testing
         ],
         origin: "a test"
     )
-    let services = LiveServices(env: env, http: http, appVersion: "")
+    let services = LiveServices(env: env, http: http, appVersion: "", sharing: AlwaysSharing())
     let installation = AppOpenCaptureKt.mintInstallationId(
         epochMs: 1_704_067_200_000,
         draw: { KotlinDouble(double: 0) }
@@ -23,8 +23,7 @@ import Testing
             surface: AppOpenCaptureKt.IOS_SURFACE,
             installation: installation,
             timestamp: "2026-12-26T02:00:00Z"
-        ),
-        sharing: AlwaysSharing()
+        )
     )
     #expect(recorded)
     #expect(http.requests.count == 1)

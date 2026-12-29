@@ -138,8 +138,9 @@ enum JournalCopy {
     static let whatThisPhoneShares = String(localized: "What this phone shares")
     static let sharingHint = String(
         localized: """
-        Trellis counts each time the app opens, and gets a report if it crashes, freezes or hits an error. \
-        When this is off, neither is sent.
+        Trellis counts when the app opens, when you save or change your garden, and when you answer a task. \
+        It also gets a report if the app crashes, freezes or hits an error. \
+        When this is off, none of this is sent.
         """
     )
     static let on = String(localized: "On")

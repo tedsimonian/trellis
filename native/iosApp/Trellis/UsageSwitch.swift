@@ -5,10 +5,6 @@ private let usageSharingKey = "trellis.sharing.usage-and-crashes"
 
 private let crashReportsQueue = DispatchQueue(label: "trellis.crash-reports")
 
-/**
- Keeps the usage and crash choice on this phone, apart from the garden and the session, so signing
- out or deleting the account leaves it as the gardener set it.
- */
 final class UsageSwitch: UsageSharing {
     static let shared = UsageSwitch(defaults: .standard)
 
@@ -18,6 +14,10 @@ final class UsageSwitch: UsageSharing {
         self.defaults = defaults
     }
 
+    /**
+     Reads the choice from this phone. It is kept apart from the garden and the session, so signing
+     out or deleting the account leaves it as the gardener set it. No choice yet means on.
+     */
     func isOn() -> Bool {
         defaults.object(forKey: usageSharingKey) as? Bool ?? true
     }
@@ -52,10 +52,6 @@ func crashReportSession() -> URLSession {
     return URLSession(configuration: configuration)
 }
 
-/**
- Refuses a crash report request while the gardener shares no usage. The request fails on the phone
- before any connection opens.
- */
 final class CrashReportGate: URLProtocol {
     override static func canInit(with request: URLRequest) -> Bool {
         !UsageSwitch.shared.isOn()
@@ -65,6 +61,9 @@ final class CrashReportGate: URLProtocol {
         request
     }
 
+    /**
+     Fails a crash report request on the phone, before any connection opens.
+     */
     override func startLoading() {
         client?.urlProtocol(self, didFailWithError: URLError(.cancelled))
     }
