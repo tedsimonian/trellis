@@ -46,7 +46,13 @@ export async function saveWholeGarden(call: SignedCall): Promise<void> {
   });
 }
 
+/**
+ * Deletes the garden and everything written in it. The images go first, because only the garden's
+ * own rows say where they are. When they cannot be removed the garden stays, so the phone can ask
+ * again.
+ */
 export async function deleteSavedGarden(call: SignedCall): Promise<void> {
+  await call.deps.photos.removeEveryImage(call.caller.personId);
   await call.deps.store.deleteGarden(call.caller.personId);
   answerJson(call.response, 200, { deleted: true });
 }
