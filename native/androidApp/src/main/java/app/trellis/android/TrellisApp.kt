@@ -109,7 +109,6 @@ fun TrellisApp(services: LiveServices) {
                 places = PlaceLookup(http),
                 forecast = DayForecast(http),
                 services = services,
-                appVersion = BuildConfig.VERSION_NAME,
             )
         }
     val clerkSignIn = remember { ClerkSignIn() }
@@ -131,7 +130,6 @@ fun TrellisApp(services: LiveServices) {
 
     LaunchedEffect(Unit) {
         store.online = phoneOnline(context)
-        withContext(Dispatchers.IO) { store.recordOpened() }
         if (store.book.gardenSaved) {
             withContext(Dispatchers.IO) { store.refreshGarden(day) }
             store.online = phoneOnline(context)
@@ -432,14 +430,8 @@ fun TrellisApp(services: LiveServices) {
                     book = book,
                     page = todayPageFrom(day, book.weather, book.pending, !store.online),
                     onDiary = { store.go(Destination.Diary) },
-                    onDidIt = { id ->
-                        store.markDone(id, day, nowIso())
-                        scope.launch(Dispatchers.IO) { store.sendAnswer(id, "done") }
-                    },
-                    onNotDone = { id, reason, note ->
-                        store.markNotDone(id, reason, note, day, nowIso())
-                        scope.launch(Dispatchers.IO) { store.sendAnswer(id, reason) }
-                    },
+                    onDidIt = { id -> store.markDone(id, day, nowIso()) },
+                    onNotDone = { id, reason, note -> store.markNotDone(id, reason, note, day, nowIso()) },
                     onAddPhoto = {
                         photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     },
@@ -748,10 +740,7 @@ private fun applyCoverOutcome(
     )
     if (outcome == SignInOutcome.SignedIn) {
         bind.clearPassword()
-        bind.scope.launch(Dispatchers.IO) {
-            bind.store.recordSignedIn()
-            bind.store.askProductGarden()
-        }
+        bind.store.askProductGarden()
     }
 }
 

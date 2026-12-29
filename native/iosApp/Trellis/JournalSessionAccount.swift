@@ -100,17 +100,7 @@ extension JournalSession {
 
     func pingServices() {
         let services = live
-        let distinctId = sessionStore.read()?.userId ?? "ios-unsigned"
-        let version = iosRelease()
         DispatchQueue.global(qos: .utility).async {
-            if let version {
-                _ = services.recordProductEvent(
-                    event: "app_opened",
-                    distinctId: distinctId,
-                    appVersion: version,
-                    extra: ["surface": "ios"]
-                )
-            }
             _ = services.connect()
         }
     }

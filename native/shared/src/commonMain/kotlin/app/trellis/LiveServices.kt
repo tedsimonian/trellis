@@ -220,8 +220,16 @@ class ApiClient(
      * @param accessToken the gardener's Clerk session, or null when nobody is signed in
      */
     fun readFlags(accessToken: String?): FlagReading? {
+        val token = accessToken ?: return null
         val answer =
-            send("GET", "/flags", accessToken, body = null, appVersion = null) ?: return null
+            http.send(
+                HttpRequest(
+                    method = "GET",
+                    url = joinUrl(url, "/flags"),
+                    headers = mapOf("Authorization" to "Bearer $token"),
+                    timeoutMs = SERVICE_TIMEOUT_MS,
+                ),
+            ) ?: return null
         if (answer.status != HTTP_OK) return null
         return flagReadingFrom(answer.body)
     }
@@ -254,47 +262,17 @@ class ApiClient(
     private fun signedGet(
         path: String,
         accessToken: String?,
-    ): HttpResponse? = send("GET", path, accessToken, body = null, appVersion = null)
-
-    /**
-     * Sends one product API call. Answers null without a session, or when the host cannot be
-     * reached.
-     *
-     * @param accessToken the gardener's session, or null when nobody is signed in
-     * @param appVersion the build that sent the call, stored with later analytics
-     */
-    fun send(
-        method: String,
-        path: String,
-        accessToken: String?,
-        body: String?,
-        appVersion: String?,
     ): HttpResponse? {
         val token = accessToken ?: return null
-        val headers = mutableMapOf("Authorization" to "Bearer $token")
-        if (body != null) headers["Content-Type"] = "application/json"
-        if (appVersion != null) headers["X-App-Version"] = appVersion
         return http.send(
             HttpRequest(
-                method = method,
+                method = "GET",
                 url = joinUrl(url, path),
-                headers = headers,
-                body = body,
+                headers = mapOf("Authorization" to "Bearer $token"),
                 timeoutMs = SERVICE_TIMEOUT_MS,
             ),
         )
     }
-
-    /**
-     * Writes a garden object once. Never retry this: a retried timeout gives the gardener two beds.
-     */
-    fun sendOnce(
-        method: String,
-        path: String,
-        accessToken: String?,
-        body: String?,
-        appVersion: String?,
-    ): HttpResponse? = send(method, path, accessToken, body, appVersion)
 }
 
 class LiveServices(
@@ -328,20 +306,6 @@ class LiveServices(
     fun api(): ApiClient? {
         val url = env.apiUrl ?: return null
         return ApiClient(url, http)
-    }
-
-    /**
-     * Records one product event. Capture stays uncalled when PostHog is not configured on this build.
-     */
-    fun recordProductEvent(
-        event: String,
-        distinctId: String,
-        appVersion: String,
-        extra: Map<String, String> = emptyMap(),
-    ): HttpResponse? {
-        val client = posthog() ?: return null
-        val body = client.captureBody(productEventJson(event, distinctId, appVersion, extra))
-        return client.capture(body)
     }
 
     /**
@@ -407,7 +371,7 @@ class LiveServices(
         return ServiceStatus(
             name = "API",
             state = ServiceState.Uncalled,
-            detail = "The product API is configured. Garden writes wait for a signed-in session.",
+            detail = "The product API is configured. Flags wait for a signed-in session.",
         )
     }
 
@@ -422,7 +386,7 @@ class LiveServices(
         return ServiceStatus(
             name = "PostHog",
             state = ServiceState.Uncalled,
-            detail = "PostHog is configured. The app records product events with its version.",
+            detail = "PostHog is configured. Capture waits for a product event.",
         )
     }
 }

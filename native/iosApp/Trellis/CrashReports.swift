@@ -19,7 +19,7 @@ func startIosCrashReports() {
     }
 }
 
-func iosRelease() -> String? {
+private func iosRelease() -> String? {
     let value = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
     guard let value, !value.isEmpty else { return nil }
     return value

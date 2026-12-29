@@ -27,7 +27,7 @@ flowchart LR
     setup_save["Save your garden<br/>✓ verify-trellis › first-setup › Save prompt<br/>✓ verify-trellis › first-setup › Back out<br/>✓ publish-garden.test.ts<br/>✓ built-space.test.ts"]
     sign_in["Welcome back: email and password on the journal cover<br/>✓ ClerkSessionTest.kt"]
     google_sign_in["Sign in with Google on the journal cover<br/>✗ unproven"]:::unproven
-    garden_token["Phone garden reads still need a rebuild snapshot parser. Sign-in stores a Clerk token and asks GET /garden with that token. It does not send the Clerk token to Supabase. Android also saves the finished setup and journal answers through that API.<br/>✓ ClerkSessionTest.kt<br/>✓ LiveServicesTest.kt<br/>✓ GardenRebuildTest.kt<br/>✓ journal-routes.test.ts"]
+    garden_token["Phone garden reads still need a rebuild snapshot parser. Sign-in stores a Clerk token and asks GET /garden with that token. It does not send the Clerk token to Supabase.<br/>✓ ClerkSessionTest.kt<br/>✓ LiveServicesTest.kt"]
     out_of_reach["Can't load your garden: Try again<br/>✗ unproven"]:::unproven
     account_setup["No garden on this account: set one up<br/>✗ unproven"]:::unproven
     restore["Your garden comes back on a new phone<br/>✗ unproven"]:::unproven
