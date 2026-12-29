@@ -2,6 +2,7 @@ package app.trellis
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -120,9 +121,9 @@ class LiveServicesTest {
 
     @Test
     fun aSupabaseSessionDeletesTheAccountThroughTheProductApi() {
-        val http = RecordingHttp()
+        val http = RecordingHttp("""{"deleted":true}""")
         val env = PartialPublicEnv(apiUrl = "https://trellis-api.example.vercel.app")
-        LiveServices(env, http).api()!!.deleteAccount("supabase-access")
+        assertTrue(LiveServices(env, http).api()!!.deleteAccount("supabase-access"))
         assertEquals("DELETE", http.requests.single().method)
         assertEquals(
             "/account",
@@ -132,6 +133,24 @@ class LiveServicesTest {
                 .substringAfter("example.vercel.app"),
         )
         assertEquals("Bearer supabase-access", http.requests.single().headers["Authorization"])
+    }
+
+    @Test
+    fun anAccountIsOnlyDeletedWhenTheProductApiSaysSo() {
+        val env = PartialPublicEnv(apiUrl = "https://trellis-api.example.vercel.app")
+        val confirmed = HttpResponse(status = 200, body = """{"deleted":true}""")
+        val unconfirmed =
+            listOf(
+                null,
+                confirmed.copy(status = 400),
+                confirmed.copy(status = 401),
+                confirmed.copy(body = "<html>Sign in to this network</html>"),
+                confirmed.copy(body = "{}"),
+            )
+        for (answer in unconfirmed) {
+            assertFalse(LiveServices(env) { answer }.api()!!.deleteAccount("supabase-access"))
+        }
+        assertFalse(LiveServices(env) { confirmed }.api()!!.deleteAccount(null))
     }
 }
 

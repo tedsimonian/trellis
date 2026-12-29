@@ -218,15 +218,27 @@ class GardenStore(
         destination = Destination.Cover
     }
 
-    fun deleteAccount() {
-        val token = sessionAccessToken((sessionState as? SessionState.SignedIn)?.session)
-        if (token != null) {
-            services.api()?.deleteAccount(token)
-        }
-        sessions.clear()
-        sessionState = SessionState.SignedOut
+    /**
+     * Asks the product API to delete this account, and answers whether it did. Nothing on the phone
+     * is cleared here. A session Supabase refuses to renew signs the gardener out, as at start up.
+     *
+     * @param nowEpochMs the phone clock
+     */
+    fun deleteAccount(nowEpochMs: Long): Boolean {
+        val held = (sessionState as? SessionState.SignedIn)?.session ?: return false
+        val session = refreshHeldSession(services, held, nowEpochMs)
+        settleRefresh(held, session)
+        if (session == null) return false
+        return services.api()?.deleteAccount(sessionAccessToken(session)) == true
+    }
+
+    /**
+     * Clears what a deleted account left on this phone. The journal's settings stay.
+     */
+    fun forgetAccount() {
+        queue.restore(emptyList())
         write(PhoneBook(settings = book.settings))
-        destination = Destination.Cover
+        signOut()
     }
 
     fun deleteGarden() {

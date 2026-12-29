@@ -243,20 +243,24 @@ class ApiClient(
     fun readGarden(accessToken: String?): HttpResponse? = signedGet("/garden", accessToken)
 
     /**
-     * Deletes the signed-in person and their Supabase Auth user. Answers null without a session.
+     * Deletes the signed-in person and their Supabase Auth user. Answers true only when the product
+     * API says so itself, so a page from something in between never counts. Asking again is safe.
      *
      * @param accessToken the gardener's Supabase session, or null when nobody is signed in
      */
-    fun deleteAccount(accessToken: String?): HttpResponse? {
-        val token = accessToken ?: return null
-        return http.send(
-            HttpRequest(
-                method = "DELETE",
-                url = joinUrl(url, "/account"),
-                headers = mapOf("Authorization" to "Bearer $token"),
-                timeoutMs = SERVICE_TIMEOUT_MS,
-            ),
-        )
+    fun deleteAccount(accessToken: String?): Boolean {
+        val token = accessToken ?: return false
+        val answer =
+            http.send(
+                HttpRequest(
+                    method = "DELETE",
+                    url = joinUrl(url, "/account"),
+                    headers = mapOf("Authorization" to "Bearer $token"),
+                    timeoutMs = SERVICE_TIMEOUT_MS,
+                ),
+            )
+        if (answer?.status != HTTP_OK) return false
+        return parseJson(answer.body)?.asObject()?.booleanField("deleted") == true
     }
 
     private fun signedGet(

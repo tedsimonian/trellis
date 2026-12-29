@@ -207,12 +207,13 @@ flowchart LR
   YouStack_You -->|Theme| theme
   TasksStack_Tasks -->|Settings| Journal_Settings
   Journal_Settings -->|Privacy policy, Help and feedback, Open-source licences| about_pages
-  Journal_Settings -->|Delete account| RootStack_Remove
+  Journal_Settings -->|Delete account| journal_delete
   YouStack_You -->|Share usage data| usage_sharing
 
   subgraph removing [Removing]
     RootStack_Remove["Remove a plant, container, space or your account<br/>✗ unproven"]:::unproven
     delete_account["Your account is deleted<br/>✓ remove.test.ts<br/>✓ engine-routes.test.ts<br/>✓ verify-trellis › engine-routes › Identity"]
+    journal_delete["Type I agree and hold: your account is deleted on the server, then the phone is cleared. If the server does not confirm, a sticky note says so and you stay signed in.<br/>✓ account-deletion.test.ts<br/>✓ LiveServicesTest.kt"]
     start_over["You removed your last space: set a garden up again<br/>✗ unproven"]:::unproven
   end
 

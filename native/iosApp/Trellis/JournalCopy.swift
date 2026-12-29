@@ -143,6 +143,9 @@ enum JournalCopy {
     static let areYouSure = String(localized: "Are you sure?")
     static let typeIAgree = String(localized: "Type I agree")
     static let holdToDelete = String(localized: "Hold to delete")
+    static let deleteAccountFailed = String(
+        localized: "Deleting did not finish. You are still signed in. Try again."
+    )
     static let keepAccount = String(localized: "Keep my account")
     static let keepGarden = String(localized: "Keep my garden")
     static let keepPlant = String(localized: "Keep this plant")

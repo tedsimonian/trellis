@@ -26,7 +26,8 @@ export function createMemoryStore(): GardenStore & {
       answers.push(answer);
       return Promise.resolve('66666666-6666-4666-8666-666666666666');
     },
-    deletePerson: () => Promise.resolve(),
+    findPerson: () => Promise.resolve(PERSON_ID),
+    deleteAccount: () => Promise.resolve(),
   };
 }
 

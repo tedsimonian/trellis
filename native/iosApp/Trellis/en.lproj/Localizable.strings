@@ -137,6 +137,7 @@
 "Are you sure?" = "Are you sure?";
 "Type I agree" = "Type I agree";
 "Hold to delete" = "Hold to delete";
+"Deleting did not finish. You are still signed in. Try again." = "Deleting did not finish. You are still signed in. Try again.";
 "Keep my account" = "Keep my account";
 "Keep my garden" = "Keep my garden";
 "Keep this plant" = "Keep this plant";

@@ -2,7 +2,6 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import { appVersionIn } from './analytics.js';
 import { requireCaller } from './caller.js';
-import { deleteAuthUser } from './session.js';
 import type { ApiDependencies } from './dependencies.js';
 import { readFlags, readOneFlag } from './flag-routes.js';
 import {
@@ -44,12 +43,6 @@ const SIGNED_ROUTES: Readonly<Record<string, (call: SignedCall) => Promise<void>
   [routeKey('POST', '/garden/plantings')]: handleGardenWrite,
   [routeKey('GET', '/journal/today')]: readToday,
   [routeKey('POST', '/journal/answers')]: saveJournalAnswer,
-  [routeKey('DELETE', '/account')]: async (call) => {
-    await call.deps.photos.removeEveryImage(call.caller.personId);
-    await call.deps.store.deletePerson(call.caller.personId);
-    await deleteAuthUser(call.deps.env, call.caller.authUserId);
-    answerJson(call.response, 200, { deleted: true });
-  },
 };
 
 export async function handleSignedIn(
