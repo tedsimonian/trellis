@@ -33,6 +33,8 @@ await build({
   },
   outfile: path.join(API_DIR, 'dist/handler.js'),
   bundle: true,
+  sourcemap: 'inline',
+  sourcesContent: false,
   platform: 'node',
   format: 'esm',
   target: `node${NODE_MAJOR}`,
