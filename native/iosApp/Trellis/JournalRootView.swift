@@ -6,7 +6,7 @@ struct JournalRootView: View {
 
     var body: some View {
         Group {
-            if session.accountCheck == .settled {
+            if session.accountCheck == AccountCheck.settled {
                 page
             } else {
                 AccountCheckView()
