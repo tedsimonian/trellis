@@ -71,13 +71,20 @@ class PhotoFiles(
         folder.listFiles()?.filter { it.name !in kept }?.forEach { it.delete() }
     }
 
+    /**
+     * Writes the image out to the disk itself before it takes its name. Without that, a phone that
+     * loses power soon after is left with an empty photo.
+     */
     private fun writeWhole(
         photoId: String,
         fill: (OutputStream) -> Unit,
     ): Boolean {
         folder.mkdirs()
         val unfinished = File(folder, "$photoId.part")
-        unfinished.outputStream().use(fill)
+        unfinished.outputStream().use {
+            fill(it)
+            it.fd.sync()
+        }
         return unfinished.renameTo(fileOf(photoId))
     }
 }
