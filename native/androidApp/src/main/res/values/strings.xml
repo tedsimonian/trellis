@@ -192,6 +192,8 @@
     <string name="plant_not_listed">%1$s is not a name in the plant list, so it gets no tasks yet.</string>
     <string name="choose_plant_again">Choose %1$s again</string>
     <string name="plants_need_choosing">A plant needs choosing again</string>
+    <string name="container_unfinished">One container has no shape or material yet, so it and its plants are not on your account.</string>
+    <string name="finish_container">Finish this container</string>
     <string name="garden_waits_here">Not all of this garden is on your account yet. It is kept on this phone.</string>
     <string name="account_out_of_reach">Your account cannot be reached.</string>
     <string name="account_out_of_reach_hint">Trellis checks for a garden on your account before you set up a new one.</string>

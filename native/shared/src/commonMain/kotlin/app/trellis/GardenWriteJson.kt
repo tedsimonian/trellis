@@ -6,19 +6,37 @@ private const val UNIT_INCHES = "in"
 
 private const val CENTIMETRES_PER_INCH = 2.54
 
+internal data class SpaceToSend(
+    val draft: SetupDraft,
+    val row: LedgerSpace,
+)
+
 /**
- * Writes the whole garden. The place, the time and the setup answers come from the newest space,
- * because Android keeps them there.
+ * Pairs each space with its row. A space with no kind stays on the phone, because the account needs
+ * one and must not be sent a guess.
  */
-internal fun gardenWriteJson(
+internal fun spacesToSend(
     drafts: List<SetupDraft>,
     ledger: GardenLedger,
+): List<SpaceToSend> =
+    drafts
+        .zip(ledger.spaces) { draft, row -> SpaceToSend(draft, row) }
+        .filter { settingFromExposure(it.draft.exposure) != null }
+
+/**
+ * Writes the whole garden, or null when it has no place or no space to send.
+ *
+ * @param answers the newest space, because the phones keep the place, time and setup answers there
+ */
+internal fun gardenWriteJson(
+    answers: SetupDraft,
+    spaces: List<SpaceToSend>,
 ): String? {
-    val answers = drafts.lastOrNull() ?: return null
     val place = answers.location ?: return null
-    val spaces =
-        drafts.zip(ledger.spaces).map { (draft, space) ->
-            jsonObject((spaceFields(draft, space) ?: return null) + ("containers" to containersJson(draft, space)))
+    if (spaces.isEmpty()) return null
+    val spaceRows =
+        spaces.map { (draft, row) ->
+            jsonObject((spaceFields(draft, row) ?: return null) + ("containers" to containersJson(draft, row)))
         }
     return encodeJson(
         jsonObject(
@@ -27,7 +45,7 @@ internal fun gardenWriteJson(
                 "time" to timeJson(answers),
                 "already_growing" to (answers.alreadyGrowing?.let(::jsonBoolValue) ?: JsonValue.Null),
                 "garden_description" to jsonTextOrNull(answers.existingDescription),
-                "spaces" to JsonValue.Arr(spaces),
+                "spaces" to JsonValue.Arr(spaceRows),
             ),
         ),
     )
@@ -69,7 +87,7 @@ private fun placeJson(place: GardenPlace): JsonValue =
             "latitude" to jsonNumberValue(place.latitude),
             "longitude" to jsonNumberValue(place.longitude),
             "timezone" to jsonStringValue(place.timezone),
-            "country_code" to jsonStringValue(place.country),
+            "country_code" to jsonTextOrNull(place.country),
             "admin1" to jsonTextOrNull(place.admin1),
             "location_source" to jsonTextOrNull(place.source),
         ),
@@ -102,7 +120,8 @@ private fun containersJson(
     space: LedgerSpace,
 ): JsonValue =
     JsonValue.Arr(
-        draft.containers().zip(space.containers).mapIndexed { index, (container, held) ->
+        draft.containers().zip(space.containers).mapIndexedNotNull { index, (container, held) ->
+            if (!hasNeededDetails(container)) return@mapIndexedNotNull null
             val plants = space.plants.filter { containerIndexOf(it, draft) == index }
             val plantings = JsonValue.Arr(plants.map { jsonObject(plantingFields(it, draft)) })
             jsonObject(containerFields(container, held.id) + ("plantings" to plantings))
@@ -141,6 +160,10 @@ private fun sizeIn(
         else -> size
     }
 
+/**
+ * Writes a plant. Setup asks once how all its plants start, so a plant with no answer of its own
+ * takes that one. A plant marked [START_NOT_ASKED] is sent with no answer.
+ */
 private fun plantingFields(
     plant: LedgerPlant,
     draft: SetupDraft,

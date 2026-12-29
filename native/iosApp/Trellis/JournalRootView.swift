@@ -6,10 +6,10 @@ struct JournalRootView: View {
 
     var body: some View {
         Group {
-            if session.restoring {
-                RestoringView()
-            } else {
+            if session.accountCheck == .settled {
                 page
+            } else {
+                AccountCheckView()
             }
         }
         .environmentObject(session)
@@ -51,17 +51,6 @@ struct JournalRootView: View {
             UnitsView()
         case .settingsNotifications:
             NotificationsView()
-        }
-    }
-}
-
-private struct RestoringView: View {
-    @EnvironmentObject private var session: JournalSession
-
-    var body: some View {
-        JournalScaffold(theme: session.theme, weather: nil, cornerLabel: "", showsLeaf: false) {
-            PlantLoader(theme: session.theme)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 }

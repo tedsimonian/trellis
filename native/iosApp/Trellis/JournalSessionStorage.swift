@@ -6,16 +6,13 @@ extension JournalSession {
     func restore() {
         settings = decode(settingsKey) ?? .starting()
         readBook()
-        route = openingRoute
-        Task {
-            await restoreHeldSession()
-            guard let session = sessionStore.read() else {
-                route = .cover
-                return
-            }
+        dropUnusableSession()
+        if let session = sessionStore.read() {
             openBook(of: session.userId)
-            await syncAccount()
+            waitForAccount()
         }
+        route = openingRoute
+        Task { await syncAccount() }
     }
 
     func readBook() {

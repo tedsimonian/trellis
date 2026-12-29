@@ -8,16 +8,6 @@ extension JournalBridge {
         garden.spaces.map { setupDraft(of: $0, in: garden) }
     }
 
-    static func ledger(_ ledger: GardenLedger, ownedBy userId: String) -> GardenLedger {
-        GardenLedger(
-            ownerId: userId,
-            gardenOnAccount: ledger.gardenOnAccount,
-            deleteWaiting: ledger.deleteWaiting,
-            spaces: ledger.spaces,
-            removals: ledger.removals
-        )
-    }
-
     /// Puts the account's spaces and setup answers into this phone's garden. An answer the account
     /// does not have leaves the phone's own.
     static func garden(_ held: GardenDraft, holding drafts: [SetupDraft]) -> GardenDraft {
@@ -67,8 +57,14 @@ extension JournalBridge {
             greenhousePlace: choice(draft.greenhouseKind),
             plants: draft.plants.map(\.name),
             container: draft.container.map(pot) ?? .blank(),
-            extraContainers: draft.extraContainers.map(pot)
+            extraContainers: draft.extraContainers.map(pot),
+            plantStarts: starts(of: draft.plants)
         )
+    }
+
+    private static func starts(of plants: [DraftPlant]) -> [String: String] {
+        let pairs = plants.compactMap { plant in plant.startMethod.map { (plant.name, $0) } }
+        return Dictionary(pairs, uniquingKeysWith: { first, _ in first })
     }
 
     private static func pot(_ container: DraftContainer) -> JournalPot {
@@ -107,15 +103,17 @@ extension JournalBridge {
         return Int(inCentimetres.rounded())
     }
 
-    /// Reads the time in a period this phone can show. Hours a day become minutes a day.
+    /// Reads the time in the period the gardener chose. The account never holds hours a week.
     private static func journalTime(from draft: SetupDraft) -> JournalTime? {
         guard let amount = draft.timeAmount?.intValue else { return nil }
-        let inHours = draft.timeUnit == hourUnit
-        if draft.timePeriod == weekPeriod {
-            return JournalTime(amount: amount, period: inHours ? .onceAWeek : .minutesAWeek)
+        switch draft.timePeriod {
+        case SetupDraftKt.TIME_ONCE_A_WEEK:
+            return JournalTime(amount: amount, period: .onceAWeek)
+        case SetupDraftKt.TIME_A_WEEK:
+            return JournalTime(amount: amount, period: .minutesAWeek)
+        default:
+            let inHours = draft.timeUnit == SetupDraftKt.TIME_HOUR
+            return JournalTime(amount: amount, period: inHours ? .hoursADay : .minutesADay)
         }
-        return JournalTime(amount: inHours ? amount * minutesPerHour : amount, period: .minutesADay)
     }
-
-    private static let minutesPerHour = 60
 }

@@ -62,6 +62,33 @@ import Testing
     #expect(drafts.map(\.exposure) == [GardenKt.EXPOSURE_OUTDOOR, GardenKt.EXPOSURE_INDOOR])
 }
 
+@Test(arguments: TimePeriod.allCases)
+func theTimeComesBackAsTyped(period: TimePeriod) {
+    var garden = answeredGarden()
+    garden.time = JournalTime(amount: 2, period: period)
+    let restored = JournalBridge.garden(.empty(), holding: JournalBridge.setupDrafts(from: garden))
+    #expect(restored.time == garden.time)
+}
+
+@Test func aPlantNobodyAskedAboutKeepsNoAnswer() {
+    var garden = answeredGarden()
+    garden.spaces[0].add(plant: "Mint", start: SetupDraftKt.START_NOT_ASKED)
+    let drafts = JournalBridge.setupDrafts(from: garden)
+    let expected = [JournalStart.seeds, SetupDraftKt.START_NOT_ASKED]
+    #expect(drafts[0].plants.map(\.startMethod) == expected)
+    let restored = JournalBridge.garden(.empty(), holding: drafts)
+    #expect(JournalBridge.setupDrafts(from: restored)[0].plants.map(\.startMethod) == expected)
+}
+
+@Test func anUnfinishedContainerKeepsItsPlaceInTheGarden() {
+    var garden = answeredGarden()
+    garden.spaces[0].container.material = nil
+    let drafts = JournalBridge.setupDrafts(from: garden)
+    let spot = ContainerSpotKt.containerToFinish(drafts: drafts)
+    #expect(spot == ContainerSpot(space: 0, container: 0))
+    #expect(JournalBridge.garden(.empty(), holding: drafts).spaces[0].container.shape == .round)
+}
+
 private func inAccountWords(_ draft: SetupDraft) -> SetupDraft {
     SetupDraft(
         location: draft.location,

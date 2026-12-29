@@ -41,6 +41,8 @@ flowchart LR
     setup_review["Is this correct?<br/>✗ unproven"]:::unproven
     setup_loading["Loading: today opens once the garden is saved on the phone, and the account gets it as soon as there is signal<br/>✓ SetupDraftTest.kt<br/>✓ GardenSyncTest.kt"]
     restore["The garden and its past days come back on a new phone<br/>✓ GardenSyncTest.kt<br/>✓ AccountBookTest.kt<br/>✓ SetupTruthTests.swift"]
+    account_unread["The account could not be read: Try again, before any setup question<br/>✓ GardenSyncTest.kt"]
+    two_gardens["The phone and the account hold different gardens: choose one, then confirm<br/>✓ GardenSyncTest.kt"]
   end
 
   open -->|signed out| cover
@@ -76,6 +78,13 @@ flowchart LR
   sign_in -->|a garden already on the account| restore
   google_sign_in -->|a garden already on the account| restore
   restore --> today
+  sign_in -->|no answer from the account, and no garden on the phone| account_unread
+  google_sign_in -->|no answer from the account, and no garden on the phone| account_unread
+  account_unread -->|Try again, no saved garden| setup_location
+  account_unread -->|Try again, a garden on the account| restore
+  sign_in -->|a different garden on the account| two_gardens
+  google_sign_in -->|a different garden on the account| two_gardens
+  two_gardens --> today
 
   subgraph journal [Today's journal]
     today["Today: one pending task, the garden day, weather only when known<br/>✓ JournalTaskTest.kt<br/>✓ TodayPlanTest.kt<br/>✓ JournalPageTest.kt<br/>✓ GardenDayTest.kt<br/>✓ AccountJournalTest.kt"]
@@ -113,6 +122,7 @@ flowchart LR
     garden["This garden: spaces, containers, and plants, kept on the account<br/>✓ GardenSyncTest.kt"]
     garden_add_plant["Add a plant after setup<br/>✓ GardenSyncTest.kt"]
     garden_add_container["Add a container after setup<br/>✓ GardenSyncTest.kt"]
+    garden_waiting["What the account does not hold yet: an old plant name to choose again, a container to finish<br/>✓ GardenSyncTest.kt<br/>✓ SetupTruthTests.swift"]
     garden_more_containers["Any more containers? Asked once<br/>✗ unproven"]:::unproven
     free_ceiling["Free plan: one space and up to 10 plants<br/>✗ unproven"]:::unproven
     delete_account["Delete account: Are you sure, I agree, hold<br/>✗ unproven"]:::unproven
@@ -130,6 +140,9 @@ flowchart LR
   garden_more_containers -->|Not now| garden
   garden -->|Add a plant| garden_add_plant
   garden -->|Add a container| garden_add_container
+  garden -->|something is waiting| garden_waiting
+  garden_waiting -->|choose the plant again| garden_add_plant
+  garden_waiting -->|finish the container| garden_add_container
   garden_add_plant -->|the rest of the catalogue| setup_plants_catalogue
   garden -->|past the free plan| free_ceiling
   settings -->|Delete account| delete_account

@@ -4,6 +4,8 @@ const val START_SEEDS = "seeds"
 
 const val START_YOUNG_PLANTS = "young_plants"
 
+const val START_NOT_ASKED = "not_asked"
+
 const val TIME_MINUTE = "minute"
 
 const val TIME_HOUR = "hour"

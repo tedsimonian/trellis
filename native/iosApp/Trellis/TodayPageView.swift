@@ -1,4 +1,5 @@
 import PhotosUI
+import Shared
 import SwiftUI
 import UIKit
 
@@ -51,6 +52,11 @@ struct TodayPageView: View {
                     .font(JournalFont.hand(JournalMeasure.handwrittenBody))
                     .foregroundStyle(session.theme.muted)
                     .padding(.vertical, 18)
+            }
+            if !UnsavedGardenKt.unsavedGardenIn(phone: session.phoneGarden()).plantsToChooseAgain.isEmpty {
+                WrittenLink(title: JournalCopy.plantsNeedChoosing, theme: session.theme) {
+                    session.open(.garden)
+                }
             }
             WrittenLink(title: JournalCopy.settings, theme: session.theme) {
                 session.open(.settings)

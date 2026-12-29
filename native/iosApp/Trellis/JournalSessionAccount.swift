@@ -36,7 +36,7 @@ extension JournalSession {
         sessionStore.write(session: session)
         password = ""
         openBook(of: session.userId)
-        restoring = !garden.setupComplete
+        waitForAccount()
         route = openingRoute
         persist()
         Task { await syncAccount() }
@@ -75,47 +75,35 @@ extension JournalSession {
         return AuthSessionKt.gardenerSessionFrom(body: body, nowEpochMs: now, provider: .email)
     }
 
-    func refreshExpiredSession() async {
-        guard let session = sessionStore.read(), JournalBridge.isSignedIn(session) else { return }
-        guard session.expiresAtEpochMs <= JournalBridge.nowEpochMs(), live.supabase() != nil else { return }
-        let renewed = await freshSession()
-        if renewed == nil && sessionStore.read() == session {
-            sessionStore.clear()
-            route = .cover
-        }
-    }
-
-    /// Answers the held session, renewed when it has expired. Answers nil when it cannot be renewed
-    /// now, and leaves the gardener signed in.
+    /// Answers the held session, renewed when it has expired. No signal keeps the gardener signed
+    /// in. A refusal signs them out.
     func freshSession() async -> GardenerSession? {
-        guard let session = sessionStore.read(), JournalBridge.isSignedIn(session) else { return nil }
-        let now = JournalBridge.nowEpochMs()
-        guard session.expiresAtEpochMs <= now else { return session }
+        guard let held = sessionStore.read(), JournalBridge.isSignedIn(held) else { return nil }
+        guard held.expiresAtEpochMs <= JournalBridge.nowEpochMs() else { return held }
         guard let client = live.supabase() else { return nil }
-        let response = await Task.detached { client.refreshSession(refreshToken: session.refreshToken) }.value
-        guard let body = response?.body,
-              let renewed = AuthSessionKt.gardenerSessionFrom(
-                body: body,
-                nowEpochMs: now,
-                provider: session.provider
-              ),
-              sessionStore.read() == session
-        else { return nil }
-        sessionStore.write(session: renewed)
-        return renewed
+        let response = await Task.detached { client.refreshSession(refreshToken: held.refreshToken) }.value
+        guard sessionStore.read() == held else { return nil }
+        let settled = AuthSessionKt.sessionAfterRefresh(
+            held: held,
+            response: response,
+            nowEpochMs: JournalBridge.nowEpochMs()
+        )
+        guard let settled else {
+            await finishSignOut()
+            return nil
+        }
+        if settled != held {
+            sessionStore.write(session: settled)
+        }
+        return settled
     }
 
-    func restoreHeldSession() async {
-        if let held = sessionStore.read(), JournalBridge.isLocal(held) {
+    func dropUnusableSession() {
+        guard let held = sessionStore.read() else { return }
+        let canSignIn = live.env.supabaseUrl != nil && live.env.supabasePublishableKey != nil
+        if JournalBridge.isLocal(held) || !canSignIn {
             sessionStore.clear()
         }
-        guard live.env.supabaseUrl != nil, live.env.supabasePublishableKey != nil else {
-            if sessionStore.read() != nil {
-                sessionStore.clear()
-            }
-            return
-        }
-        await refreshExpiredSession()
     }
 
     func pingServices() {

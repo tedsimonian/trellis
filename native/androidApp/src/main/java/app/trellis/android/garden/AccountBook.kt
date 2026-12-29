@@ -36,6 +36,8 @@ private val IMPERIAL_COUNTRIES = setOf("US", "LR", "MM")
 
 fun PhoneBook.drafts(): List<SetupDraft> = extraSetups + setup
 
+fun PhoneBook.withDrafts(drafts: List<SetupDraft>): PhoneBook = copy(setup = drafts.last(), extraSetups = drafts.dropLast(1))
+
 fun PhoneBook.phoneGarden(): PhoneGarden = PhoneGarden(if (gardenSaved) drafts() else emptyList(), ledger)
 
 /**
@@ -46,19 +48,20 @@ fun PhoneBook.withPlantReplaced(
     chosen: DraftPlant,
 ): PhoneBook {
     val alreadyHeld = drafts().any { draft -> draft.plants.any { it.name == chosen.name } }
-    val replace = { draft: SetupDraft ->
-        draft.copy(
-            plants =
-                draft.plants.mapNotNull { plant ->
-                    when {
-                        plant.name != earlierName -> plant
-                        alreadyHeld -> null
-                        else -> plant.copy(cropSlug = chosen.cropSlug, name = chosen.name)
-                    }
-                },
-        )
-    }
-    return copy(setup = replace(setup), extraSetups = extraSetups.map(replace))
+    val replaced =
+        drafts().map { draft ->
+            draft.copy(
+                plants =
+                    draft.plants.mapNotNull { plant ->
+                        when {
+                            plant.name != earlierName -> plant
+                            alreadyHeld -> null
+                            else -> plant.copy(cropSlug = chosen.cropSlug, name = chosen.name)
+                        }
+                    },
+            )
+        }
+    return withDrafts(replaced)
 }
 
 /**

@@ -57,7 +57,7 @@ private fun unseenSpace(
                 exposure = space.exposure,
                 outdoorsPlace = space.outdoorsPlace,
                 greenhouseKind = space.greenhouseKind,
-                startMethod = garden.plantings.firstOrNull { it.spaceId == space.id }?.startMethod,
+                startMethod = garden.plantings.filter { it.spaceId == space.id }.firstNotNullOfOrNull { it.startMethod },
             ),
     )
 
@@ -152,7 +152,7 @@ private fun mergeDraftPlants(
                 DraftPlant(
                     cropSlug = planting.plantId,
                     name = plant.name,
-                    startMethod = planting.startMethod,
+                    startMethod = planting.startMethod ?: START_NOT_ASKED,
                     containerIndex = containerIds.indexOf(planting.containerId).coerceAtLeast(0),
                 )
             }

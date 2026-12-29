@@ -3,11 +3,12 @@ package app.trellis
 data class UnsavedGarden(
     val plantsToChooseAgain: List<String>,
     val waitsOnThisPhone: Boolean,
+    val containerToFinish: ContainerSpot? = null,
 )
 
 /**
  * Names what the account does not hold. The account refuses a plant only when its name is not in the
- * catalogue. Everything else is still waiting to be sent, or for room on the plan.
+ * catalogue. Everything else is still waiting to be sent, for a container's details, or for room on the plan.
  */
 fun unsavedGardenIn(phone: PhoneGarden): UnsavedGarden {
     val spaces = phone.ledger.spaces
@@ -22,6 +23,7 @@ fun unsavedGardenIn(phone: PhoneGarden): UnsavedGarden {
                 .filter { it in refused }
                 .distinct(),
         waitsOnThisPhone = phone.drafts.isNotEmpty() && !everySpaceSaved,
+        containerToFinish = containerToFinish(phone.drafts),
     )
 }
 

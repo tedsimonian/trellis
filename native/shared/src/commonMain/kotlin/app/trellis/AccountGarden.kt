@@ -85,7 +85,7 @@ private fun placeIn(person: Map<String, JsonValue>): GardenPlace? {
         latitude = person.numberField("latitude") ?: return null,
         longitude = person.numberField("longitude") ?: return null,
         timezone = person.stringField("timezone") ?: return null,
-        country = person.stringField("country_code") ?: return null,
+        country = person.stringField("country_code").orEmpty(),
         admin1 = person.stringField("admin1"),
         source = person.stringField("location_source") ?: LOCATION_SOURCE_MANUAL,
     )

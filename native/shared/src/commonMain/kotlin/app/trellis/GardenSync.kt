@@ -39,14 +39,29 @@ private fun sendGarden(
     drafts: List<SetupDraft>,
     ledger: GardenLedger,
 ): GardenLedger {
-    if (!readyForAccount(drafts)) return ledger
     if (ledger.gardenOnAccount) return sendChanges(account, drafts, ledger)
-    val body = gardenWriteJson(drafts, ledger) ?: return ledger
-    val answer = bodyOf(account.saveGarden(body))?.let(::parseJson)?.asObject() ?: return ledger
+    val answers = drafts.lastOrNull() ?: return ledger
+    val saved = bodyOf(sendNewGarden(account, answers, spacesToSend(drafts, ledger)))
+    val answer = saved?.let(::parseJson)?.asObject() ?: return ledger
     val garden = answer.objectField("garden")?.let(::accountGardenIn) ?: return ledger
     if (!isSameGarden(ledger, garden)) return ledger
     val refused = answer.arrayField("unknown_plant_ids").orEmpty().mapNotNull { it.asString() }
     return sendChanges(account, drafts, ledgerAfterSave(ledger, garden, refused))
+}
+
+/**
+ * Sends the whole garden in one call. The account keeps nothing of a garden that is bigger than the
+ * plan, so then only its first space goes, and [sendChanges] adds as much of the rest as fits.
+ */
+private fun sendNewGarden(
+    account: AccountApi,
+    answers: SetupDraft,
+    spaces: List<SpaceToSend>,
+): HttpResponse? {
+    val whole = account.saveGarden(gardenWriteJson(answers, spaces) ?: return null)
+    if (whole?.status != STATUS_PLAN_FULL) return whole
+    val firstSpace = spaces.take(1).map { it.copy(row = it.row.copy(plants = emptyList())) }
+    return gardenWriteJson(answers, firstSpace)?.let(account::saveGarden)
 }
 
 /**
@@ -59,20 +74,6 @@ internal fun isSameGarden(
     val ownSpaceIds = ledger.spaces.map { it.id }
     return garden.spaces.any { it.id in ownSpaceIds }
 }
-
-/**
- * True when every space has the answers the account needs. A garden stored by an old build may miss
- * one, and stays on the phone.
- */
-internal fun readyForAccount(drafts: List<SetupDraft>): Boolean =
-    drafts.isNotEmpty() &&
-        drafts.last().location != null &&
-        drafts.all { draft ->
-            val containers = draft.containers()
-            draft.exposure != null &&
-                containers.isNotEmpty() &&
-                containers.all { it.shape != null && it.material != null }
-        }
 
 private fun ledgerAfterSave(
     ledger: GardenLedger,
@@ -115,13 +116,12 @@ private fun sendSpace(
     draft: SetupDraft,
     space: LedgerSpace,
 ): LedgerSpace {
-    val state =
-        sendWaiting(space.state) {
-            spaceWriteJson(draft, space)?.let(account::addSpace) ?: Delivery.Refused
-        }
+    val body = spaceWriteJson(draft, space) ?: return space
+    val state = sendWaiting(space.state) { account.addSpace(body) }
     if (state != LedgerState.Saved) return space.copy(state = state)
     val containers =
         space.containers.zip(draft.containers()).map { (held, container) ->
+            if (!hasNeededDetails(container)) return@map held
             held.copy(
                 state = sendWaiting(held.state) { account.addContainer(containerWriteJson(container, held.id, space.id)) },
             )

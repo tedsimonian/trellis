@@ -200,6 +200,23 @@ class GardenSyncTest {
     }
 
     @Test
+    fun aPlantNobodyAskedAboutIsSavedWithNoAnswer() {
+        val added = DraftPlant("mint", "Mint", START_NOT_ASKED)
+        val draft = gardenDraft("Basil").let { it.copy(plants = it.plants + added) }
+        sync(listOf(draft), GardenLedger())
+        val starts = http.plantings.values.associate { it.stringField("plant_id") to it.stringField("started_as") }
+        assertEquals(mapOf<String?, String?>("basil" to "seed", "mint" to null), starts)
+        val restored = syncGarden(account, emptyList(), GardenLedger())
+        assertEquals(
+            listOf(START_SEEDS, START_NOT_ASKED),
+            restored.drafts!!
+                .single()
+                .plants
+                .map { it.startMethod },
+        )
+    }
+
+    @Test
     fun aGardenDeletedElsewhereLeavesThisPhone() {
         val saved = sync(listOf(gardenDraft("Basil")), GardenLedger(ownerId = "person-1"))
         http.forgetGarden()
@@ -235,10 +252,41 @@ class GardenSyncTest {
     }
 
     @Test
-    fun aGardenMissingAnAnswerIsNotSentWithAGuess() {
-        val draft = gardenDraft("Basil").let { it.copy(container = it.container!!.copy(material = null)) }
+    fun anUnfinishedContainerWaitsWithItsPlantsAndTheRestIsSaved() {
+        val unfinished = gardenDraft().container!!.copy(material = null)
+        val plants = gardenDraft("Basil").plants + DraftPlant("mint", "Mint", containerIndex = 1)
+        val drafts = listOf(gardenDraft().copy(plants = plants, extraContainers = listOf(unfinished)))
+        val sent = sync(drafts, GardenLedger())
+        assertEquals(setOf("basil"), savedPlantIds())
+        assertEquals(1, http.containerCount())
+        val unsaved = unsavedGardenIn(PhoneGarden(sent.drafts!!, sent.ledger))
+        assertEquals(UnsavedGarden(emptyList(), waitsOnThisPhone = true, containerToFinish = ContainerSpot(0, 1)), unsaved)
+
+        val finished = draftsWithContainer(sent.drafts, unsaved.containerToFinish!!, unfinished.copy(material = "Clay"))
+        val done = sync(finished, sent.ledger)
+        assertEquals(setOf("basil", "mint"), savedPlantIds())
+        assertEquals(UnsavedGarden(emptyList(), waitsOnThisPhone = false), unsavedGardenIn(PhoneGarden(done.drafts!!, done.ledger)))
+    }
+
+    @Test
+    fun aGardenBiggerThanThePlanSavesWhatFits() {
+        val small = FakeAccountHttp(setOf("basil", "mint"), spaceLimit = 1)
+        val drafts = listOf(gardenDraft("Basil"), gardenDraft("Mint"))
+        val ledger = trackGarden(GardenLedger(), drafts, catalogue)
+        val sent = syncGarden(AccountApi(ApiClient("https://example.test", small), "session-token"), drafts, ledger)
+        assertEquals(1, small.spaceCount())
+        assertEquals(listOf("basil"), small.plantings.values.map { it.stringField("plant_id") })
+        assertEquals(listOf("Basil", "Mint"), sent.drafts!!.flatMap { it.plants }.map { it.name })
+        assertTrue(unsavedGardenIn(PhoneGarden(sent.drafts, sent.ledger)).waitsOnThisPhone)
+    }
+
+    @Test
+    fun aPlaceStoredWithoutItsCountrySaysSo() {
+        val draft = gardenDraft("Basil").let { it.copy(location = it.location!!.copy(country = "")) }
         sync(listOf(draft), GardenLedger())
-        assertEquals(0, http.spaceCount())
+        val sent = http.requests.first { it.method == "POST" }.body
+        val place = sent?.let(::parseJson)?.asObject()?.objectField("place")
+        assertEquals(JsonValue.Null, place?.get("country_code"))
     }
 
     @Test

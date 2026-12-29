@@ -57,15 +57,66 @@ extension JournalSession {
             if let index = space.plants.firstIndex(of: name) {
                 space.plants.remove(at: index)
             } else if gardenPlantCount() < FreeAccount.plantLimit {
-                space.plants.append(name)
+                space.add(plant: name, start: startOfAddedPlant)
             }
         }
     }
 
     func addPlant(_ name: String) {
+        if let earlierName = plantToReplace {
+            replacePlant(earlierName, with: name)
+            return
+        }
         updateSpace { space in
             guard !space.plants.contains(name), gardenPlantCount() < FreeAccount.plantLimit else { return }
-            space.plants.append(name)
+            space.add(plant: name, start: startOfAddedPlant)
+        }
+    }
+
+    /// Setup asks how its plants start. The garden book does not ask yet, so it must not guess.
+    private var startOfAddedPlant: String? {
+        garden.setupComplete ? SetupDraftKt.START_NOT_ASKED : nil
+    }
+
+    /// Opens the plant list to choose a plant the account could not name. The earlier plant stays
+    /// until another one is chosen.
+    func choosePlantAgain(_ name: String) {
+        garden.addingFromBook = true
+        open(.gardenAddPlant)
+        plantToReplace = name
+    }
+
+    /// Opens the container page on one the account cannot take yet.
+    func finishContainer(_ spot: ContainerSpot) {
+        garden.pendingContainer = garden.spaces[Int(spot.space)].containers[Int(spot.container)]
+        garden.addingFromBook = true
+        open(.gardenAddContainer)
+        containerToFinish = spot
+    }
+
+    func stopReplacing() {
+        plantToReplace = nil
+        containerToFinish = nil
+    }
+
+    private func replacePlant(_ earlierName: String, with name: String) {
+        let alreadyHeld = garden.spaces.contains { $0.plants.contains(name) }
+        for index in garden.spaces.indices {
+            garden.spaces[index].plants = garden.spaces[index].plants.compactMap { plant in
+                guard plant == earlierName else { return plant }
+                return alreadyHeld ? nil : name
+            }
+        }
+        if !alreadyHeld { keepStart(of: earlierName, for: name) }
+        garden.addingFromBook = false
+        route = .garden
+        persist()
+        sendGardenChange()
+    }
+
+    private func keepStart(of earlierName: String, for name: String) {
+        for index in garden.spaces.indices {
+            garden.spaces[index].plantStarts[name] = garden.spaces[index].plantStarts[earlierName]
         }
     }
 
@@ -129,8 +180,11 @@ extension JournalSession {
 
     func savePendingContainer() {
         guard garden.pendingContainer.isReady else { return }
-        let index = garden.currentSpaceIndex
-        garden.spaces[index].extraContainers.append(garden.pendingContainer)
+        if let spot = containerToFinish {
+            garden.spaces[Int(spot.space)].replaceContainer(at: Int(spot.container), with: garden.pendingContainer)
+        } else {
+            garden.spaces[garden.currentSpaceIndex].extraContainers.append(garden.pendingContainer)
+        }
         garden.pendingContainer = .blank()
         garden.addingFromBook = false
         persist()

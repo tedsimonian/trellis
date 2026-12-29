@@ -2,12 +2,14 @@ import Foundation
 
 enum TimePeriod: String, Codable, CaseIterable {
     case minutesADay
+    case hoursADay
     case minutesAWeek
     case onceAWeek
 
     var title: String {
         switch self {
         case .minutesADay: JournalCopy.minutesADay
+        case .hoursADay: JournalCopy.hoursADay
         case .minutesAWeek: JournalCopy.minutesAWeek
         case .onceAWeek: JournalCopy.onceAWeek
         }

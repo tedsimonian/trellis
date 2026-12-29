@@ -600,6 +600,7 @@ fun TrellisApp(
                             book = book,
                             onRemovePlant = { name -> store.removeSavedPlant(name) },
                             onChooseAgain = store::choosePlantAgain,
+                            onFinishContainer = store::finishContainer,
                             onAddPlant = {
                                 if (canAddPlant(book.drafts())) {
                                     store.update { it.copy(addingFromBook = true) }
@@ -695,6 +696,7 @@ fun TrellisApp(
                     book = book,
                     onRemovePlant = { name -> store.removeSavedPlant(name) },
                     onChooseAgain = store::choosePlantAgain,
+                    onFinishContainer = store::finishContainer,
                     onAddPlant = {
                         if (canAddPlant(book.drafts())) {
                             store.update { it.copy(addingFromBook = true) }

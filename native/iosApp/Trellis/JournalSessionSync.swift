@@ -8,12 +8,45 @@ extension JournalSession {
         syncAsked = true
         guard !syncing else { return }
         syncing = true
+        var learned: GardenSync?
         while syncAsked {
             syncAsked = false
-            await syncOnce()
+            learned = await syncOnce()
         }
         syncing = false
-        restoring = false
+        guard sessionStore.read() != nil else { return }
+        gardenConflict = learned?.conflict ?? gardenConflict
+        accountCheck = AccountCheckKt.accountCheckAfter(held: accountCheck, sync: learned, phone: phoneGarden())
+    }
+
+    func checkAccountAgain() {
+        accountCheck = .checking
+        Task { await syncAccount() }
+    }
+
+    /// Drops the garden on this phone, which the account never had, and shows the account's.
+    func keepAccountGarden() {
+        clearGarden()
+        ledger = GardenLedgerKt.emptyGardenLedger(ownerId: ledger.ownerId)
+        persist()
+        route = openingRoute
+        checkAccountAgain()
+    }
+
+    /// Deletes the garden on the account, then sends the one on this phone in its place.
+    func keepPhoneGarden() {
+        ledger = GardenLedgerKt.ledgerAfterGardenDeleted(ledger: ledger)
+        persist()
+        checkAccountAgain()
+    }
+
+    /// Setup waits until the account has said whether it holds a garden.
+    func waitForAccount() {
+        accountCheck = AccountCheckKt.accountCheckBefore(phone: phoneGarden())
+    }
+
+    func phoneGarden() -> PhoneGarden {
+        PhoneGarden(drafts: savedDrafts(), ledger: ledger)
     }
 
     func sendGardenChange() {
@@ -33,21 +66,24 @@ extension JournalSession {
             readBook()
         }
         if ledger.ownerId == nil {
-            ledger = JournalBridge.ledger(ledger, ownedBy: userId)
+            ledger = GardenLedgerKt.ledgerOwnedBy(ledger: ledger, ownerId: userId)
         }
         persist()
     }
 
-    private func syncOnce() async {
+    /// Answers what the sync learned, or nil when it could not run.
+    private func syncOnce() async -> GardenSync? {
         guard !offline, let session = await freshSession(),
               let api = live.api(), let account = live.account(session: session)
-        else { return }
+        else { return nil }
         await settleAnswers(account)
-        await syncGarden(api: api, account: account)
+        let sync = await syncGarden(api: api, account: account)
+        guard let sync, sync.conflict == nil else { return sync }
         await readJournal(account)
         if garden.setupComplete && weather == nil {
             await refreshWeather()
         }
+        return sync
     }
 
     private func settleAnswers(_ account: AccountApi) async {
@@ -62,17 +98,17 @@ extension JournalSession {
         persistMarks()
     }
 
-    private func syncGarden(api: ApiClient, account: AccountApi) async {
-        let before = ledger
-        let drafts = savedDrafts()
+    private func syncGarden(api: ApiClient, account: AccountApi) async -> GardenSync? {
+        let phone = phoneGarden()
+        let before = phone.ledger
+        let drafts = phone.drafts
         var prepared = before
         if !drafts.isEmpty {
-            let phone = PhoneGarden(drafts: drafts, ledger: before)
             prepared = await Task.detached { AccountSyncKt.prepareGarden(api: api, garden: phone) }.value
         }
         guard ledger == before else {
             syncAsked = true
-            return
+            return nil
         }
         ledger = prepared
         persist()
@@ -81,6 +117,7 @@ extension JournalSession {
             GardenSyncKt.syncGarden(account: account, drafts: drafts, ledger: sending)
         }.value
         apply(sync, drafts: drafts, sent: sending)
+        return sync
     }
 
     /// Shows what the sync learned. When the garden changed while it ran, only the delivery is kept

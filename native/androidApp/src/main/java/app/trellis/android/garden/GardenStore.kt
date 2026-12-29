@@ -9,6 +9,7 @@ import app.trellis.ANSWER_DONE
 import app.trellis.AccountApi
 import app.trellis.AccountCheck
 import app.trellis.ApiClient
+import app.trellis.ContainerSpot
 import app.trellis.DayForecast
 import app.trellis.Destination
 import app.trellis.DraftContainer
@@ -24,6 +25,7 @@ import app.trellis.LiveServices
 import app.trellis.OfflineMark
 import app.trellis.OfflineQueue
 import app.trellis.PlaceLookup
+import app.trellis.START_NOT_ASKED
 import app.trellis.SessionState
 import app.trellis.SessionStore
 import app.trellis.SetupDraft
@@ -36,7 +38,9 @@ import app.trellis.accountCheckAfter
 import app.trellis.accountCheckBefore
 import app.trellis.canAddPlant
 import app.trellis.canAddSpace
+import app.trellis.containerAt
 import app.trellis.destinationAllowed
+import app.trellis.draftsWithContainer
 import app.trellis.emptyGardenLedger
 import app.trellis.gpsPlaceFromMatch
 import app.trellis.isLocalSession
@@ -85,13 +89,18 @@ class GardenStore(
 
     private var plantToReplace: String? = null
 
+    private var containerToFinish: ContainerSpot? = null
+
     private val lock = Any()
 
     private val queue = OfflineQueue().also { it.restore(book.offlineMarks) }
 
     fun go(next: Destination) {
         if (!destinationAllowed(sessionState, next)) return
-        if (next is Destination.GardenBook) plantToReplace = null
+        if (next is Destination.GardenBook) {
+            plantToReplace = null
+            containerToFinish = null
+        }
         destination = next
         if (next is Destination.Past) pastDay = next.day
     }
@@ -253,17 +262,18 @@ class GardenStore(
 
     fun togglePlant(name: String) {
         plantToReplace?.let { earlierName ->
-            plantToReplace = null
-            return update { it.withPlantReplaced(earlierName, DraftPlant(cropSlug(name), name)) }
+            update { it.withPlantReplaced(earlierName, DraftPlant(cropSlug(name), name)) }
+            return go(Destination.GardenBook)
         }
         val drafts = book.drafts()
+        val startMethod = if (book.gardenSaved) START_NOT_ASKED else null
         updateSetup { draft ->
             val plants = draft.plants.toMutableList()
             val index = plants.indexOfFirst { it.name == name }
             if (index >= 0) {
                 plants.removeAt(index)
             } else if (canAddPlant(drafts)) {
-                plants += DraftPlant(cropSlug(name), name, startMethod = draft.startMethod)
+                plants += DraftPlant(cropSlug(name), name, startMethod = startMethod)
             }
             draft.copy(plants = plants)
         }
@@ -287,8 +297,22 @@ class GardenStore(
         }
     }
 
+    /**
+     * Opens the container page on one the account cannot take yet.
+     */
+    fun finishContainer(spot: ContainerSpot) {
+        val unfinished = containerAt(book.drafts(), spot) ?: return
+        update { it.copy(addingFromBook = true, pendingContainer = unfinished, measurementsOpen = unfinished.width != null) }
+        go(Destination.GardenAddContainer)
+        containerToFinish = spot
+    }
+
     fun addContainer(container: DraftContainer) {
         if (container.shape == null || container.material == null || container.place == null) return
+        containerToFinish?.let { spot ->
+            containerToFinish = null
+            return update { it.withDrafts(draftsWithContainer(it.drafts(), spot, container)) }
+        }
         updateSetup { draft ->
             draft.copy(extraContainers = draft.extraContainers + container)
         }

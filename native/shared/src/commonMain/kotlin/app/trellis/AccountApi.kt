@@ -2,6 +2,8 @@ package app.trellis
 
 private const val STATUS_REFUSED = 400
 
+internal const val STATUS_PLAN_FULL = 403
+
 private val STATUS_KEPT = 200..299
 
 enum class Delivery {

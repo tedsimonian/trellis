@@ -6,10 +6,13 @@ private const val OK = 200
 
 private const val REFUSED = 400
 
+private const val PLAN_FULL = 403
+
 private const val SERVER_FAULT = 500
 
 class FakeAccountHttp(
     private val listedPlantIds: Set<String>,
+    private val spaceLimit: Int = Int.MAX_VALUE,
 ) : HttpCall {
     val requests = mutableListOf<HttpRequest>()
     private val spaces = linkedMapOf<String, Map<String, JsonValue>>()
@@ -56,7 +59,7 @@ class FakeAccountHttp(
             "GET /garden" -> HttpResponse(OK, gardenText())
             "POST /garden" -> saveGarden(body)
             "DELETE /garden" -> HttpResponse(OK, "{}").also { forgetGarden() }
-            "POST /garden/spaces" -> addRow(spaces, body)
+            "POST /garden/spaces" -> if (spaces.size < spaceLimit) addRow(spaces, body) else HttpResponse(PLAN_FULL, "{}")
             "POST /garden/containers" -> addRow(containers, body)
             "POST /garden/plantings" -> addPlanting(body)
             "POST /journal/answers" -> HttpResponse(CREATED, "{}").also { answers += body }
@@ -85,6 +88,7 @@ class FakeAccountHttp(
 
     private fun saveGarden(body: Map<String, JsonValue>): HttpResponse {
         val unknown = mutableListOf<JsonValue>()
+        if (body.arrayField("spaces").orEmpty().size > spaceLimit) return HttpResponse(PLAN_FULL, "{}")
         if (spaces.isEmpty()) {
             for (space in body.arrayField("spaces").orEmpty().map { it.asObject()!! }) {
                 addRow(spaces, space)

@@ -45,6 +45,7 @@ extension JournalSession {
         clearGarden()
         ledger = GardenLedgerKt.emptyGardenLedger(ownerId: nil)
         settingsPane = "main"
+        accountCheck = .settled
         persist()
         route = .cover
     }
