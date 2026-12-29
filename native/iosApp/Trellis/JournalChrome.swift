@@ -102,6 +102,8 @@ struct CircledButton: View {
             Text(title)
                 .font(JournalFont.hand(JournalMeasure.handwrittenBody))
                 .foregroundStyle(theme.ink)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
                 .background(selected ? theme.ink.opacity(0.08) : Color.clear)

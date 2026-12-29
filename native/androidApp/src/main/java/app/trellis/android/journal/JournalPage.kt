@@ -149,6 +149,7 @@ fun HandText(
     size: androidx.compose.ui.unit.TextUnit = BodySize,
     color: androidx.compose.ui.graphics.Color = journalColors().ink,
     align: TextAlign = TextAlign.Start,
+    maxLines: Int = Int.MAX_VALUE,
 ) {
     Text(
         text = text,
@@ -157,6 +158,8 @@ fun HandText(
         fontFamily = Handwritten,
         fontSize = size,
         textAlign = align,
+        maxLines = maxLines,
+        softWrap = maxLines > 1,
         style = TextStyle(lineHeight = size * 1.28f),
     )
 }
@@ -224,6 +227,7 @@ fun CircledButton(
             text = label,
             size = ButtonSize,
             modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
+            maxLines = 1,
         )
     }
 }

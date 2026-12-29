@@ -248,12 +248,20 @@ final class PhoneLocation: NSObject, PhoneLocationServing, CLLocationManagerDele
     func requestFix() async throws -> (latitude: Double, longitude: Double) {
         try await withCheckedThrowingContinuation { continuation in
             self.continuation = continuation
-            manager.requestWhenInUseAuthorization()
-            manager.requestLocation()
+            switch manager.authorizationStatus {
+            case .notDetermined:
+                manager.requestWhenInUseAuthorization()
+            case .authorizedAlways, .authorizedWhenInUse:
+                manager.requestLocation()
+            default:
+                continuation.resume(throwing: SignInFailure.failed)
+                self.continuation = nil
+            }
         }
     }
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        guard continuation != nil else { return }
         switch manager.authorizationStatus {
         case .denied, .restricted:
             continuation?.resume(throwing: SignInFailure.failed)

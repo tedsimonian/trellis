@@ -2,6 +2,8 @@ package app.trellis.android.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,6 +50,7 @@ import app.trellis.android.journal.TitleSize
 import app.trellis.android.journal.UnderlinedLink
 import app.trellis.android.journal.journalColors
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ContainerScreen(
     draft: SetupDraft,
@@ -98,7 +101,7 @@ fun ContainerScreen(
         }
         Spacer(Modifier.height(14.dp))
         HandText(stringResource(R.string.material), size = SmallSize, color = colors.mute)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CircledButton(stringResource(R.string.plastic), selected = container.material == MATERIAL_PLASTIC) {
                 onContainer(container.copy(material = MATERIAL_PLASTIC))
             }
@@ -108,9 +111,9 @@ fun ContainerScreen(
             CircledButton(stringResource(R.string.terracotta), selected = container.material == MATERIAL_TERRACOTTA) {
                 onContainer(container.copy(material = MATERIAL_TERRACOTTA))
             }
-        }
-        CircledButton(stringResource(R.string.cement), selected = container.material == MATERIAL_CEMENT) {
-            onContainer(container.copy(material = MATERIAL_CEMENT))
+            CircledButton(stringResource(R.string.cement), selected = container.material == MATERIAL_CEMENT) {
+                onContainer(container.copy(material = MATERIAL_CEMENT))
+            }
         }
         Spacer(Modifier.height(14.dp))
         HandText(stringResource(R.string.place), size = SmallSize, color = colors.mute)
