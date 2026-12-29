@@ -15,7 +15,9 @@ The rebuild keeps each account's plants, garden spaces, credits, and any other o
 
 Today's page shows one pending task, the garden's local day, and the weather only when a reading is present. Sample frost and watering lines are not today's coaching. An unanswered setup fact stays unanswered, and today opens only after the garden is saved on the phone.
 
-The rebuild API keeps a signed-in gardener's journal photos in a private bucket. Each photo belongs to one day's page and, when it has one, to a task on that page. Only its owner can read or delete it, and the place it was taken is dropped before it is stored. Deleting the garden or the account deletes its photos. The phones do not send photos yet. Proof: `photo-routes.test.ts` and `photo-image.test.ts`.
+The rebuild API keeps a signed-in gardener's journal photos in a private bucket. Each photo belongs to one day's page and, when it has one, to a task on that page. Only its owner can read or delete it, and the place it was taken is dropped before it is stored. Deleting the garden or the account deletes its photos. Proof: `photo-routes.test.ts` and `photo-image.test.ts`.
+
+Both phones copy a picked photo into the app the moment it is added, without the place it was taken, so it is still there after a restart or with no signal. The copy is drawn small enough for the API to take, however large the photo was. A photo waits on the phone until the API has it, and is sent when the connection returns. It stays with its task on today's page, then moves to the page its answer is written on. A small photo sits taped at a slight angle, and a tap opens it full size. A new phone brings the account's photos down after its garden, newest day first. Deleting the garden takes its photos off the phone at once and out of the account with the garden when there is a connection. No photo of the next garden is sent before that deletion. Photos belong to the garden's account, so another person who signs in on this phone neither sees nor sends them. A photo an iPhone held before photos had owners goes to the account that phone already held; with none, it stays on that phone. Remove, beside Close on the full-size photo, asks first on a sticky note. After a yes the photo leaves its page at once and is never sent; with no signal the removal waits on the phone, through a restart, and takes the image and its record out of the account later. No task or answer changes. The photo also leaves any other phone at its next sync. Proof: `JournalPhotoTest.kt`, `PhotoClientTest.kt`, `PhotoOrderTest.kt`, `StoredPhotosTest.kt`, `TapedPhotoTests.swift`, `LargePhotoTests.swift` and `OldPhotoTests.swift`.
 
 ```mermaid
 flowchart LR
@@ -42,7 +44,7 @@ flowchart LR
     setup_time["How much time, a number and a period, unanswered until chosen<br/>✓ writes.test.ts<br/>✓ SetupDraftTest.kt<br/>✓ SetupTruthTests.swift"]
     setup_review["Is this correct?<br/>✗ unproven"]:::unproven
     setup_loading["Loading: today opens once the garden is saved on the phone, and the account gets it as soon as there is signal<br/>✓ SetupDraftTest.kt<br/>✓ GardenSyncTest.kt"]
-    restore["The garden and its past days, with each reason and note, come back on a new phone<br/>✓ GardenSyncTest.kt<br/>✓ AccountBookTest.kt<br/>✓ SetupTruthTests.swift"]
+    restore["The garden and its past days, with each reason, note and photo, come back on a new phone<br/>✓ GardenSyncTest.kt<br/>✓ PhotoClientTest.kt<br/>✓ AccountBookTest.kt<br/>✓ SetupTruthTests.swift"]
     account_unread["The account could not be read: Try again, before any setup question<br/>✓ GardenSyncTest.kt"]
     two_gardens["The phone and the account hold different gardens: choose one, then confirm<br/>✓ GardenSyncTest.kt"]
   end
@@ -96,10 +98,11 @@ flowchart LR
     did_it["Did it, by a swipe or a button<br/>✓ JournalTaskTest.kt"]
     not_done["Not done: a sticky-note dialog asks why<br/>✗ unproven"]:::unproven
     next_task["The next task replaces the one just answered<br/>✓ JournalTaskTest.kt"]
-    photos["A photo taped to the task<br/>✗ unproven"]:::unproven
-    offline["Offline: mark tasks already generated, and garden changes and marks are sent when signal returns<br/>✓ OfflineQueueTest.kt<br/>✓ JournalTaskTest.kt<br/>✓ GardenSyncTest.kt"]
-    diary["Diary: every past day, older ones read from the account as it opens<br/>✓ AccountJournalTest.kt"]
-    past["A past page, which can be changed<br/>✗ unproven"]:::unproven
+    photos["A photo taped to the task, opened full size by a tap<br/>✓ JournalPhotoTest.kt<br/>✓ PhotoClientTest.kt<br/>✓ PhotoOrderTest.kt<br/>✓ StoredPhotosTest.kt<br/>✓ TapedPhotoTests.swift<br/>✓ LargePhotoTests.swift<br/>✓ OldPhotoTests.swift"]
+    photo_remove["Remove a photo: a sticky note asks first, then it leaves the page, the account, and every other phone<br/>✓ JournalPhotoTest.kt<br/>✓ PhotoClientTest.kt<br/>✓ StoredPhotosTest.kt<br/>✓ TapedPhotoTests.swift"]
+    offline["Offline: mark tasks already generated, and garden changes, marks, photos and photo removals are sent when signal returns<br/>✓ OfflineQueueTest.kt<br/>✓ JournalTaskTest.kt<br/>✓ GardenSyncTest.kt<br/>✓ PhotoOrderTest.kt"]
+    diary["Diary: every past day, a day with only a photo included, older ones read from the account as it opens<br/>✓ AccountJournalTest.kt<br/>✓ StoredPhotosTest.kt"]
+    past["A past page with its taped photos, which can be changed<br/>✓ JournalPhotoTest.kt"]
     past_change["Changing a past page warns that later tasks may be redone<br/>✗ unproven"]:::unproven
   end
 
@@ -111,6 +114,8 @@ flowchart LR
   did_it --> next_task
   not_done --> next_task
   today -->|add a photo| photos
+  photos -->|tap a photo, Remove| photo_remove
+  past -->|tap a photo, Remove| photo_remove
   today -->|no signal| offline
   today -->|Diary| diary
   diary -->|tap a day| past

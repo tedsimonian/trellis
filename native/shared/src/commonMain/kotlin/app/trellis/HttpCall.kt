@@ -1,17 +1,27 @@
 package app.trellis
 
+/**
+ * One request. [bytes] goes as it is and stands in for [body].
+ */
 data class HttpRequest(
     val method: String,
     val url: String,
     val headers: Map<String, String> = emptyMap(),
     val body: String? = null,
+    val bytes: ByteArray? = null,
     val timeoutMs: Int,
 )
 
-data class HttpResponse(
+fun bodyBytes(request: HttpRequest): ByteArray? = request.bytes ?: request.body?.encodeToByteArray()
+
+class HttpResponse(
     val status: Int,
-    val body: String,
-)
+    val bytes: ByteArray,
+) {
+    constructor(status: Int, body: String) : this(status, body.encodeToByteArray())
+
+    val body: String by lazy { bytes.decodeToString() }
+}
 
 fun interface HttpCall {
     /**

@@ -5,13 +5,14 @@ import Shared
 extension JournalSession {
     func restore() {
         settings = decode(settingsKey) ?? .starting()
-        readBook()
         dropUnusableSession()
+        readBook()
         if let session = sessionStore.read() {
             claimUnownedBook(for: session.userId)
             openBook(of: session.userId)
             waitForAccount()
         }
+        clearUnusedPhotoFiles()
         route = openingRoute
         Task { await syncAccount() }
     }
@@ -22,7 +23,7 @@ extension JournalSession {
         garden = decode(gardenKey) ?? .empty()
         diaryDays = decode(diaryKey) ?? []
         weather = decode(weatherKey)
-        photos = decode(photosKey) ?? []
+        restorePhotos()
         pendingTasks = JournalBridge.withoutSampleCards(decode(tasksKey) ?? [])
     }
 
@@ -56,7 +57,7 @@ extension JournalSession {
         encode(diaryDays, key: diaryKey)
         encode(pendingTasks, key: tasksKey)
         encode(weather, key: weatherKey)
-        encode(photos, key: photosKey)
+        persistPhotos()
         UserDefaults.standard.set(GardenLedgerKt.gardenLedgerText(ledger: ledger), forKey: ledgerKey)
         persistMarks()
     }
@@ -81,8 +82,8 @@ extension JournalSession {
                 let wasOffline = self?.offline ?? false
                 self?.offline = path.status != .satisfied
                 if wasOffline && path.status == .satisfied {
-                    await self?.syncAccount()
                     await self?.refreshWeather()
+                    await self?.syncAccount()
                 }
             }
         }

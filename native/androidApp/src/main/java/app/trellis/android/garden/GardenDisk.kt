@@ -5,6 +5,7 @@ import app.trellis.DayWeather
 import app.trellis.DraftContainer
 import app.trellis.DraftPlant
 import app.trellis.GardenPlace
+import app.trellis.JournalPhoto
 import app.trellis.JournalSettings
 import app.trellis.JournalTask
 import app.trellis.JournalTheme
@@ -17,6 +18,7 @@ import app.trellis.TASK_STATUS_RELEASED
 import app.trellis.TemperatureUnit
 import app.trellis.gardenLedgerFrom
 import app.trellis.gardenLedgerText
+import app.trellis.photoStateNamed
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -66,7 +68,17 @@ class GardenDisk(
         prefs.edit().remove(key).apply()
         return bookFromJson(JSONObject(stored))
     }
+
+    /**
+     * Names every photo on this phone, with those in a book put away for someone else.
+     */
+    fun everyPhotoId(): List<String> =
+        prefs.all.values
+            .filterIsInstance<String>()
+            .let(::photoIdsIn)
 }
+
+internal fun photoIdsIn(storedBooks: List<String>): List<String> = storedBooks.flatMap { bookFromJson(JSONObject(it)).photos }.map { it.id }
 
 internal fun bookToJson(book: PhoneBook): JSONObject =
     JSONObject()
@@ -110,7 +122,7 @@ internal fun bookFromJson(json: JSONObject): PhoneBook =
         weather = json.optJSONObject("weather")?.let(::weatherFromJson),
         pending = json.optJSONArray("pending").objects(::taskFromJson),
         diary = json.optJSONArray("diary").objects(::diaryFromJson),
-        photos = json.optJSONArray("photos").objects(::photoFromJson),
+        photos = json.optJSONArray("photos").objects(::photoFromJson).filter { it.id.isNotEmpty() },
         offlineMarks = json.optJSONArray("offlineMarks").objects(::markFromJson),
         locationDenied = json.optBoolean("locationDenied"),
         measurementsOpen = json.optBoolean("measurementsOpen"),
@@ -300,17 +312,23 @@ private fun entryFromJson(json: JSONObject): DiaryEntry =
         note = json.optString("note").ifEmpty { null },
     )
 
-private fun photoToJson(photo: TapedPhoto): JSONObject =
+private fun photoToJson(photo: JournalPhoto): JSONObject =
     JSONObject()
-        .put("uri", photo.uri)
-        .put("tiltDegrees", photo.tiltDegrees.toDouble())
+        .put("id", photo.id)
+        .put("day", photo.day)
         .put("taskId", photo.taskId)
+        .put("state", photo.state.name)
 
-private fun photoFromJson(json: JSONObject): TapedPhoto =
-    TapedPhoto(
-        uri = json.optString("uri"),
-        tiltDegrees = json.optDouble("tiltDegrees").toFloat(),
+/**
+ * A photo stored before photos had names reads with an empty id. It held only a picker address,
+ * which no longer opens.
+ */
+private fun photoFromJson(json: JSONObject): JournalPhoto =
+    JournalPhoto(
+        id = json.optString("id"),
+        day = json.optString("day"),
         taskId = json.optString("taskId"),
+        state = photoStateNamed(json.optString("state")),
     )
 
 private fun markToJson(mark: OfflineMark): JSONObject =

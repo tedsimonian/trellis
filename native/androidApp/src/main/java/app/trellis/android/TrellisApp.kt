@@ -51,9 +51,12 @@ import app.trellis.android.garden.GardenDisk
 import app.trellis.android.garden.GardenStore
 import app.trellis.android.garden.GooglePkce
 import app.trellis.android.garden.PhoneBook
+import app.trellis.android.garden.PhotoFiles
+import app.trellis.android.garden.PhotoPost
 import app.trellis.android.garden.SignInOutcome
 import app.trellis.android.garden.SpaceKind
 import app.trellis.android.garden.WeatherKind
+import app.trellis.android.garden.diaryPages
 import app.trellis.android.garden.drafts
 import app.trellis.android.garden.emptyContainer
 import app.trellis.android.garden.greenhouseKindOf
@@ -61,7 +64,6 @@ import app.trellis.android.garden.greenhouseLabel
 import app.trellis.android.garden.nowIso
 import app.trellis.android.garden.outdoorLabel
 import app.trellis.android.garden.outdoorPlaceOf
-import app.trellis.android.garden.refreshHeldSession
 import app.trellis.android.garden.spaceKindOf
 import app.trellis.android.garden.weatherKindOf
 import app.trellis.android.journal.LocalJournalColors
@@ -124,16 +126,19 @@ fun TrellisApp(
 ) {
     val context = LocalContext.current
     val http = remember { platformHttpCall() }
+    val photoFiles = remember { PhotoFiles(context) }
     val store =
         remember {
             GardenStore(
                 disk = GardenDisk(context),
+                photoFiles = photoFiles,
                 sessions = AndroidSessionStore(context),
                 places = PlaceLookup(http),
                 forecast = DayForecast(http),
                 services = services,
             )
         }
+    val photoPost = remember { PhotoPost(store, photoFiles, services) }
     val emailSignIn = remember { EmailPasswordSignIn(services.env, http) }
     val googlePkce = remember { GooglePkce(services.env, http) }
     var signInFailed by remember { mutableStateOf(false) }
@@ -159,7 +164,12 @@ fun TrellisApp(
 
     LaunchedEffect(Unit) {
         store.openHeldBook()
-        snapshotFlow { store.syncRequest }.collect { withContext(Dispatchers.IO) { store.syncAccount() } }
+        snapshotFlow { store.syncRequest }.collect { asked ->
+            withContext(Dispatchers.IO) {
+                store.syncAccount()
+                photoPost.run(asked)
+            }
+        }
     }
 
     DisposableEffect(Unit) {
@@ -236,7 +246,7 @@ fun TrellisApp(
                     .firstOrNull()
                     ?.id
                     .orEmpty()
-            if (uri != null) store.addPhoto(uri.toString(), taskId)
+            if (uri != null) scope.launch { store.addPhoto(uri.toString(), taskId) }
         }
 
     val speechPicker =
@@ -562,8 +572,10 @@ fun TrellisApp(
                     photos =
                         book.pending
                             .firstOrNull()
-                            ?.let { store.photosFor(it.id) }
+                            ?.let { store.photosFor(it.id, day) }
                             .orEmpty(),
+                    photoFile = photoFiles::fileOf,
+                    onRemovePhoto = store::removePhoto,
                     onDiary = { store.go(Destination.Diary) },
                     onSettings = { store.go(Destination.Settings) },
                     onGarden = { store.go(Destination.GardenBook) },
@@ -578,7 +590,7 @@ fun TrellisApp(
             Destination.Diary -> {
                 LaunchedEffect(Unit) { store.loadOlderDays() }
                 DiaryScreen(
-                    pages = book.diary,
+                    pages = book.diaryPages(day),
                     onOpen = { date -> store.go(Destination.Past(date)) },
                     onToday = { store.go(Destination.Today) },
                 )
@@ -588,6 +600,9 @@ fun TrellisApp(
                 PastScreen(
                     pageDate = dest.day,
                     book = book,
+                    pages = book.diaryPages(day),
+                    photoFile = photoFiles::fileOf,
+                    onRemovePhoto = store::removePhoto,
                     onDiary = { store.go(Destination.Diary) },
                     onEarlier = { date -> store.go(Destination.Past(date)) },
                     onChange = { index, done -> store.changePast(dest.day, index, done) },

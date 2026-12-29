@@ -12,7 +12,7 @@ import Testing
     let ann = UUID().uuidString
     session.openBook(of: ann)
     session.garden.setupComplete = true
-    session.photos = [TapedPhoto(id: UUID(), jpeg: Data([1]), tiltDegrees: 0, taskId: "task")]
+    session.photos = [JournalPhoto(id: "a", day: "2026-12-28", taskId: "task", state: .waiting)]
     session.diaryDays = [JournalDiaryDay(id: "2026-12-28", date: Date(), weather: nil, lines: [])]
     session.offlineQueue.enqueue(mark: waitingAnswer())
 

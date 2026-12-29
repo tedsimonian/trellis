@@ -1,3 +1,4 @@
+import Shared
 import SwiftUI
 
 struct DiaryView: View {
@@ -15,7 +16,7 @@ struct DiaryView: View {
                     Text(JournalCopy.thisBook)
                         .font(JournalFont.hand(JournalMeasure.handwrittenTitle, bold: true))
                         .foregroundStyle(session.theme.ink)
-                    let days = session.diaryDays.sorted { $0.date > $1.date }
+                    let days = session.diaryPages
                     if days.isEmpty {
                         Text(JournalCopy.noEarlierPage)
                             .font(JournalFont.hand(JournalMeasure.handwrittenBody))
@@ -26,7 +27,7 @@ struct DiaryView: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(JournalDayFormat.written(day.date, timezone: session.gardenTimezone))
                                     .font(JournalFont.hand(JournalMeasure.handwrittenBody, bold: true))
-                                Text(day.lines.first?.title ?? JournalCopy.writtenTasksDone)
+                                Text(day.lines.first?.title ?? JournalCopy.gardenPhoto)
                                     .font(JournalFont.hand(JournalMeasure.handwrittenBody))
                                     .foregroundStyle(session.theme.muted)
                             }
@@ -64,6 +65,9 @@ struct PastDayView: View {
                     Color.black.opacity(0.18).ignoresSafeArea()
                     changeNote
                 }
+                if let photo = session.openedPhoto {
+                    FullPhotoView(photo: photo)
+                }
             }
         }
         .gesture(
@@ -78,7 +82,7 @@ struct PastDayView: View {
     }
 
     private var day: JournalDiaryDay? {
-        session.diaryDays.first { $0.id == dayId }
+        session.diaryPages.first { $0.id == dayId }
     }
 
     private var pastPage: some View {
@@ -113,7 +117,8 @@ struct PastDayView: View {
                     }
                 }
             }
-            if !session.changingPast {
+            TapedPhotosView(photos: JournalPhotoKt.photosOnPage(photos: session.photos, day: dayId))
+            if !session.changingPast, day?.lines.isEmpty == false {
                 CircledButton(title: JournalCopy.change, theme: session.theme) {
                     session.showsChangeWarning = true
                 }

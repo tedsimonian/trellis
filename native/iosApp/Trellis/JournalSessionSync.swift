@@ -8,12 +8,20 @@ extension JournalSession {
         syncAsked = true
         guard !syncing else { return }
         syncing = true
+        while syncAsked {
+            await answerSyncs()
+            await movePhotos()
+        }
+        syncing = false
+    }
+
+    /// Settles what setup waits for before any photo moves, so a new phone opens its garden first.
+    private func answerSyncs() async {
         var learned: GardenSync?
         while syncAsked {
             syncAsked = false
             learned = await syncOnce()
         }
-        syncing = false
         guard sessionStore.read() != nil else { return }
         gardenConflict = learned?.conflict ?? gardenConflict
         accountCheck = AccountCheckKt.accountCheckAfter(held: accountCheck, sync: learned, phone: phoneGarden())
@@ -36,6 +44,7 @@ extension JournalSession {
     /// Deletes the garden on the account, then sends the one on this phone in its place.
     func keepPhoneGarden() {
         ledger = GardenLedgerKt.ledgerAfterGardenDeleted(ledger: ledger)
+        photos = JournalPhotoKt.photosSentAgain(photos: photos)
         persist()
         checkAccountAgain()
     }

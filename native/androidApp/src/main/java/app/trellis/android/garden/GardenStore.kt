@@ -20,12 +20,14 @@ import app.trellis.GardenLedger
 import app.trellis.GardenPlace
 import app.trellis.GardenSync
 import app.trellis.GardenerSession
+import app.trellis.JournalPhoto
 import app.trellis.JournalSettings
 import app.trellis.JournalTheme
 import app.trellis.JournalUnits
 import app.trellis.LiveServices
 import app.trellis.OfflineMark
 import app.trellis.OfflineQueue
+import app.trellis.PhotoAnswer
 import app.trellis.PlaceLookup
 import app.trellis.START_NOT_ASKED
 import app.trellis.START_OTHER
@@ -53,6 +55,14 @@ import app.trellis.ledgerAfterGardenDeleted
 import app.trellis.ledgerOwnedBy
 import app.trellis.matchingPlaceForCity
 import app.trellis.openingDestination
+import app.trellis.photoFileName
+import app.trellis.photosAfter
+import app.trellis.photosAnswered
+import app.trellis.photosBesideTask
+import app.trellis.photosMayMove
+import app.trellis.photosSentAgain
+import app.trellis.photosStillOnAccount
+import app.trellis.photosWithout
 import app.trellis.prepareGarden
 import app.trellis.readDaysBefore
 import app.trellis.sendAnswers
@@ -61,11 +71,15 @@ import app.trellis.sessionStateFrom
 import app.trellis.startedAsNoteFor
 import app.trellis.syncGarden
 import app.trellis.withoutSampleCoaching
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
+import java.util.UUID
 
 class GardenStore(
     private val disk: GardenDisk,
+    private val photoFiles: PhotoFiles,
     private val sessions: SessionStore,
     private val places: PlaceLookup,
     private val forecast: DayForecast,
@@ -103,6 +117,10 @@ class GardenStore(
     private val lock = Any()
 
     private val queue = OfflineQueue().also { it.restore(book.offlineMarks) }
+
+    init {
+        photoFiles.keepOnly(disk.everyPhotoId())
+    }
 
     fun go(next: Destination) {
         if (!destinationAllowed(sessionState, next)) return
@@ -143,7 +161,7 @@ class GardenStore(
      *
      * @param refreshed the session to hold, or null when Supabase refused it
      */
-    fun settleRefresh(
+    private fun settleRefresh(
         held: GardenerSession,
         refreshed: GardenerSession?,
     ) {
@@ -193,7 +211,7 @@ class GardenStore(
      * Drops the garden on this phone, which the account never had, and shows the account's.
      */
     fun keepAccountGarden() {
-        keep { it.withoutGarden().copy(ledger = emptyGardenLedger(it.ledger.ownerId)) }
+        keepDroppingPhotos { it.withoutGarden().copy(ledger = emptyGardenLedger(it.ledger.ownerId)) }
         destination = openingDestination(sessionState, book.setup, book.gardenSaved)
         checkAccountAgain()
     }
@@ -202,7 +220,7 @@ class GardenStore(
      * Deletes the garden on the account, then sends the one on this phone in its place.
      */
     fun keepPhoneGarden() {
-        keep { it.copy(ledger = ledgerAfterGardenDeleted(it.ledger)) }
+        keep { it.copy(ledger = ledgerAfterGardenDeleted(it.ledger), photos = photosSentAgain(it.photos)) }
         checkAccountAgain()
     }
 
@@ -215,6 +233,15 @@ class GardenStore(
                 book = it
                 disk.write(it)
             }
+        }
+
+    /**
+     * Makes a change that may take photos off this person's pages, and deletes their images.
+     */
+    private fun keepDroppingPhotos(change: (PhoneBook) -> PhoneBook): PhoneBook =
+        synchronized(lock) {
+            val held = book.photos.map { it.id }
+            keep(change).also { after -> photoFiles.delete(held - after.photos.map { it.id }.toSet()) }
         }
 
     /**
@@ -416,7 +443,7 @@ class GardenStore(
         sessions.clear()
         sessionState = SessionState.SignedOut
         accountCheck = AccountCheck.Settled
-        keep {
+        keepDroppingPhotos {
             queue.restore(emptyList())
             PhoneBook(settings = it.settings)
         }
@@ -424,7 +451,7 @@ class GardenStore(
     }
 
     fun deleteGarden() {
-        keep {
+        keepDroppingPhotos {
             queue.restore(emptyList())
             it.withoutGarden().copy(ledger = ledgerAfterGardenDeleted(it.ledger), offlineMarks = emptyList())
         }
@@ -493,16 +520,69 @@ class GardenStore(
         mark(GivenAnswer(taskId, ANSWER_DECLINED, reason, note.ifBlank { null }, day, nowIso))
     }
 
-    fun addPhoto(
+    /**
+     * Copies a picked photo into the journal and tapes it to today's page.
+     *
+     * @param uri - the picker's address, which opens only until the phone restarts
+     * @param taskId - empty when the photo belongs to the page
+     */
+    suspend fun addPhoto(
         uri: String,
         taskId: String,
     ) {
-        val tapedForTask = book.photos.count { it.taskId == taskId }
-        val tilt = PHOTO_TILTS[tapedForTask % PHOTO_TILTS.size]
-        update { it.copy(photos = it.photos + TapedPhoto(uri, tilt, taskId)) }
+        val photo = JournalPhoto(UUID.randomUUID().toString(), gardenDay(), taskId)
+        val kept = withContext(Dispatchers.IO) { photoFiles.keep(uri, photo.id) }
+        if (!kept) return
+        keep { it.copy(photos = it.photos + photo) }
+        requestSync()
     }
 
-    fun photosFor(taskId: String): List<TapedPhoto> = book.photos.filter { photo -> photo.taskId == taskId || photo.taskId.isEmpty() }
+    fun settlePhoto(
+        sent: JournalPhoto,
+        answer: PhotoAnswer,
+    ) {
+        keep { it.copy(photos = photosAfter(it.photos, sent, answer)) }
+    }
+
+    /**
+     * Takes a photo off its page at once. The account is told on the next pass that reaches it.
+     */
+    fun removePhoto(photoId: String) {
+        keep { it.copy(photos = photosWithout(it.photos, photoId)) }
+        photoFiles.delete(listOf(photoId))
+        val openPage = (destination as? Destination.Past)?.day
+        if (openPage != null && book.diaryPages(gardenDay()).none { it.day == openPage }) go(Destination.Diary)
+        requestSync()
+    }
+
+    /**
+     * Drops the photos this person removed on another phone.
+     */
+    fun dropPhotosRemovedElsewhere(
+        onAccount: List<JournalPhoto>,
+        personId: String,
+    ) {
+        keepDroppingPhotos {
+            if (photosMayMove(it.heldPhotos(), personId)) it.copy(photos = photosStillOnAccount(it.photos, onAccount)) else it
+        }
+    }
+
+    /**
+     * Tapes a photo the account sent to its page. Its image goes again when the garden was deleted,
+     * or another person signed in, while it was on its way.
+     */
+    fun addFetchedPhoto(
+        photo: JournalPhoto,
+        personId: String,
+    ) {
+        val after = keep { if (photosMayMove(it.heldPhotos(), personId)) it.copy(photos = it.photos + photo) else it }
+        if (photo !in after.photos) photoFiles.delete(listOf(photo.id))
+    }
+
+    fun photosFor(
+        taskId: String,
+        day: String,
+    ): List<JournalPhoto> = photosBesideTask(book.photos, taskId, day)
 
     fun changePast(
         day: String,
@@ -536,13 +616,14 @@ class GardenStore(
                 answer = given.answer,
                 answeredOn = given.day,
                 note = given.note,
-                photoPath = photosFor(given.taskId).lastOrNull()?.uri,
+                photoPath = photosFor(given.taskId, given.day).lastOrNull()?.let { photoFileName(it.id) },
                 synced = false,
                 reason = given.reason,
             )
         keep {
             queue.enqueue(mark)
-            it.withAnswer(task, mark).copy(offlineMarks = queue.snapshot())
+            val photos = photosAnswered(it.photos, given.taskId, given.day)
+            it.withAnswer(task, mark).copy(photos = photos, offlineMarks = queue.snapshot())
         }
         requestSync()
     }
@@ -571,7 +652,11 @@ class GardenStore(
         return sync
     }
 
-    private fun freshSession(): GardenerSession? {
+    /**
+     * Answers the held session, renewed once it has expired, or null when it cannot be used now. Only
+     * the sync and the photo pass after it call this, one at a time.
+     */
+    fun freshSession(): GardenerSession? {
         val held = (sessionState as? SessionState.SignedIn)?.session ?: return null
         val refreshed = refreshHeldSession(services, held, Instant.now().toEpochMilli())
         if (refreshed != held) settleRefresh(held, refreshed)
@@ -626,7 +711,7 @@ class GardenStore(
         val hadGarden = book.gardenSaved
         var changedMeanwhile = false
         val after =
-            keep {
+            keepDroppingPhotos {
                 val now = it.phoneGarden().drafts
                 changedMeanwhile = it.ledger != ledger || now != sent
                 val drafts = sync.drafts
@@ -683,8 +768,6 @@ private fun dropLeftoverLocalSession(sessions: SessionStore): SessionStore {
     if (isLocalSession(sessions.read())) sessions.clear()
     return sessions
 }
-
-private val PHOTO_TILTS = listOf(-7f, 4f, -3f, 6f)
 
 private fun PhoneBook.withoutSampleCoaching(): PhoneBook = copy(pending = withoutSampleCoaching(pending))
 

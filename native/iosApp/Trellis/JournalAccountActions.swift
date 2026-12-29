@@ -24,7 +24,7 @@ extension JournalSession {
         garden = .empty()
         pendingTasks = []
         diaryDays = []
-        photos = []
+        removeEveryPhoto()
         weather = nil
     }
 

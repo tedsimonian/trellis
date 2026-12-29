@@ -14,7 +14,7 @@ final class JournalSession: ObservableObject {
     @Published var weather: WeatherReading?
     @Published var pendingTasks: [JournalCard] = []
     @Published var diaryDays: [JournalDiaryDay] = []
-    @Published var photos: [TapedPhoto] = []
+    @Published var photos: [JournalPhoto] = []
     @Published var offline = false
     @Published var accountCheck = AccountCheck.settled
     @Published var gardenConflict: GardenConflict?
@@ -34,7 +34,7 @@ final class JournalSession: ObservableObject {
     @Published var writtenReason = ""
     @Published var shortNote = ""
     @Published var loadingStage = 0
-    @Published var openedPhoto: TapedPhoto?
+    @Published var openedPhoto: JournalPhoto?
     @Published var email = ""
     @Published var password = ""
     @Published var signInFailed = false
@@ -49,6 +49,7 @@ final class JournalSession: ObservableObject {
     let phoneLocation: PhoneLocationServing
     let sessionStore: SessionStore
     let live: LiveServices
+    let photoFolder: PhotoFolder
     let monitor = NWPathMonitor()
     let offlineQueue = OfflineQueue()
     var ledger = GardenLedgerKt.emptyGardenLedger(ownerId: nil)
@@ -88,7 +89,8 @@ final class JournalSession: ObservableObject {
         journal: GardenJournalServing,
         phoneLocation: PhoneLocationServing,
         sessionStore: SessionStore,
-        live: LiveServices
+        live: LiveServices,
+        photoFolder: PhotoFolder = .ofThisPhone()
     ) {
         self.places = places
         self.weatherService = weatherService
@@ -97,6 +99,7 @@ final class JournalSession: ObservableObject {
         self.phoneLocation = phoneLocation
         self.sessionStore = sessionStore
         self.live = live
+        self.photoFolder = photoFolder
         restore()
         watchNetwork()
         pingServices()
@@ -115,11 +118,6 @@ final class JournalSession: ObservableObject {
     var gardenTimezone: String? { garden.place?.timezone }
 
     var gardenDayKey: String { JournalDayFormat.key(Date(), timezone: gardenTimezone) }
-
-    func photosForToday() -> [TapedPhoto] {
-        guard let taskId = todayTask?.id else { return [] }
-        return photos.filter { $0.taskId == taskId || $0.taskId.isEmpty }
-    }
 
     var openingRoute: JournalRoute {
         JournalBridge.openingRoute(store: sessionStore, garden: garden)

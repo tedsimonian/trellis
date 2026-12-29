@@ -209,6 +209,9 @@
     <string name="delete_account_garden_ask">The garden on your account and its diary will be deleted.</string>
     <string name="go_back">Go back</string>
     <string name="delete_garden_ask">Delete this garden?</string>
+    <string name="remove_photo">Remove</string>
+    <string name="keep_photo">Keep this photo</string>
+    <string name="remove_photo_ask">This photo will be removed from your journal and your account.</string>
     <string name="remove_plant_ask">Remove %1$s?</string>
     <string name="sign_out">Sign out</string>
     <string name="footnote_cover">A cover is a cloth or sheet that keeps frost off the plants.</string>

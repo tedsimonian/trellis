@@ -18,6 +18,7 @@ class FakeAccountHttp(
     private val spaces = linkedMapOf<String, Map<String, JsonValue>>()
     private val containers = linkedMapOf<String, Map<String, JsonValue>>()
     val plantings = linkedMapOf<String, Map<String, JsonValue>>()
+    val photoIds = linkedSetOf<String>()
     var answers = mutableListOf<Map<String, JsonValue>>()
     var reachable = true
 
@@ -30,6 +31,7 @@ class FakeAccountHttp(
     fun containerCount(): Int = containers.size
 
     fun forgetGarden() {
+        photoIds.clear()
         spaces.clear()
         containers.clear()
         plantings.clear()
@@ -55,10 +57,12 @@ class FakeAccountHttp(
                 ?.asObject()
                 .orEmpty()
         if (path.startsWith("/garden/plantings/")) return removePlanting(path)
+        if (path.startsWith("/journal/photos/")) return answerPhoto(request.method, photoIdIn(path))
         return when ("${request.method} $path") {
             "GET /garden" -> HttpResponse(OK, gardenText())
             "POST /garden" -> saveGarden(body)
             "DELETE /garden" -> HttpResponse(OK, "{}").also { forgetGarden() }
+            "GET /journal/photos" -> HttpResponse(OK, photosText())
             "POST /garden/spaces" -> if (spaces.size < spaceLimit) addRow(spaces, body) else HttpResponse(PLAN_FULL, "{}")
             "POST /garden/containers" -> addRow(containers, body)
             "POST /garden/plantings" -> addPlanting(body)
@@ -66,6 +70,19 @@ class FakeAccountHttp(
             else -> HttpResponse(REFUSED, "{}")
         }
     }
+
+    private fun answerPhoto(
+        method: String,
+        photoId: String,
+    ): HttpResponse {
+        if (method == "DELETE") photoIds -= photoId else photoIds += photoId
+        return HttpResponse(OK, "{}")
+    }
+
+    private fun photoIdIn(path: String): String = path.removePrefix("/journal/photos/").substringBefore("?")
+
+    private fun photosText(): String =
+        photoIds.joinToString(",", """{"photos":[""", "]}") { """{"id":"$it","local_date":"2026-12-29","task_id":null}""" }
 
     private fun removePlanting(path: String): HttpResponse {
         plantings.remove(path.substringAfterLast("/"))

@@ -149,6 +149,7 @@ enum JournalCopy {
     static let keepThisReason = String(localized: "Keep this reason")
     static let shortNote = String(localized: "A short note")
     static let addAPhoto = String(localized: "Add a photo")
+    static let gardenPhoto = String(localized: "Garden photo")
     static let close = String(localized: "Close")
     static let change = String(localized: "Change")
     static let laterTasksRedo = String(localized: "Later tasks may be redone.")
@@ -169,6 +170,11 @@ enum JournalCopy {
     static let keepAccount = String(localized: "Keep my account")
     static let keepGarden = String(localized: "Keep my garden")
     static let keepPlant = String(localized: "Keep this plant")
+    static let removePhoto = String(localized: "Remove")
+    static let keepPhoto = String(localized: "Keep this photo")
+    static let removePhotoAsk = String(
+        localized: "This photo will be removed from your journal and your account."
+    )
     static let deleteGardenAsk = String(localized: "Delete this garden?")
     static let plantsNeedChoosing = String(localized: "A plant needs choosing again")
     static let containerUnfinished = String(

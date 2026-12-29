@@ -292,6 +292,12 @@ class LiveServices(
         return ApiClient(url, http)
     }
 
+    fun photos(session: GardenerSession?): PhotoClient? {
+        val url = env.apiUrl ?: return null
+        val token = sessionAccessToken(session) ?: return null
+        return PhotoClient(url, http, token)
+    }
+
     /**
      * Opens only the live paths this build can reach. A path that needs a missing key or session is
      * left uncalled.
