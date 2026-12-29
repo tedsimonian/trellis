@@ -92,8 +92,8 @@ android {
             libs.versions.androidTargetSdk
                 .get()
                 .toInt()
-        versionCode = 1
-        versionName = "0.1.0-beta"
+        versionCode = 2
+        versionName = "0.1.0-beta.0"
         for (key in publicEnvKeys) {
             buildConfigField("String", key, quoted(publicBuildValue(key)))
         }
