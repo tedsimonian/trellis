@@ -159,7 +159,7 @@
 "Keep my garden" = "Keep my garden";
 "Keep this plant" = "Keep this plant";
 "Delete this garden?" = "Delete this garden?";
-"Version 0.1.0-beta" = "Version 0.1.0-beta";
+"Version %@" = "Version %@";
 "How to cover" = "How to cover";
 "How to water" = "How to water";
 "How to do this" = "How to do this";

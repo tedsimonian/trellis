@@ -107,6 +107,7 @@ flowchart LR
 
   subgraph settings_pages [Settings]
     settings["Settings: themes, units, notifications, this garden, delete account, app version<br/>✗ unproven"]:::unproven
+    settings_version["The installed app version on iPhone<br/>✓ InstalledVersionTests.swift"]
     settings_themes["Journal themes<br/>✗ unproven"]:::unproven
     settings_units["Units for temperature and length<br/>✗ unproven"]:::unproven
     settings_notifications["Notifications on or off<br/>✗ unproven"]:::unproven
@@ -121,6 +122,7 @@ flowchart LR
   end
 
   today -->|Settings| settings
+  settings -->|below the links| settings_version
   settings -->|Journal themes| settings_themes
   settings -->|Units| settings_units
   settings -->|Notifications| settings_notifications

@@ -44,7 +44,7 @@ struct SettingsView: View {
                     WrittenLink(title: JournalCopy.openSourceLicences, theme: session.theme) {
                         openSitePage(SitePagesKt.SITE_PAGE_LICENCES)
                     }
-                    Text(JournalCopy.versionLine)
+                    Text(JournalCopy.versionLine(installedAppVersion()))
                         .font(JournalFont.hand(JournalMeasure.handwrittenSmall))
                         .foregroundStyle(session.theme.muted)
                         .padding(.top, 12)

@@ -273,8 +273,8 @@ enum NotificationSwitch {
     }
 }
 
-func installedAppVersion() -> String {
-    Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+func installedAppVersion(in bundle: Bundle = .main) -> String {
+    bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
 }
 
 func publicEnvFromBundle() -> PartialPublicEnv {
