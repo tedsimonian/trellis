@@ -62,20 +62,30 @@ extension JournalSession {
         }
     }
 
-    func addPlant(_ name: String) {
+    /// Adds a plant, or puts it in place of the one being chosen again. `startMethod` is
+    /// `START_SEEDS`, `START_YOUNG_PLANTS` or `START_OTHER`, and only the last keeps the note. In a
+    /// saved garden, nil saves the plant with no answer, because setup's answer covers only the
+    /// plants chosen there.
+    func addPlant(_ name: String, startMethod: String? = nil, startedAsNote: String? = nil) {
+        let start = startMethod.map { method in
+            PlantStart(
+                method: method,
+                note: SetupDraftKt.startedAsNoteFor(startMethod: method, written: startedAsNote)
+            )
+        }
         if let earlierName = plantToReplace {
-            replacePlant(earlierName, with: name)
+            replacePlant(earlierName, with: name, start: start)
             return
         }
         updateSpace { space in
             guard !space.plants.contains(name), gardenPlantCount() < FreeAccount.plantLimit else { return }
-            space.add(plant: name, start: startOfAddedPlant)
+            space.add(plant: name, start: start ?? startOfAddedPlant)
         }
     }
 
-    /// Setup asks how its plants start. The garden book does not ask yet, so it must not guess.
-    private var startOfAddedPlant: String? {
-        garden.setupComplete ? SetupDraftKt.START_NOT_ASKED : nil
+    /// Setup asks once for all its plants. A plant added later has no answer unless one is given.
+    private var startOfAddedPlant: PlantStart? {
+        garden.setupComplete ? PlantStart(method: SetupDraftKt.START_NOT_ASKED) : nil
     }
 
     /// Opens the plant list to choose a plant the account could not name. The earlier plant stays
@@ -99,7 +109,7 @@ extension JournalSession {
         containerToFinish = nil
     }
 
-    private func replacePlant(_ earlierName: String, with name: String) {
+    private func replacePlant(_ earlierName: String, with name: String, start: PlantStart?) {
         let alreadyHeld = garden.spaces.contains { $0.plants.contains(name) }
         for index in garden.spaces.indices {
             garden.spaces[index].plants = garden.spaces[index].plants.compactMap { plant in
@@ -107,16 +117,16 @@ extension JournalSession {
                 return alreadyHeld ? nil : name
             }
         }
-        if !alreadyHeld { keepStart(of: earlierName, for: name) }
+        if !alreadyHeld { giveStart(start, to: name, inPlaceOf: earlierName) }
         garden.addingFromBook = false
         route = .garden
         persist()
         sendGardenChange()
     }
 
-    private func keepStart(of earlierName: String, for name: String) {
+    private func giveStart(_ start: PlantStart?, to name: String, inPlaceOf earlierName: String) {
         for index in garden.spaces.indices {
-            garden.spaces[index].plantStarts[name] = garden.spaces[index].plantStarts[earlierName]
+            garden.spaces[index].plantStarts[name] = start ?? garden.spaces[index].plantStarts[earlierName]
         }
     }
 

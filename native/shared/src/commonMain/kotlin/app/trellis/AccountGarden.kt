@@ -20,6 +20,7 @@ data class AccountPlanting(
     val plantId: String,
     val name: String,
     val startMethod: String?,
+    val startedAsNote: String?,
 )
 
 data class AccountGarden(
@@ -130,6 +131,7 @@ private fun plantingIn(fields: Map<String, JsonValue>): AccountPlanting? {
         plantId = plantId,
         name = fields.stringField("name") ?: plantId,
         startMethod = startMethodFrom(fields.stringField("started_as")),
+        startedAsNote = fields.stringField("started_as_note"),
     )
 }
 
@@ -137,10 +139,13 @@ private const val STARTED_AS_SEED = "seed"
 
 private const val STARTED_AS_YOUNG_PLANT = "young_plant"
 
+private const val STARTED_AS_OTHER = "other"
+
 private fun startMethodFrom(startedAs: String?): String? =
     when (startedAs) {
         STARTED_AS_SEED -> START_SEEDS
         STARTED_AS_YOUNG_PLANT -> START_YOUNG_PLANTS
+        STARTED_AS_OTHER -> START_OTHER
         else -> null
     }
 
@@ -148,6 +153,7 @@ internal fun startedAsFrom(startMethod: String?): String? =
     when (startMethod) {
         START_SEEDS -> STARTED_AS_SEED
         START_YOUNG_PLANTS -> STARTED_AS_YOUNG_PLANT
+        START_OTHER -> STARTED_AS_OTHER
         else -> null
     }
 

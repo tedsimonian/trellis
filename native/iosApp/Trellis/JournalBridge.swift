@@ -52,14 +52,7 @@ enum JournalBridge {
             exposure: exposure(space.kind),
             outdoorsPlace: space.outdoorPlace?.rawValue,
             greenhouseKind: space.greenhousePlace?.rawValue,
-            plants: space.plants.map { name in
-                DraftPlant(
-                    cropSlug: cropSlug(name),
-                    name: name,
-                    startMethod: space.plantStarts[name] ?? garden.startMethod,
-                    containerIndex: 0
-                )
-            },
+            plants: space.plants.map { draftPlant($0, start: space.plantStarts[$0], in: garden) },
             startMethod: garden.startMethod,
             container: draftContainer(space.container),
             extraContainers: space.extraContainers.map(draftContainer),
@@ -67,7 +60,18 @@ enum JournalBridge {
             timeAmount: time.amount,
             timeUnit: time.unit,
             timePeriod: time.period,
-            reviewAccepted: garden.reviewAccepted
+            reviewAccepted: garden.reviewAccepted,
+            startedAsNote: garden.startedAsNote
+        )
+    }
+
+    private static func draftPlant(_ name: String, start: PlantStart?, in garden: GardenDraft) -> DraftPlant {
+        DraftPlant(
+            cropSlug: cropSlug(name),
+            name: name,
+            startMethod: start?.method ?? garden.startMethod,
+            containerIndex: 0,
+            startedAsNote: start == nil ? garden.startedAsNote : start?.note
         )
     }
 

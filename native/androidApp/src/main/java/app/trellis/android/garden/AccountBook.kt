@@ -54,9 +54,22 @@ fun PhoneBook.withPlantReplaced(
                 plants =
                     draft.plants.mapNotNull { plant ->
                         when {
-                            plant.name != earlierName -> plant
-                            alreadyHeld -> null
-                            else -> plant.copy(cropSlug = chosen.cropSlug, name = chosen.name)
+                            plant.name != earlierName -> {
+                                plant
+                            }
+
+                            alreadyHeld -> {
+                                null
+                            }
+
+                            else -> {
+                                plant.copy(
+                                    cropSlug = chosen.cropSlug,
+                                    name = chosen.name,
+                                    startMethod = chosen.startMethod ?: plant.startMethod,
+                                    startedAsNote = if (chosen.startMethod == null) plant.startedAsNote else chosen.startedAsNote,
+                                )
+                            }
                         }
                     },
             )

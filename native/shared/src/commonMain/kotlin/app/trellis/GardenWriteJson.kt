@@ -168,11 +168,14 @@ private fun plantingFields(
     plant: LedgerPlant,
     draft: SetupDraft,
 ): Map<String, JsonValue> {
-    val drafted = draft.plants.find { it.name == plant.name }
+    val own = draft.plants.find { it.name == plant.name && it.startMethod != null }
+    val startMethod = own?.startMethod ?: draft.startMethod
+    val note = if (own != null) own.startedAsNote else draft.startedAsNote
     return mapOf(
         "id" to jsonStringValue(plant.id),
         "plant_id" to jsonStringValue(plant.plantId),
-        "started_as" to jsonTextOrNull(startedAsFrom(drafted?.startMethod ?: draft.startMethod)),
+        "started_as" to jsonTextOrNull(startedAsFrom(startMethod)),
+        "started_as_note" to jsonTextOrNull(startedAsNoteFor(startMethod, note)),
     )
 }
 

@@ -49,17 +49,20 @@ internal fun mergeGarden(
 private fun unseenSpace(
     garden: AccountGarden,
     space: AccountSpace,
-): MergedSpace =
-    MergedSpace(
+): MergedSpace {
+    val answered = garden.plantings.find { it.spaceId == space.id && it.startMethod != null }
+    return MergedSpace(
         ledger = LedgerSpace(id = space.id),
         draft =
             garden.answers.copy(
                 exposure = space.exposure,
                 outdoorsPlace = space.outdoorsPlace,
                 greenhouseKind = space.greenhouseKind,
-                startMethod = garden.plantings.filter { it.spaceId == space.id }.firstNotNullOfOrNull { it.startMethod },
+                startMethod = answered?.startMethod ?: START_NOT_ASKED,
+                startedAsNote = answered?.startedAsNote,
             ),
     )
+}
 
 private fun mergeSpace(
     garden: AccountGarden,
@@ -154,6 +157,7 @@ private fun mergeDraftPlants(
                     name = plant.name,
                     startMethod = planting.startMethod ?: START_NOT_ASKED,
                     containerIndex = containerIds.indexOf(planting.containerId).coerceAtLeast(0),
+                    startedAsNote = planting.startedAsNote,
                 )
             }
     return kept + added

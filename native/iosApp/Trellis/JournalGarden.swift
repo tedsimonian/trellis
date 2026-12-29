@@ -42,6 +42,7 @@ struct GardenDraft: Codable, Equatable {
     var alreadyGrowing: Bool?
     var existingDescription: String
     var startMethod: String?
+    var startedAsNote: String?
     var spacesSeen: Bool
     var timeChosen: Bool
     var reviewAccepted: Bool
@@ -79,6 +80,7 @@ struct GardenDraft: Codable, Equatable {
         alreadyGrowing: Bool?,
         existingDescription: String,
         startMethod: String?,
+        startedAsNote: String? = nil,
         spacesSeen: Bool,
         timeChosen: Bool,
         reviewAccepted: Bool,
@@ -94,6 +96,7 @@ struct GardenDraft: Codable, Equatable {
         self.alreadyGrowing = alreadyGrowing
         self.existingDescription = existingDescription
         self.startMethod = startMethod
+        self.startedAsNote = startedAsNote
         self.spacesSeen = spacesSeen
         self.timeChosen = timeChosen
         self.reviewAccepted = reviewAccepted
@@ -112,6 +115,7 @@ struct GardenDraft: Codable, Equatable {
         alreadyGrowing = try container.decodeIfPresent(Bool.self, forKey: .alreadyGrowing)
         existingDescription = try container.decodeIfPresent(String.self, forKey: .existingDescription) ?? ""
         startMethod = try container.decodeIfPresent(String.self, forKey: .startMethod)
+        startedAsNote = try container.decodeIfPresent(String.self, forKey: .startedAsNote)
         spacesSeen = try container.decodeIfPresent(Bool.self, forKey: .spacesSeen) ?? false
         timeChosen = try container.decodeIfPresent(Bool.self, forKey: .timeChosen) ?? false
         reviewAccepted = try container.decodeIfPresent(Bool.self, forKey: .reviewAccepted) ?? false

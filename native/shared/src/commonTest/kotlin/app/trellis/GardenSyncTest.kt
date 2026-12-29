@@ -6,7 +6,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class GardenSyncTest {
-    private val http = FakeAccountHttp(setOf("basil", "bean", "mint"))
+    private val http = FakeAccountHttp(setOf("basil", "bean", "mint", "cosmos", "kale"))
     private val account = AccountApi(ApiClient("https://example.test", http), "session-token")
     private val catalogue = listOf(CataloguePlant("bean", "Beans", adviceWithheld = false, placeNeeds = null))
 
@@ -200,20 +200,25 @@ class GardenSyncTest {
     }
 
     @Test
-    fun aPlantNobodyAskedAboutIsSavedWithNoAnswer() {
-        val added = DraftPlant("mint", "Mint", START_NOT_ASKED)
-        val draft = gardenDraft("Basil").let { it.copy(plants = it.plants + added) }
+    fun eachPlantKeepsItsOwnStartAnswer() {
+        val notAsked = DraftPlant("mint", "Mint", START_NOT_ASKED)
+        val bought = DraftPlant("cosmos", "Cosmos", START_YOUNG_PLANTS, startedAsNote = "not for this answer")
+        val moved = DraftPlant("kale", "Kale", START_OTHER, startedAsNote = " Moved from my old garden ")
+        val draft = gardenDraft("Basil").let { it.copy(plants = it.plants + notAsked + bought + moved) }
         sync(listOf(draft), GardenLedger())
-        val starts = http.plantings.values.associate { it.stringField("plant_id") to it.stringField("started_as") }
-        assertEquals(mapOf<String?, String?>("basil" to "seed", "mint" to null), starts)
-        val restored = syncGarden(account, emptyList(), GardenLedger())
-        assertEquals(
-            listOf(START_SEEDS, START_NOT_ASKED),
-            restored.drafts!!
-                .single()
-                .plants
-                .map { it.startMethod },
-        )
+        val sent = http.plantings.values.map { it.stringField("started_as") to it.stringField("started_as_note") }
+        assertEquals(listOf("seed" to null, null to null, "young_plant" to null, "other" to "Moved from my old garden"), sent)
+        val restored = syncGarden(account, emptyList(), GardenLedger()).drafts!!.single().plants
+        assertEquals(listOf(START_SEEDS, START_NOT_ASKED, START_YOUNG_PLANTS, START_OTHER), restored.map { it.startMethod })
+        assertEquals("Moved from my old garden", restored.last().startedAsNote)
+    }
+
+    @Test
+    fun setupsOwnWordsGoWithEveryPlantChosenThere() {
+        val draft = gardenDraft("Basil", "Mint").copy(startMethod = START_OTHER, startedAsNote = "x".repeat(STARTED_AS_NOTE_LIMIT + 1))
+        sync(listOf(draft), GardenLedger())
+        val notes = http.plantings.values.map { it.stringField("started_as_note") }
+        assertEquals(List(2) { "x".repeat(STARTED_AS_NOTE_LIMIT) }, notes)
     }
 
     @Test

@@ -123,6 +123,7 @@ private fun setupToJson(setup: SetupDraft): JSONObject =
         .put("greenhouseKind", setup.greenhouseKind)
         .put("plants", JSONArray(setup.plants.map(::plantToJson)))
         .put("startMethod", setup.startMethod)
+        .put("startedAsNote", setup.startedAsNote)
         .put("container", setup.container?.let(::containerToJson))
         .put("extraContainers", JSONArray(setup.extraContainers.map(::containerToJson)))
         .put("spacesSeen", setup.spacesSeen)
@@ -142,6 +143,7 @@ private fun setupFromJson(json: JSONObject): SetupDraft =
         greenhouseKind = json.optString("greenhouseKind").ifEmpty { null },
         plants = json.optJSONArray("plants").objects(::plantFromJson),
         startMethod = json.optString("startMethod").ifEmpty { null },
+        startedAsNote = json.optString("startedAsNote").ifEmpty { null },
         container = json.optJSONObject("container")?.let(::containerFromJson),
         extraContainers = json.optJSONArray("extraContainers").objects(::containerFromJson),
         spacesSeen = json.optBoolean("spacesSeen"),
@@ -177,6 +179,7 @@ private fun plantToJson(plant: DraftPlant): JSONObject =
         .put("cropSlug", plant.cropSlug)
         .put("name", plant.name)
         .put("startMethod", plant.startMethod)
+        .put("startedAsNote", plant.startedAsNote)
         .put("containerIndex", plant.containerIndex)
 
 private fun plantFromJson(json: JSONObject): DraftPlant =
@@ -184,6 +187,7 @@ private fun plantFromJson(json: JSONObject): DraftPlant =
         cropSlug = json.optString("cropSlug"),
         name = json.optString("name"),
         startMethod = json.optString("startMethod").ifEmpty { null },
+        startedAsNote = json.optString("startedAsNote").ifEmpty { null },
         containerIndex = json.optInt("containerIndex"),
     )
 

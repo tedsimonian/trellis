@@ -209,13 +209,18 @@ enum LengthFormat {
     }
 }
 
+struct PlantStart: Codable, Equatable {
+    var method: String
+    var note: String?
+}
+
 struct JournalSpace: Codable, Equatable, Identifiable {
     var id: UUID
     var kind: SpaceKind?
     var outdoorPlace: OutdoorPlace?
     var greenhousePlace: JournalGreenhouse?
     var plants: [String]
-    var plantStarts: [String: String]
+    var plantStarts: [String: PlantStart]
     var container: JournalPot
     var extraContainers: [JournalPot]
 
@@ -227,7 +232,7 @@ struct JournalSpace: Codable, Equatable, Identifiable {
         plants: [String],
         container: JournalPot,
         extraContainers: [JournalPot],
-        plantStarts: [String: String] = [:]
+        plantStarts: [String: PlantStart] = [:]
     ) {
         self.id = id
         self.kind = kind
@@ -248,7 +253,7 @@ struct JournalSpace: Codable, Equatable, Identifiable {
         plants = try container.decodeIfPresent([String].self, forKey: .plants) ?? []
         self.container = try container.decodeIfPresent(JournalPot.self, forKey: .container) ?? .blank()
         extraContainers = try container.decodeIfPresent([JournalPot].self, forKey: .extraContainers) ?? []
-        plantStarts = try container.decodeIfPresent([String: String].self, forKey: .plantStarts) ?? [:]
+        plantStarts = try container.decodeIfPresent([String: PlantStart].self, forKey: .plantStarts) ?? [:]
     }
 
     static func blank() -> JournalSpace {
@@ -274,7 +279,7 @@ struct JournalSpace: Codable, Equatable, Identifiable {
     }
 
     /// Adds a plant. With no start of its own it takes the answer setup asked for all its plants.
-    mutating func add(plant: String, start: String?) {
+    mutating func add(plant: String, start: PlantStart?) {
         plants.append(plant)
         plantStarts[plant] = start
     }

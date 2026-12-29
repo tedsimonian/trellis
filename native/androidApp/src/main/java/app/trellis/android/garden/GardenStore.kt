@@ -26,6 +26,9 @@ import app.trellis.OfflineMark
 import app.trellis.OfflineQueue
 import app.trellis.PlaceLookup
 import app.trellis.START_NOT_ASKED
+import app.trellis.START_OTHER
+import app.trellis.START_SEEDS
+import app.trellis.START_YOUNG_PLANTS
 import app.trellis.SessionState
 import app.trellis.SessionStore
 import app.trellis.SetupDraft
@@ -52,6 +55,7 @@ import app.trellis.prepareGarden
 import app.trellis.sendAnswers
 import app.trellis.sessionAccessToken
 import app.trellis.sessionStateFrom
+import app.trellis.startedAsNoteFor
 import app.trellis.syncGarden
 import app.trellis.withoutSampleCoaching
 import java.time.Instant
@@ -260,22 +264,38 @@ class GardenStore(
         plantToReplace = name
     }
 
-    fun togglePlant(name: String) {
+    /**
+     * Adds a plant to a garden that is already saved, or puts it in place of the one being chosen
+     * again. Setup's answer covers only the plants chosen there, so it is never used here.
+     *
+     * @param startMethod - [START_SEEDS], [START_YOUNG_PLANTS] or [START_OTHER]. Null saves the plant with no
+     * answer.
+     * @param startedAsNote - the gardener's own words, kept only with [START_OTHER].
+     */
+    fun addPlant(
+        name: String,
+        startMethod: String? = null,
+        startedAsNote: String? = null,
+    ) {
+        val note = startedAsNoteFor(startMethod, startedAsNote)
+        val chosen = DraftPlant(cropSlug(name), name, startMethod, startedAsNote = note)
         plantToReplace?.let { earlierName ->
-            update { it.withPlantReplaced(earlierName, DraftPlant(cropSlug(name), name)) }
+            update { it.withPlantReplaced(earlierName, chosen) }
             return go(Destination.GardenBook)
         }
         val drafts = book.drafts()
-        val startMethod = if (book.gardenSaved) START_NOT_ASKED else null
-        updateSetup { draft ->
-            val plants = draft.plants.toMutableList()
-            val index = plants.indexOfFirst { it.name == name }
-            if (index >= 0) {
-                plants.removeAt(index)
-            } else if (canAddPlant(drafts)) {
-                plants += DraftPlant(cropSlug(name), name, startMethod = startMethod)
-            }
-            draft.copy(plants = plants)
+        val alreadyHeld = drafts.any { draft -> draft.plants.any { it.name == name } }
+        if (alreadyHeld || !canAddPlant(drafts)) return
+        updateSetup { it.copy(plants = it.plants + chosen.copy(startMethod = startMethod ?: START_NOT_ASKED)) }
+    }
+
+    fun togglePlant(name: String) {
+        if (plantToReplace != null) return addPlant(name)
+        val drafts = book.drafts()
+        when {
+            book.setup.plants.any { it.name == name } -> removeSavedPlant(name)
+            book.gardenSaved -> addPlant(name)
+            canAddPlant(drafts) -> updateSetup { it.copy(plants = it.plants + DraftPlant(cropSlug(name), name)) }
         }
     }
 
@@ -369,7 +389,10 @@ class GardenStore(
     }
 
     fun deleteGarden() {
-        keep { it.withoutGarden().copy(ledger = ledgerAfterGardenDeleted(it.ledger)) }
+        keep {
+            queue.restore(emptyList())
+            it.withoutGarden().copy(ledger = ledgerAfterGardenDeleted(it.ledger), offlineMarks = emptyList())
+        }
         destination = Destination.SetupLocation
         requestSync()
     }

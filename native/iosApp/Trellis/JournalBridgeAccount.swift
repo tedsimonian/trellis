@@ -19,7 +19,10 @@ extension JournalBridge {
         garden.place = answers.location.map(phonePlace) ?? held.place
         garden.alreadyGrowing = answers.alreadyGrowing?.boolValue
         garden.existingDescription = answers.existingDescription ?? ""
-        garden.startMethod = answers.startMethod ?? held.startMethod
+        if let startMethod = answers.startMethod {
+            garden.startMethod = startMethod
+            garden.startedAsNote = answers.startedAsNote
+        }
         if !held.setupComplete, let time = journalTime(from: answers) {
             garden.time = time
             garden.timeChosen = true
@@ -62,8 +65,10 @@ extension JournalBridge {
         )
     }
 
-    private static func starts(of plants: [DraftPlant]) -> [String: String] {
-        let pairs = plants.compactMap { plant in plant.startMethod.map { (plant.name, $0) } }
+    private static func starts(of plants: [DraftPlant]) -> [String: PlantStart] {
+        let pairs = plants.compactMap { plant in
+            plant.startMethod.map { (plant.name, PlantStart(method: $0, note: plant.startedAsNote)) }
+        }
         return Dictionary(pairs, uniquingKeysWith: { first, _ in first })
     }
 

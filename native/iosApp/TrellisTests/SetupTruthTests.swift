@@ -70,14 +70,16 @@ func theTimeComesBackAsTyped(period: TimePeriod) {
     #expect(restored.time == garden.time)
 }
 
-@Test func aPlantNobodyAskedAboutKeepsNoAnswer() {
+@Test func eachPlantKeepsItsOwnStartAnswer() {
     var garden = answeredGarden()
-    garden.spaces[0].add(plant: "Mint", start: SetupDraftKt.START_NOT_ASKED)
+    garden.spaces[0].add(plant: "Mint", start: PlantStart(method: SetupDraftKt.START_NOT_ASKED))
+    garden.spaces[0].add(plant: "Kale", start: PlantStart(method: SetupDraftKt.START_OTHER, note: "A gift"))
     let drafts = JournalBridge.setupDrafts(from: garden)
-    let expected = [JournalStart.seeds, SetupDraftKt.START_NOT_ASKED]
+    let expected = [JournalStart.seeds, SetupDraftKt.START_NOT_ASKED, SetupDraftKt.START_OTHER]
     #expect(drafts[0].plants.map(\.startMethod) == expected)
-    let restored = JournalBridge.garden(.empty(), holding: drafts)
-    #expect(JournalBridge.setupDrafts(from: restored)[0].plants.map(\.startMethod) == expected)
+    let restored = JournalBridge.setupDrafts(from: JournalBridge.garden(.empty(), holding: drafts))
+    #expect(restored[0].plants.map(\.startMethod) == expected)
+    #expect(restored[0].plants.map(\.startedAsNote) == [nil, nil, "A gift"])
 }
 
 @Test func anUnfinishedContainerKeepsItsPlaceInTheGarden() {
