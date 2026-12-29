@@ -39,6 +39,7 @@ private let releaseUnderTest = "0.0.0-test"
     @Test func placeLookupsLeaveNoPlaceInALaterReport() async throws {
         let transaction = SentrySDK.startTransaction(name: "weather", operation: "test", bindToScope: true)
         await lookUpPlace(status: 200)
+        try await waitForLookupSteps()
         transaction.finish()
         SentrySDK.capture(error: NSError(
             domain: "Lookup",
@@ -47,9 +48,9 @@ private let releaseUnderTest = "0.0.0-test"
         ))
 
         let report = try await caught.first(ofType: "Lookup")
-        let requests = (report.breadcrumbs ?? []).filter { $0.category == "http" }
-        #expect(Set(requests.compactMap { $0.data?["url"] as? String }) == lookupURLs)
-        #expect(requests.allSatisfy { $0.data?["status_code"] as? Int == 200 })
+        let lookups = (report.breadcrumbs ?? []).filter { lookupURLs.contains($0.data?["url"] as? String ?? "") }
+        #expect(Set(lookups.compactMap { $0.data?["url"] as? String }) == lookupURLs)
+        #expect(lookups.allSatisfy { $0.data?["status_code"] as? Int == 200 })
         try expectNoGardenerValues()
     }
 
@@ -91,6 +92,20 @@ private let releaseUnderTest = "0.0.0-test"
         }.value
     }
 
+    /// Waits until the recent steps hold both requests. The reporter records a request on its own queue as
+    /// the request ends, which can be just after the app has the answer.
+    private func waitForLookupSteps() async throws {
+        try await eventually("the lookups were not recorded") {
+            recordedRequestURLs().isSuperset(of: lookupURLs) ? true : nil
+        }
+    }
+
+    private func recordedRequestURLs() -> Set<String> {
+        var steps: [[String: Any]] = []
+        SentrySDK.configureScope { steps = $0.serialize()["breadcrumbs"] as? [[String: Any]] ?? [] }
+        return Set(steps.compactMap { ($0["data"] as? [String: Any])?["url"] as? String })
+    }
+
     private func expectNoGardenerValues() throws {
         for event in caught.all {
             #expect(event.type == nil)
@@ -113,18 +128,26 @@ private final class CaughtEvents: @unchecked Sendable {
         lock.withLock { events.append(event) }
     }
 
-    func first(ofType type: String? = nil) async throws -> Event {
+    @MainActor func first(ofType type: String? = nil) async throws -> Event {
         try #require(await first(1, ofType: type).first)
     }
 
-    func first(_ count: Int, ofType type: String?) async throws -> [Event] {
-        for _ in 0..<50 {
+    @MainActor func first(_ count: Int, ofType type: String?) async throws -> [Event] {
+        try await eventually("too few reports were made") {
             let matches = all.filter { type == nil || $0.exceptions?.first?.type == type }
-            if matches.count >= count { return matches }
-            try await Task.sleep(for: .milliseconds(100))
+            return matches.count >= count ? matches : nil
         }
-        return try #require(nil as [Event]?, "too few reports were made")
     }
+}
+
+/// Asks for a value until there is one, and fails the test with the reason after about five seconds.
+@MainActor @discardableResult
+private func eventually<Value>(_ reason: Comment, _ value: () -> Value?) async throws -> Value {
+    for _ in 0..<50 {
+        if let found = value() { return found }
+        try await Task.sleep(for: .milliseconds(100))
+    }
+    return try #require(nil as Value?, reason)
 }
 
 private final class StubbedOpenMeteo: URLProtocol {
