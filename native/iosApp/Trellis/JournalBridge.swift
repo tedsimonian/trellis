@@ -113,40 +113,8 @@ enum JournalBridge {
             title: task.headline,
             detail: task.body,
             instructions: task.instructions,
-            actionName: howToLink(task.headline),
+            actionName: JournalPageKt.howToLink(task: task),
             footnotes: footnotes(for: task)
-        )
-    }
-
-    static func howToLink(_ headline: String) -> String {
-        JournalPageKt.howToLink(headline: headline)
-    }
-
-    static func withoutSampleCards(_ cards: [JournalCard]) -> [JournalCard] {
-        cards.filter { !JournalPageKt.isSampleCoaching(id: $0.id) }
-    }
-
-    static func releasedTask(
-        id: String,
-        headline: String,
-        body: String,
-        day: String
-    ) -> JournalTask {
-        JournalTask(
-            id: id,
-            spaceId: "local",
-            plantingId: nil,
-            headline: headline,
-            body: body,
-            instructions: body,
-            successCriterion: body,
-            templateId: id,
-            status: JournalTaskKt.TASK_STATUS_RELEASED,
-            windowStart: day,
-            windowEnd: day,
-            weatherDependent: true,
-            diaryHeadline: headline,
-            diaryNote: nil
         )
     }
 

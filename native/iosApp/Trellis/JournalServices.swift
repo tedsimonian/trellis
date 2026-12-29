@@ -19,10 +19,6 @@ protocol PlantCatalogueServing: AnyObject {
     func named(_ query: String) -> [String]
 }
 
-protocol GardenJournalServing: AnyObject {
-    func pendingTasks(day: String) -> [JournalTask]
-}
-
 protocol PhoneLocationServing: AnyObject {
     func requestFix() async throws -> (latitude: Double, longitude: Double)
 }
@@ -216,12 +212,6 @@ final class LivePlantCatalogue: PlantCatalogueServing {
         case .greenhouse: GardenKt.EXPOSURE_GREENHOUSE
         case nil: nil
         }
-    }
-}
-
-final class EmptyGardenJournal: GardenJournalServing {
-    func pendingTasks(day: String) -> [JournalTask] {
-        TodayPlanKt.todaysCoaching()
     }
 }
 

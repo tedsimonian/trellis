@@ -14,6 +14,7 @@ extension JournalSession {
             learned = await syncOnce()
         }
         syncing = false
+        askedAccountOn = gardenDayKey
         guard sessionStore.read() != nil else { return }
         gardenConflict = learned?.conflict ?? gardenConflict
         accountCheck = AccountCheckKt.accountCheckAfter(held: accountCheck, sync: learned, phone: phoneGarden())
@@ -77,6 +78,7 @@ extension JournalSession {
             setBookAside(ledger.ownerId ?? unownedBook)
             takeBookBack(userId)
             readBook()
+            askedAccountOn = nil
         }
         if ledger.ownerId == nil {
             ledger = GardenLedgerKt.ledgerOwnedBy(ledger: ledger, ownerId: userId)
@@ -85,7 +87,7 @@ extension JournalSession {
     }
 
     private var holdsSomething: Bool {
-        let hasPages = !diaryDays.isEmpty || !photos.isEmpty || !pendingTasks.isEmpty
+        let hasPages = !diaryDays.isEmpty || !photos.isEmpty || !heldPage.tasks.isEmpty
         let hasAnswers = !offlineQueue.snapshot().isEmpty
         return garden.setupComplete || garden.place != nil || hasPages || hasAnswers
     }
@@ -178,13 +180,13 @@ extension JournalSession {
 
     private func readJournal(_ account: AccountApi, of userId: String) async {
         guard garden.setupComplete, ledger.ownerId == userId else { return }
-        let today = await Task.detached { account.readToday() }.value
+        let askedFor = gardenDayKey
+        let read = await Task.detached { account.readToday() }.value
         let newest = await Task.detached { account.readAnsweredDays(before: nil) }.value ?? []
         let days = await newest + olderDays(account, newest: newest)
         guard garden.setupComplete, ledger.ownerId == userId else { return }
-        if let today {
-            showPending(AccountJournalKt.tasksStillOpen(tasks: today.tasks, marks: offlineQueue.snapshot()))
-            weather = weather ?? today.weather.map(JournalBridge.weatherReading)
+        if let read {
+            keepPage(read, askedFor: askedFor)
         }
         let held = Set(diaryDays.map(\.id))
         let missing = days.filter { !held.contains($0.day) && !$0.answers.isEmpty }

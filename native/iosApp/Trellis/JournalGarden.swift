@@ -125,7 +125,7 @@ struct GardenDraft: Codable, Equatable {
     }
 }
 
-struct Footnote: Codable, Equatable, Identifiable {
+struct Footnote: Equatable, Identifiable {
     var number: Int
     var word: String
     var meaning: String
@@ -133,39 +133,13 @@ struct Footnote: Codable, Equatable, Identifiable {
     var id: Int { number }
 }
 
-struct JournalCard: Codable, Equatable, Identifiable {
+struct JournalCard: Equatable, Identifiable {
     var id: String
     var title: String
     var detail: String
     var instructions: String
     var actionName: String
     var footnotes: [Footnote]
-
-    init(
-        id: String,
-        title: String,
-        detail: String,
-        instructions: String,
-        actionName: String,
-        footnotes: [Footnote]
-    ) {
-        self.id = id
-        self.title = title
-        self.detail = detail
-        self.instructions = instructions
-        self.actionName = actionName
-        self.footnotes = footnotes
-    }
-
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        id = try container.decode(String.self, forKey: .id)
-        title = try container.decode(String.self, forKey: .title)
-        detail = try container.decode(String.self, forKey: .detail)
-        instructions = try container.decodeIfPresent(String.self, forKey: .instructions) ?? detail
-        actionName = try container.decode(String.self, forKey: .actionName)
-        footnotes = try container.decode([Footnote].self, forKey: .footnotes)
-    }
 }
 
 enum TaskOutcome: String, Codable {

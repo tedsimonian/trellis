@@ -39,15 +39,20 @@ struct TodayPageView: View {
 
     private var page: some View {
         VStack(alignment: .leading, spacing: 10) {
-            header
-            if let task = session.todayTask {
-                taskBlock(task)
-            } else {
-                emptyBlock
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    header
+                    if let task = session.todayTask {
+                        taskBlock(task)
+                    } else {
+                        emptyBlock
+                    }
+                    photos
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            photos
-            Spacer()
-            if session.laterTaskWaiting {
+            .scrollBounceBehavior(.basedOnSize)
+            if session.todayPage.anotherTaskWaiting {
                 Text(JournalCopy.anotherTaskWaiting)
                     .font(JournalFont.hand(JournalMeasure.handwrittenBody))
                     .foregroundStyle(session.theme.muted)
@@ -62,7 +67,7 @@ struct TodayPageView: View {
                 session.open(.settings)
             }
         }
-        .gesture(swipe)
+        .simultaneousGesture(swipe)
     }
 
     private var header: some View {
@@ -79,7 +84,7 @@ struct TodayPageView: View {
             Button {
                 session.open(.diary)
             } label: {
-                Text(JournalDayFormat.written(Date(), timezone: session.gardenTimezone))
+                Text(JournalDayFormat.written(session.checkedAt, timezone: session.gardenTimezone))
                     .font(JournalFont.hand(JournalMeasure.handwrittenSmall))
                     .foregroundStyle(session.theme.muted)
                     .frame(maxWidth: .infinity)
@@ -127,12 +132,30 @@ struct TodayPageView: View {
         }
     }
 
+    @ViewBuilder
     private var emptyBlock: some View {
+        let page = session.todayPage
+        if let line = emptyLine(page.kind) {
+            emptyLines(line, offline: page.offline)
+        }
+    }
+
+    /// Answers why today's page holds no task, or nil while the account is still being asked.
+    private func emptyLine(_ kind: TodayPageKind) -> String? {
+        switch kind {
+        case .writtenTasksDone: JournalCopy.writtenTasksDone
+        case .notWrittenYet: JournalCopy.noTasksToday
+        case .couldNotLoad: JournalCopy.couldNotLoad
+        default: nil
+        }
+    }
+
+    private func emptyLines(_ line: String, offline: Bool) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(session.offline ? JournalCopy.couldNotLoad : JournalCopy.writtenTasksDone)
+            Text(line)
                 .font(JournalFont.hand(JournalMeasure.handwrittenTitle))
                 .foregroundStyle(session.theme.ink)
-            if session.offline {
+            if offline {
                 Text(JournalCopy.offlineMore)
                     .font(JournalFont.hand(JournalMeasure.handwrittenBody))
                 Text(JournalCopy.offlineAdvice)
@@ -156,6 +179,8 @@ struct TodayPageView: View {
     private var swipe: some Gesture {
         DragGesture(minimumDistance: 40)
             .onEnded { value in
+                let scrolled = abs(value.translation.height) > abs(value.translation.width)
+                guard !scrolled, session.todayTask != nil else { return }
                 if value.translation.width > 60 {
                     session.markDone()
                 } else if value.translation.width < -60 {

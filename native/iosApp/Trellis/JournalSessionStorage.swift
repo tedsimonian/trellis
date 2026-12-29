@@ -21,9 +21,10 @@ extension JournalSession {
         ledger = GardenLedgerKt.gardenLedgerFrom(text: UserDefaults.standard.string(forKey: ledgerKey))
         garden = decode(gardenKey) ?? .empty()
         diaryDays = decode(diaryKey) ?? []
-        weather = decode(weatherKey)
+        heldWeather = decode(weatherKey)
+        heldWeatherDay = decode(weatherDayKey)
         photos = decode(photosKey) ?? []
-        pendingTasks = JournalBridge.withoutSampleCards(decode(tasksKey) ?? [])
+        heldPage = HeldPageKt.heldPageIn(text: UserDefaults.standard.string(forKey: tasksKey))
     }
 
     func setBookAside(_ ownerId: String) {
@@ -43,7 +44,7 @@ extension JournalSession {
     }
 
     private var bookKeys: [String] {
-        [gardenKey, diaryKey, tasksKey, weatherKey, photosKey, marksKey, ledgerKey]
+        [gardenKey, diaryKey, tasksKey, weatherKey, weatherDayKey, photosKey, marksKey, ledgerKey]
     }
 
     private func asideKey(_ key: String, _ ownerId: String) -> String {
@@ -54,8 +55,9 @@ extension JournalSession {
         encode(garden, key: gardenKey)
         encode(settings, key: settingsKey)
         encode(diaryDays, key: diaryKey)
-        encode(pendingTasks, key: tasksKey)
-        encode(weather, key: weatherKey)
+        UserDefaults.standard.set(HeldPageKt.heldPageText(held: heldPage), forKey: tasksKey)
+        encode(heldWeather, key: weatherKey)
+        encode(heldWeatherDay, key: weatherDayKey)
         encode(photos, key: photosKey)
         UserDefaults.standard.set(GardenLedgerKt.gardenLedgerText(ledger: ledger), forKey: ledgerKey)
         persistMarks()
@@ -83,9 +85,6 @@ extension JournalSession {
                 if wasOffline && path.status == .satisfied {
                     await self?.syncAccount()
                     await self?.refreshWeather()
-                    if let session = self {
-                        session.showPending(session.releasedTasks)
-                    }
                 }
             }
         }
