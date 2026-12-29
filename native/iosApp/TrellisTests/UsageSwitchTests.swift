@@ -23,7 +23,7 @@ private let settleTime = Duration.seconds(1)
 /// run beside those tests.
 extension CrashReportsTests {
     @Test func closingWhileOnSendsALastUsageRecord() async throws {
-        try await openSessionAndWaitForItsRecord()
+        try await openSessionAndLetItsRecordsLeave()
         let sentWhileOpen = CaughtRequests.count
 
         SentrySDK.close()
@@ -33,7 +33,7 @@ extension CrashReportsTests {
 
     @Test func turningSharingOffSendsNoLastRecordAndKeepsNone() async throws {
         defer { UsageSwitch.shared.turn(on: true) }
-        try await openSessionAndWaitForItsRecord()
+        try await openSessionAndLetItsRecordsLeave()
         let sentWhileOn = CaughtRequests.count
 
         UsageSwitch.shared.turn(on: false)
@@ -47,18 +47,18 @@ extension CrashReportsTests {
 
     /// Starts Sentry on the app's own gated session, with the network behind the gate replaced, so
     /// nothing leaves the phone.
-    private func openSessionAndWaitForItsRecord() async throws {
+    private func openSessionAndLetItsRecordsLeave() async throws {
         let configuration = crashReportSession().configuration
         configuration.protocolClasses?.insert(CaughtRequests.self, at: 1)
         SentrySDK.close()
         CaughtRequests.reset()
         SentrySDK.start { options in
             options.dsn = "https://public@crash-reports.invalid/1"
-            options.enableAutoSessionTracking = false
             options.urlSession = URLSession(configuration: configuration)
         }
         SentrySDK.startSession()
         try await CaughtRequests.wait(for: 1)
+        try await Task.sleep(for: settleTime)
     }
 }
 
