@@ -2,6 +2,7 @@ package app.trellis.android.garden
 
 import app.trellis.DayWeather
 import app.trellis.DraftContainer
+import app.trellis.JournalPhoto
 import app.trellis.JournalSettings
 import app.trellis.JournalTask
 import app.trellis.JournalTheme
@@ -10,12 +11,7 @@ import app.trellis.LengthUnit
 import app.trellis.OfflineMark
 import app.trellis.SetupDraft
 import app.trellis.TemperatureUnit
-
-data class TapedPhoto(
-    val uri: String,
-    val tiltDegrees: Float,
-    val taskId: String = "",
-)
+import app.trellis.photoOnlyDays
 
 data class CachedDiaryDay(
     val day: String,
@@ -38,7 +34,7 @@ data class PhoneBook(
     val weather: DayWeather? = null,
     val pending: List<JournalTask> = emptyList(),
     val diary: List<CachedDiaryDay> = emptyList(),
-    val photos: List<TapedPhoto> = emptyList(),
+    val photos: List<JournalPhoto> = emptyList(),
     val offlineMarks: List<OfflineMark> = emptyList(),
     val locationDenied: Boolean = false,
     val measurementsOpen: Boolean = false,
@@ -47,6 +43,17 @@ data class PhoneBook(
     val askedMoreContainers: Boolean = false,
     val pendingContainer: DraftContainer? = null,
 )
+
+/**
+ * Every page the diary can open: the written ones, and earlier days that hold only a photo.
+ */
+fun PhoneBook.diaryPages(today: String): List<CachedDiaryDay> {
+    val photoPages =
+        photoOnlyDays(photos, diary.map { it.day }, today).map { day ->
+            CachedDiaryDay(day = day, weather = null, written = emptyList(), answers = emptyList())
+        }
+    return (diary + photoPages).sortedByDescending { it.day }
+}
 
 fun emptyContainer(): DraftContainer =
     DraftContainer(

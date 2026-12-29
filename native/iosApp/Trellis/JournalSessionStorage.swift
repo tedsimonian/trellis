@@ -10,7 +10,7 @@ extension JournalSession {
         settings = decode(settingsKey) ?? .starting()
         diaryDays = decode(diaryKey) ?? []
         weather = decode(weatherKey)
-        photos = decode(photosKey) ?? []
+        restorePhotos()
         pendingTasks = JournalBridge.withoutSampleCards(decode(tasksKey) ?? [])
         route = openingRoute
         Task {
@@ -27,7 +27,7 @@ extension JournalSession {
         encode(diaryDays, key: diaryKey)
         encode(pendingTasks, key: tasksKey)
         encode(weather, key: weatherKey)
-        encode(photos, key: photosKey)
+        persistPhotos()
         persistMarks()
     }
 

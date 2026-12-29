@@ -10,7 +10,6 @@ import platform.Foundation.NSURLSession
 import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.create
 import platform.Foundation.dataTaskWithRequest
-import platform.Foundation.dataUsingEncoding
 import platform.Foundation.setHTTPBody
 import platform.Foundation.setHTTPMethod
 import platform.Foundation.setValue
@@ -31,10 +30,7 @@ private fun sendWithUrlSession(request: HttpRequest): HttpResponse? {
     for ((name, value) in request.headers) {
         urlRequest.setValue(value, forHTTPHeaderField = name)
     }
-    val body = request.body
-    if (body != null) {
-        urlRequest.setHTTPBody((body as NSString).dataUsingEncoding(NSUTF8StringEncoding))
-    }
+    bodyBytes(request)?.let { urlRequest.setHTTPBody(foundationData(it)) }
     var status: Int? = null
     var text = ""
     val done = dispatch_semaphore_create(0)

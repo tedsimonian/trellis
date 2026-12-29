@@ -1,13 +1,9 @@
 package app.trellis.android.screens
 
-import android.graphics.BitmapFactory
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,17 +20,12 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -43,12 +34,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import app.trellis.DayWeather
 import app.trellis.JournalNote
+import app.trellis.JournalPhoto
 import app.trellis.TemperatureUnit
 import app.trellis.TodayPage
 import app.trellis.TodayPageKind
 import app.trellis.android.R
+import app.trellis.android.garden.CachedDiaryDay
 import app.trellis.android.garden.PhoneBook
-import app.trellis.android.garden.TapedPhoto
 import app.trellis.android.garden.weatherKindOf
 import app.trellis.android.journal.BodySize
 import app.trellis.android.journal.CircledButton
@@ -63,6 +55,8 @@ import app.trellis.android.journal.WeatherDrawing
 import app.trellis.android.journal.journalColors
 import app.trellis.howToLink
 import app.trellis.notesFor
+import app.trellis.photosOnPage
+import java.io.File
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -75,7 +69,8 @@ private const val DOTTED_OFF_PX = 5f
 fun TodayScreen(
     book: PhoneBook,
     page: TodayPage,
-    photos: List<TapedPhoto>,
+    photos: List<JournalPhoto>,
+    photoFile: (String) -> File,
     onDiary: () -> Unit,
     onSettings: () -> Unit,
     onDidIt: (String) -> Unit,
@@ -88,7 +83,6 @@ fun TodayScreen(
     var notDone by remember { mutableStateOf(false) }
     var reason by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
-    var openPhoto by remember { mutableStateOf<String?>(null) }
     var openNote by remember { mutableStateOf<JournalNote?>(null) }
     var swipe by remember { mutableFloatStateOf(0f) }
     val notes = task?.let(::notesFor).orEmpty()
@@ -149,7 +143,7 @@ fun TodayScreen(
                     Spacer(Modifier.height(16.dp))
                     HandText(stringResource(R.string.offline_can_mark), color = journalColors().mute)
                 }
-                TapedPhotos(photos) { openPhoto = it }
+                TapedPhotos(photos, photoFile)
             }
             Spacer(Modifier.weight(1f))
             if (task != null && page.anotherTaskWaiting) {
@@ -187,20 +181,19 @@ fun TodayScreen(
             }
         }
     }
-    openPhoto?.let { uri ->
-        FullPhoto(uri) { openPhoto = null }
-    }
 }
 
 @Composable
 fun PastScreen(
     pageDate: String,
     book: PhoneBook,
+    pages: List<CachedDiaryDay>,
+    photoFile: (String) -> File,
     onDiary: () -> Unit,
     onEarlier: (String) -> Unit,
     onChange: (Int, Boolean) -> Unit,
 ) {
-    val page = book.diary.find { it.day == pageDate }
+    val page = pages.find { it.day == pageDate }
     var warning by remember { mutableStateOf(false) }
     var changing by remember { mutableStateOf(false) }
     JournalScaffold {
@@ -227,15 +220,17 @@ fun PastScreen(
                 Spacer(Modifier.height(12.dp))
             }
         }
+        TapedPhotos(photosOnPage(book.photos, pageDate), photoFile)
+        Spacer(Modifier.height(16.dp))
         val earlier =
-            book.diary
+            pages
                 .map { it.day }
                 .filter { it < pageDate }
                 .maxOrNull()
         if (earlier != null) {
             UnderlinedLink(stringResource(R.string.flip_earlier)) { onEarlier(earlier) }
         }
-        if (!changing && page != null) {
+        if (!changing && !page?.written.isNullOrEmpty()) {
             Spacer(Modifier.height(12.dp))
             CircledButton(stringResource(R.string.change)) { warning = true }
         }
@@ -314,98 +309,6 @@ private fun NotDoneNote(
         )
         UnderlinedLink(stringResource(R.string.add_a_photo), onClick = onPhoto)
         CircledButton(stringResource(R.string.keep_this_reason), onClick = onKeep)
-    }
-}
-
-@Composable
-private fun TapedPhotos(
-    photos: List<TapedPhoto>,
-    onOpen: (String) -> Unit,
-) {
-    if (photos.isEmpty()) return
-    Spacer(Modifier.height(16.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        photos.forEach { photo ->
-            TapedPhotoThumb(photo, onOpen)
-        }
-    }
-}
-
-@Composable
-private fun TapedPhotoThumb(
-    photo: TapedPhoto,
-    onOpen: (String) -> Unit,
-) {
-    val context = LocalContext.current
-    val bitmap =
-        remember(photo.uri) {
-            runCatching {
-                context.contentResolver.openInputStream(android.net.Uri.parse(photo.uri))?.use { stream ->
-                    BitmapFactory.decodeStream(stream)
-                }
-            }.getOrNull()
-        }
-    Column(
-        modifier =
-            Modifier
-                .rotate(photo.tiltDegrees)
-                .clickable { onOpen(photo.uri) },
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(width = 36.dp, height = 10.dp)
-                    .background(journalColors().tape),
-        )
-        Box(
-            modifier =
-                Modifier
-                    .background(journalColors().paper)
-                    .padding(6.dp),
-        ) {
-            if (bitmap != null) {
-                Image(
-                    bitmap = bitmap.asImageBitmap(),
-                    contentDescription = stringResource(R.string.photo_full),
-                    modifier = Modifier.size(72.dp),
-                    contentScale = ContentScale.Crop,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun FullPhoto(
-    uri: String,
-    onClose: () -> Unit,
-) {
-    val context = LocalContext.current
-    val bitmap =
-        remember(uri) {
-            runCatching {
-                context.contentResolver.openInputStream(android.net.Uri.parse(uri))?.use { stream ->
-                    BitmapFactory.decodeStream(stream)
-                }
-            }.getOrNull()
-        }
-    Dialog(onDismissRequest = onClose) {
-        Column(
-            modifier = Modifier.background(journalColors().paper).padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            if (bitmap != null) {
-                Image(
-                    bitmap = bitmap.asImageBitmap(),
-                    contentDescription = stringResource(R.string.photo_full),
-                    modifier = Modifier.fillMaxWidth().height(320.dp),
-                    contentScale = ContentScale.Fit,
-                )
-            }
-            Spacer(Modifier.height(12.dp))
-            CircledButton(stringResource(R.string.close), onClick = onClose)
-        }
     }
 }
 

@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
 import app.trellis.CatalogueReading
 import app.trellis.DayForecast
@@ -46,9 +47,12 @@ import app.trellis.android.garden.GardenDisk
 import app.trellis.android.garden.GardenStore
 import app.trellis.android.garden.GooglePkce
 import app.trellis.android.garden.PhoneBook
+import app.trellis.android.garden.PhotoFiles
+import app.trellis.android.garden.PhotoPost
 import app.trellis.android.garden.SignInOutcome
 import app.trellis.android.garden.SpaceKind
 import app.trellis.android.garden.WeatherKind
+import app.trellis.android.garden.diaryPages
 import app.trellis.android.garden.emptyContainer
 import app.trellis.android.garden.greenhouseKindOf
 import app.trellis.android.garden.greenhouseLabel
@@ -117,16 +121,21 @@ fun TrellisApp(
 ) {
     val context = LocalContext.current
     val http = remember { platformHttpCall() }
+    val photoFiles = remember { PhotoFiles(context) }
     val store =
         remember {
             GardenStore(
                 disk = GardenDisk(context),
+                photoFiles = photoFiles,
                 sessions = AndroidSessionStore(context),
                 places = PlaceLookup(http),
                 forecast = DayForecast(http),
                 services = services,
             )
         }
+    val photoPost = remember { PhotoPost(store, photoFiles, services) }
+    val connected = rememberConnected()
+    val gardenerId = (store.sessionState as? SessionState.SignedIn)?.session?.userId
     val emailSignIn = remember { EmailPasswordSignIn(services.env, http) }
     val googlePkce = remember { GooglePkce(services.env, http) }
     var signInFailed by remember { mutableStateOf(false) }
@@ -162,6 +171,11 @@ fun TrellisApp(
         } else {
             store.signOut()
         }
+    }
+
+    LaunchedEffect(gardenerId, connected) {
+        if (gardenerId == null || !connected) return@LaunchedEffect
+        snapshotFlow { store.book.photos }.collect { photoPost.send() }
     }
 
     LaunchedEffect(oauthCallback) {
@@ -229,7 +243,7 @@ fun TrellisApp(
                     .firstOrNull()
                     ?.id
                     .orEmpty()
-            if (uri != null) store.addPhoto(uri.toString(), taskId)
+            if (uri != null) scope.launch { store.addPhoto(uri.toString(), taskId) }
         }
 
     val speechPicker =
@@ -544,8 +558,9 @@ fun TrellisApp(
                     photos =
                         book.pending
                             .firstOrNull()
-                            ?.let { store.photosFor(it.id) }
+                            ?.let { store.photosFor(it.id, day) }
                             .orEmpty(),
+                    photoFile = photoFiles::fileOf,
                     onDiary = { store.go(Destination.Diary) },
                     onSettings = { store.go(Destination.Settings) },
                     onDidIt = { id -> store.markDone(id, day, nowIso()) },
@@ -558,7 +573,7 @@ fun TrellisApp(
 
             Destination.Diary -> {
                 DiaryScreen(
-                    pages = book.diary,
+                    pages = book.diaryPages(day),
                     onOpen = { date -> store.go(Destination.Past(date)) },
                     onToday = { store.go(Destination.Today) },
                 )
@@ -568,6 +583,8 @@ fun TrellisApp(
                 PastScreen(
                     pageDate = dest.day,
                     book = book,
+                    pages = book.diaryPages(day),
+                    photoFile = photoFiles::fileOf,
                     onDiary = { store.go(Destination.Diary) },
                     onEarlier = { date -> store.go(Destination.Past(date)) },
                     onChange = { index, done -> store.changePast(dest.day, index, done) },

@@ -12,11 +12,13 @@ import app.trellis.DraftPlant
 import app.trellis.GardenAccount
 import app.trellis.GardenPlace
 import app.trellis.GardenerSession
+import app.trellis.JournalPhoto
 import app.trellis.JournalTheme
 import app.trellis.JournalUnits
 import app.trellis.LiveServices
 import app.trellis.OfflineMark
 import app.trellis.OfflineQueue
+import app.trellis.PhotoAnswer
 import app.trellis.PlaceLookup
 import app.trellis.SessionState
 import app.trellis.SessionStore
@@ -32,15 +34,25 @@ import app.trellis.gpsPlaceFromMatch
 import app.trellis.isLocalSession
 import app.trellis.matchingPlaceForCity
 import app.trellis.openingDestination
+import app.trellis.photoFileName
+import app.trellis.photosAfter
+import app.trellis.photosAnswered
+import app.trellis.photosBesideTask
+import app.trellis.photosRemoved
 import app.trellis.sessionAccessToken
 import app.trellis.sessionStateFrom
+import app.trellis.tapedPhotos
 import app.trellis.withoutSampleCoaching
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.UUID
 
 class GardenStore(
     private val disk: GardenDisk,
+    private val photoFiles: PhotoFiles,
     private val sessions: SessionStore,
     private val places: PlaceLookup,
     private val forecast: DayForecast,
@@ -62,6 +74,10 @@ class GardenStore(
 
     private val queue = OfflineQueue().also { it.restore(book.offlineMarks) }
 
+    init {
+        photoFiles.keepOnly(tapedPhotos(book.photos).map { it.id })
+    }
+
     fun go(next: Destination) {
         if (!destinationAllowed(sessionState, next)) return
         destination = next
@@ -77,6 +93,22 @@ class GardenStore(
         sessionState = SessionState.SignedIn(session)
         destination = openingDestination(sessionState, book.setup, book.gardenSaved)
         return outcome
+    }
+
+    /**
+     * The signed-in session, refreshed once it has run out. Answers null when it cannot be refreshed
+     * now, and leaves the gardener signed in.
+     */
+    suspend fun freshSession(): GardenerSession? {
+        val held = (sessionState as? SessionState.SignedIn)?.session ?: return null
+        val fresh =
+            withContext(Dispatchers.IO) { refreshHeldSession(services, held, System.currentTimeMillis()) }
+        if (fresh == null || sessionState != SessionState.SignedIn(held)) return null
+        if (fresh != held) {
+            sessions.write(fresh)
+            sessionState = SessionState.SignedIn(fresh)
+        }
+        return fresh
     }
 
     fun searchPlaces(typed: String): List<GardenPlace> = places.search(typed).orEmpty()
@@ -210,6 +242,7 @@ class GardenStore(
         sessions.clear()
         sessionState = SessionState.SignedOut
         write(PhoneBook(settings = book.settings))
+        photoFiles.keepOnly(emptyList())
         destination = Destination.Cover
     }
 
@@ -221,11 +254,12 @@ class GardenStore(
                 gardenSaved = false,
                 pending = emptyList(),
                 diary = emptyList(),
-                photos = emptyList(),
+                photos = photosRemoved(book.photos),
                 weather = null,
                 todayIso = "",
             ),
         )
+        photoFiles.keepOnly(emptyList())
         destination = Destination.SetupLocation
     }
 
@@ -302,16 +336,33 @@ class GardenStore(
         mark(taskId, ANSWER_DECLINED, TASK_STATUS_CANCELLED, reason, note.ifBlank { null }, day, nowIso)
     }
 
-    fun addPhoto(
+    /**
+     * Copies a picked photo into the journal and tapes it to today's page.
+     *
+     * @param uri - the picker's address, which opens only until the phone restarts
+     * @param taskId - empty when the photo belongs to the page
+     */
+    suspend fun addPhoto(
         uri: String,
         taskId: String,
     ) {
-        val tapedForTask = book.photos.count { it.taskId == taskId }
-        val tilt = PHOTO_TILTS[tapedForTask % PHOTO_TILTS.size]
-        update { it.copy(photos = it.photos + TapedPhoto(uri, tilt, taskId)) }
+        val owner = (sessionState as? SessionState.SignedIn)?.session?.userId ?: return
+        val photo = JournalPhoto(UUID.randomUUID().toString(), owner, gardenDay(), taskId)
+        val kept = withContext(Dispatchers.IO) { photoFiles.keep(uri, photo.id) }
+        if (kept) update { it.copy(photos = it.photos + photo) }
     }
 
-    fun photosFor(taskId: String): List<TapedPhoto> = book.photos.filter { photo -> photo.taskId == taskId || photo.taskId.isEmpty() }
+    fun settlePhoto(
+        sent: JournalPhoto,
+        answer: PhotoAnswer,
+    ) {
+        update { it.copy(photos = photosAfter(it.photos, sent, answer)) }
+    }
+
+    fun photosFor(
+        taskId: String,
+        day: String,
+    ): List<JournalPhoto> = photosBesideTask(book.photos, taskId, day)
 
     fun changePast(
         day: String,
@@ -375,7 +426,7 @@ class GardenStore(
                 answer = answer,
                 answeredOn = day,
                 note = note,
-                photoPath = photosFor(taskId).lastOrNull()?.uri,
+                photoPath = photosFor(taskId, day).lastOrNull()?.let { photoFileName(it.id) },
                 synced = false,
             )
         queue.enqueue(mark)
@@ -383,6 +434,7 @@ class GardenStore(
             book.copy(
                 pending = remaining,
                 diary = diary.sortedByDescending { it.day },
+                photos = photosAnswered(book.photos, taskId, day),
                 todayIso = day,
                 offlineMarks = queue.snapshot(),
             ),
@@ -434,8 +486,6 @@ private fun dropLeftoverLocalSession(sessions: SessionStore): SessionStore {
     if (isLocalSession(sessions.read())) sessions.clear()
     return sessions
 }
-
-private val PHOTO_TILTS = listOf(-7f, 4f, -3f, 6f)
 
 private fun PhoneBook.withoutSampleCoaching(): PhoneBook = copy(pending = withoutSampleCoaching(pending))
 

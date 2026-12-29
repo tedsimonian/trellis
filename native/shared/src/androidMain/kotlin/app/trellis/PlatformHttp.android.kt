@@ -15,10 +15,10 @@ internal fun sendWithUrlConnection(request: HttpRequest): HttpResponse? =
         for ((name, value) in request.headers) {
             connection.setRequestProperty(name, value)
         }
-        val body = request.body
+        val body = bodyBytes(request)
         if (body != null) {
             connection.doOutput = true
-            connection.outputStream.use { stream -> stream.write(body.encodeToByteArray()) }
+            connection.outputStream.use { stream -> stream.write(body) }
         }
         val status = connection.responseCode
         val stream = if (status >= 400) connection.errorStream else connection.inputStream

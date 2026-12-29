@@ -148,6 +148,7 @@ enum JournalCopy {
     static let keepThisReason = String(localized: "Keep this reason")
     static let shortNote = String(localized: "A short note")
     static let addAPhoto = String(localized: "Add a photo")
+    static let gardenPhoto = String(localized: "Garden photo")
     static let close = String(localized: "Close")
     static let change = String(localized: "Change")
     static let laterTasksRedo = String(localized: "Later tasks may be redone.")

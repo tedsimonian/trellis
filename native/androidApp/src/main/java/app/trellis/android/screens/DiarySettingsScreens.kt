@@ -70,7 +70,7 @@ private fun ColumnPage(
     page: CachedDiaryDay,
     onOpen: (String) -> Unit,
 ) {
-    val line = page.written.firstOrNull() ?: stringResource(R.string.written_tasks_done)
+    val line = page.written.firstOrNull() ?: stringResource(R.string.photo_full)
     HandText(
         text = formatJournalDate(page.day),
         modifier = Modifier.clickable { onOpen(page.day) }.padding(vertical = 4.dp),

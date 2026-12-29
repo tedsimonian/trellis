@@ -174,7 +174,6 @@ struct DiaryLine: Codable, Equatable, Identifiable {
     var outcome: TaskOutcome
     var reason: String?
     var note: String?
-    var photoJPEG: Data?
 }
 
 struct JournalDiaryDay: Codable, Equatable, Identifiable {
@@ -198,28 +197,6 @@ struct JournalPrefs: Codable, Equatable {
             length: usesImperial ? .inches : .centimetres,
             notificationsOn: true
         )
-    }
-}
-
-struct TapedPhoto: Codable, Equatable, Identifiable {
-    var id: UUID
-    var jpeg: Data
-    var tiltDegrees: Double
-    var taskId: String
-
-    init(id: UUID, jpeg: Data, tiltDegrees: Double, taskId: String) {
-        self.id = id
-        self.jpeg = jpeg
-        self.tiltDegrees = tiltDegrees
-        self.taskId = taskId
-    }
-
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        id = try container.decode(UUID.self, forKey: .id)
-        jpeg = try container.decode(Data.self, forKey: .jpeg)
-        tiltDegrees = try container.decode(Double.self, forKey: .tiltDegrees)
-        taskId = try container.decodeIfPresent(String.self, forKey: .taskId) ?? ""
     }
 }
 

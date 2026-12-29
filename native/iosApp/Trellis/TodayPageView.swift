@@ -1,6 +1,5 @@
 import PhotosUI
 import SwiftUI
-import UIKit
 
 struct TodayPageView: View {
     @EnvironmentObject private var session: JournalSession
@@ -24,7 +23,7 @@ struct TodayPageView: View {
                     TodayFootnoteNote(note: note)
                 }
                 if let photo = session.openedPhoto {
-                    TodayFullPhoto(photo: photo)
+                    FullPhotoView(photo: photo)
                 }
             }
         }
@@ -44,7 +43,7 @@ struct TodayPageView: View {
             } else {
                 emptyBlock
             }
-            photos
+            TapedPhotosView(photos: session.photosForToday())
             Spacer()
             if session.laterTaskWaiting {
                 Text(JournalCopy.anotherTaskWaiting)
@@ -132,17 +131,6 @@ struct TodayPageView: View {
         }
     }
 
-    private var photos: some View {
-        HStack(spacing: 8) {
-            ForEach(session.photosForToday()) { photo in
-                TapedPhotoView(photo: photo) {
-                    session.openedPhoto = photo
-                }
-            }
-        }
-        .padding(.top, 8)
-    }
-
     private var swipe: some Gesture {
         DragGesture(minimumDistance: 40)
             .onEnded { value in
@@ -156,7 +144,7 @@ struct TodayPageView: View {
 
     private func loadPhoto(_ item: PhotosPickerItem?) async {
         guard let item, let data = try? await item.loadTransferable(type: Data.self) else { return }
-        session.addPhoto(data)
+        await session.addPhoto(data)
     }
 }
 
@@ -205,27 +193,6 @@ private struct TodayFootnoteNote: View {
                 session.openedFootnote = nil
             }
         }
-    }
-}
-
-private struct TodayFullPhoto: View {
-    @EnvironmentObject private var session: JournalSession
-    let photo: TapedPhoto
-
-    var body: some View {
-        VStack {
-            if let image = UIImage(data: photo.jpeg) {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: .infinity, maxHeight: 420)
-            }
-            CircledButton(title: JournalCopy.close, theme: session.theme) {
-                session.openedPhoto = nil
-            }
-        }
-        .padding(24)
-        .background(session.theme.paper.opacity(0.96))
     }
 }
 

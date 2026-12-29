@@ -129,4 +129,5 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(kotlin("test-junit"))
     testImplementation(libs.junit)
+    testImplementation(libs.org.json)
 }

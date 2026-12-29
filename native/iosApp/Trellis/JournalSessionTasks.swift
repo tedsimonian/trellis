@@ -37,25 +37,11 @@ extension JournalSession {
 
     func flipPast(toOlder: Bool) {
         guard case let .past(dayId) = route else { return }
-        let ordered = diaryDays.sorted { $0.date > $1.date }
+        let ordered = diaryPages
         guard let index = ordered.firstIndex(where: { $0.id == dayId }) else { return }
         let nextIndex = toOlder ? index + 1 : index - 1
         guard ordered.indices.contains(nextIndex) else { return }
         route = .past(ordered[nextIndex].id)
-    }
-
-    func addPhoto(_ data: Data) {
-        guard let taskId = todayTask?.id else { return }
-        let tilts = [-7.0, 4.0, -3.0, 6.0]
-        let tapedForTask = photos.filter { $0.taskId == taskId }.count
-        let photo = TapedPhoto(
-            id: UUID(),
-            jpeg: data,
-            tiltDegrees: tilts[tapedForTask % tilts.count],
-            taskId: taskId
-        )
-        photos.append(photo)
-        persist()
     }
 
     func refreshWeather() async {
@@ -84,7 +70,6 @@ extension JournalSession {
     }
 
     func record(task: JournalCard, outcome: TaskOutcome, reason: String?) {
-        let taped = photos.filter { $0.taskId == task.id || $0.taskId.isEmpty }
         pendingTasks.removeAll { $0.id == task.id }
         releasedTasks.removeAll { $0.id == task.id }
         let key = gardenDayKey
@@ -94,8 +79,7 @@ extension JournalSession {
             title: task.title,
             outcome: outcome,
             reason: reason,
-            note: shortNote.isEmpty ? nil : shortNote,
-            photoJPEG: taped.last?.jpeg
+            note: shortNote.isEmpty ? nil : shortNote
         )
         if let index = diaryDays.firstIndex(where: { $0.id == key }) {
             diaryDays[index].lines.append(line)
@@ -109,6 +93,7 @@ extension JournalSession {
                 )
             )
         }
+        photos = JournalPhotoKt.photosAnswered(photos: photos, taskId: task.id, day: key)
         persist()
         queueMark(task: task, outcome: outcome, note: line.note, day: key)
         showPending(releasedTasks)
@@ -121,14 +106,23 @@ extension JournalSession {
             answer: outcome == .done ? OfflineQueueKt.ANSWER_DONE : OfflineQueueKt.ANSWER_DECLINED,
             answeredOn: day,
             note: note,
-            photoPath: nil,
+            photoPath: photoPath(taskId: task.id, day: day),
             synced: false
         )
         offlineQueue.enqueue(mark: mark)
         persistMarks()
         if !offline {
-            Task { await syncOfflineMarks() }
+            Task {
+                await syncOfflineMarks()
+                await sendPhotos()
+            }
         }
+    }
+
+    private func photoPath(taskId: String, day: String) -> String? {
+        JournalPhotoKt.photosBesideTask(photos: photos, taskId: taskId, day: day)
+            .last
+            .map { JournalPhotoKt.photoFileName(photoId: $0.id) }
     }
 
     func syncOfflineMarks() async {

@@ -354,6 +354,11 @@ class LiveServices(
         return ApiClient(url, http)
     }
 
+    fun photos(): PhotoClient? {
+        val url = env.apiUrl ?: return null
+        return PhotoClient(url, http)
+    }
+
     /**
      * Opens only the live paths this build can reach. A path that needs a missing key or session is
      * left uncalled.

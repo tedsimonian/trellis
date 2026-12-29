@@ -331,41 +331,6 @@ struct ProgressRule: View {
     }
 }
 
-struct TapedPhotoView: View {
-    let photo: TapedPhoto
-    let onOpen: () -> Void
-
-    var body: some View {
-        Button(action: onOpen) {
-            ZStack(alignment: .top) {
-                photoImage
-                    .frame(width: JournalMeasure.photoSide, height: JournalMeasure.photoSide)
-                    .clipped()
-                    .padding(6)
-                    .background(Color.white)
-                    .shadow(color: Color.black.opacity(0.16), radius: 2, y: 1)
-                Rectangle()
-                    .fill(Color(red: 0.86, green: 0.78, blue: 0.52).opacity(0.85))
-                    .frame(width: 28, height: 10)
-                    .offset(y: -4)
-            }
-            .rotationEffect(.degrees(photo.tiltDegrees))
-        }
-        .buttonStyle(.plain)
-    }
-
-    @ViewBuilder
-    private var photoImage: some View {
-        if let image = UIImage(data: photo.jpeg) {
-            Image(uiImage: image)
-                .resizable()
-                .scaledToFill()
-        } else {
-            Color.gray.opacity(0.2)
-        }
-    }
-}
-
 struct FootnoteBlock: View {
     let notes: [Footnote]
     let theme: JournalLook

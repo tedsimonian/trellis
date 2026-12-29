@@ -14,11 +14,12 @@ extension JournalSession {
         garden = .empty()
         pendingTasks = []
         diaryDays = []
-        photos = []
+        removeEveryPhoto()
         weather = nil
         settingsPane = "main"
         persist()
         route = .setupLocation
+        Task { await sendPhotos() }
     }
 
     func removePlant(_ name: String) {
@@ -40,6 +41,8 @@ extension JournalSession {
         pendingTasks = []
         diaryDays = []
         photos = []
+        openedPhoto = nil
+        photoFolder.keepOnly([])
         weather = nil
         settingsPane = "main"
         persist()
