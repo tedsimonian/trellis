@@ -46,7 +46,7 @@ function opened(journey: Journey): string {
 
 function leftCover(journey: Journey): string {
   return journey.gardenSaved
-    ? 'you sign in on the cover [the phone holds your garden]'
+    ? 'you sign in on the cover [your garden is on the phone or the account]'
     : 'you sign in on the cover [no saved garden]';
 }
 

@@ -16,9 +16,12 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import app.trellis.ContainerSpot
 import app.trellis.SetupDraft
+import app.trellis.UnsavedGarden
 import app.trellis.android.R
 import app.trellis.android.garden.PhoneBook
+import app.trellis.android.garden.phoneGarden
 import app.trellis.android.journal.BodySize
 import app.trellis.android.journal.CircledButton
 import app.trellis.android.journal.HandText
@@ -31,6 +34,7 @@ import app.trellis.android.journal.UnderlinedLink
 import app.trellis.android.journal.journalColors
 import app.trellis.canAddPlant
 import app.trellis.canAddSpace
+import app.trellis.unsavedGardenIn
 
 private const val AGREE_PHRASE = "I agree"
 
@@ -38,6 +42,8 @@ private const val AGREE_PHRASE = "I agree"
 fun GardenBookScreen(
     book: PhoneBook,
     onRemovePlant: (String) -> Unit,
+    onChooseAgain: (String) -> Unit,
+    onFinishContainer: (ContainerSpot) -> Unit,
     onAddPlant: () -> Unit,
     onAddContainer: () -> Unit,
     onAddSpace: () -> Unit,
@@ -52,6 +58,7 @@ fun GardenBookScreen(
         HandText(stringResource(R.string.this_garden), size = TitleSize)
         Spacer(Modifier.height(14.dp))
         drafts.forEach { draft -> GardenSpaceLines(draft, onRemovePlant = { pendingPlant = it }) }
+        UnsavedLines(unsavedGardenIn(book.phoneGarden()), onChooseAgain, onFinishContainer)
         Spacer(Modifier.height(12.dp))
         UnderlinedLink(stringResource(R.string.add_a_plant), onClick = onAddPlant)
         Spacer(Modifier.height(8.dp))
@@ -91,6 +98,27 @@ fun GardenBookScreen(
                 onAct = onDeleteGarden,
             )
         }
+    }
+}
+
+@Composable
+private fun UnsavedLines(
+    unsaved: UnsavedGarden,
+    onChooseAgain: (String) -> Unit,
+    onFinishContainer: (ContainerSpot) -> Unit,
+) {
+    unsaved.plantsToChooseAgain.forEach { name ->
+        HandText(stringResource(R.string.plant_not_listed, name), color = journalColors().mute)
+        UnderlinedLink(stringResource(R.string.choose_plant_again, name)) { onChooseAgain(name) }
+        Spacer(Modifier.height(10.dp))
+    }
+    unsaved.containerToFinish?.let { spot ->
+        HandText(stringResource(R.string.container_unfinished), color = journalColors().mute)
+        UnderlinedLink(stringResource(R.string.finish_container)) { onFinishContainer(spot) }
+        Spacer(Modifier.height(10.dp))
+    }
+    if (unsaved.waitsOnThisPhone) {
+        HandText(stringResource(R.string.garden_waits_here), color = journalColors().mute)
     }
 }
 

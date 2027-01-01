@@ -4,6 +4,22 @@ const val START_SEEDS = "seeds"
 
 const val START_YOUNG_PLANTS = "young_plants"
 
+const val START_OTHER = "other"
+
+const val START_NOT_ASKED = "not_asked"
+
+const val STARTED_AS_NOTE_LIMIT = 200
+
+const val TIME_MINUTE = "minute"
+
+const val TIME_HOUR = "hour"
+
+const val TIME_A_DAY = "day"
+
+const val TIME_A_WEEK = "week"
+
+const val TIME_ONCE_A_WEEK = "once_a_week"
+
 const val FREE_PLANT_LIMIT = 10
 
 const val FREE_SPACE_LIMIT = 1
@@ -13,6 +29,7 @@ data class DraftPlant(
     val name: String,
     val startMethod: String? = null,
     val containerIndex: Int = 0,
+    val startedAsNote: String? = null,
 )
 
 data class DraftContainer(
@@ -43,6 +60,7 @@ data class SetupDraft(
     val timeUnit: String? = null,
     val timePeriod: String? = null,
     val reviewAccepted: Boolean = false,
+    val startedAsNote: String? = null,
 ) {
     /**
      * Resumes setup at the first unanswered step. A saved garden never uses this.
@@ -116,3 +134,15 @@ fun canAddSpace(drafts: List<SetupDraft>): Boolean = drafts.size < FREE_SPACE_LI
  * True when a reviewed setup draft can be kept as the local garden.
  */
 fun localGardenReady(draft: SetupDraft): Boolean = draft.copy(reviewAccepted = true).readyToSave()
+
+/**
+ * Keeps the gardener's own words about how a plant started. They belong only to [START_OTHER], and
+ * the account refuses more than [STARTED_AS_NOTE_LIMIT] characters.
+ */
+fun startedAsNoteFor(
+    startMethod: String?,
+    written: String?,
+): String? {
+    if (startMethod != START_OTHER) return null
+    return written?.trim()?.take(STARTED_AS_NOTE_LIMIT)?.ifEmpty { null }
+}

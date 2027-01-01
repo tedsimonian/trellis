@@ -6,7 +6,9 @@ import SwiftUI
 
 @MainActor
 final class JournalSession: ObservableObject {
-    @Published var route: JournalRoute = .cover
+    @Published var route: JournalRoute = .cover {
+        didSet { if route == .garden { stopReplacing() } }
+    }
     @Published var garden = GardenDraft.empty()
     @Published var settings = JournalPrefs.starting()
     @Published var weather: WeatherReading?
@@ -14,6 +16,8 @@ final class JournalSession: ObservableObject {
     @Published var diaryDays: [JournalDiaryDay] = []
     @Published var photos: [TapedPhoto] = []
     @Published var offline = false
+    @Published var accountCheck = AccountCheck.settled
+    @Published var gardenConflict: GardenConflict?
     @Published var lookingUpPlace = false
     @Published var placeQuery = ""
     @Published var placeMatches: [JournalPlace] = []
@@ -47,7 +51,12 @@ final class JournalSession: ObservableObject {
     let live: LiveServices
     let monitor = NWPathMonitor()
     let offlineQueue = OfflineQueue()
-    var releasedTasks: [JournalTask] = []
+    var ledger = GardenLedgerKt.emptyGardenLedger(ownerId: nil)
+    var syncing = false
+    var syncAsked = false
+    var olderDaysWanted = false
+    var plantToReplace: String?
+    var containerToFinish: ContainerSpot?
 
     let gardenKey = "journal.garden"
     let settingsKey = "journal.settings"
@@ -56,6 +65,7 @@ final class JournalSession: ObservableObject {
     let weatherKey = "journal.weather"
     let photosKey = "journal.photos"
     let marksKey = "journal.offline-marks"
+    let ledgerKey = "journal.ledger"
 
     static func live() -> JournalSession {
         let http = HttpCallKt.sharedHttpCall()
@@ -151,6 +161,7 @@ final class JournalSession: ObservableObject {
         creatingAccount = false
         signInFailed = false
         settingsPane = "main"
+        accountCheck = .settled
         route = .cover
     }
 

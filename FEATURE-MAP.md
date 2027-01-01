@@ -15,6 +15,8 @@ The rebuild keeps each account's plants, garden spaces, credits, and any other o
 
 Today's page shows one pending task, the garden's local day, and the weather only when a reading is present. Sample frost and watering lines are not today's coaching. An unanswered setup fact stays unanswered, and today opens only after the garden is saved on the phone.
 
+The rebuild API keeps a signed-in gardener's journal photos in a private bucket. Each photo belongs to one day's page and, when it has one, to a task on that page. Only its owner can read or delete it, and the place it was taken is dropped before it is stored. Deleting the garden or the account deletes its photos. The phones do not send photos yet. Proof: `photo-routes.test.ts` and `photo-image.test.ts`.
+
 ```mermaid
 flowchart LR
   classDef unproven fill:#fff3e6,stroke:#e8730c,stroke-dasharray:4 3,color:#1c1c1c
@@ -39,8 +41,10 @@ flowchart LR
     setup_spaces["Spaces, each with its containers and plants<br/>✗ unproven"]:::unproven
     setup_time["How much time, a number and a period, unanswered until chosen<br/>✓ writes.test.ts<br/>✓ SetupDraftTest.kt<br/>✓ SetupTruthTests.swift"]
     setup_review["Is this correct?<br/>✗ unproven"]:::unproven
-    setup_loading["Loading: today opens only after the garden is saved on the phone<br/>✓ SetupDraftTest.kt"]
-    restore["The garden comes back on a new phone<br/>✗ unproven"]:::unproven
+    setup_loading["Loading: today opens once the garden is saved on the phone, and the account gets it as soon as there is signal<br/>✓ SetupDraftTest.kt<br/>✓ GardenSyncTest.kt"]
+    restore["The garden and its past days, with each reason and note, come back on a new phone<br/>✓ GardenSyncTest.kt<br/>✓ AccountBookTest.kt<br/>✓ SetupTruthTests.swift"]
+    account_unread["The account could not be read: Try again, before any setup question<br/>✓ GardenSyncTest.kt"]
+    two_gardens["The phone and the account hold different gardens: choose one, then confirm<br/>✓ GardenSyncTest.kt"]
   end
 
   open -->|signed out| cover
@@ -76,18 +80,25 @@ flowchart LR
   sign_in -->|a garden already on the account| restore
   google_sign_in -->|a garden already on the account| restore
   restore --> today
+  sign_in -->|no answer from the account, and no garden on the phone| account_unread
+  google_sign_in -->|no answer from the account, and no garden on the phone| account_unread
+  account_unread -->|Try again, no saved garden| setup_location
+  account_unread -->|Try again, a garden on the account| restore
+  sign_in -->|a different garden on the account| two_gardens
+  google_sign_in -->|a different garden on the account| two_gardens
+  two_gardens --> today
 
   subgraph journal [Today's journal]
-    today["Today: one pending task, the garden day, weather only when known<br/>✓ JournalTaskTest.kt<br/>✓ TodayPlanTest.kt<br/>✓ JournalPageTest.kt<br/>✓ GardenDayTest.kt"]
-    see_more["See more<br/>✗ unproven"]:::unproven
-    how_to["How to, named for the task<br/>✗ unproven"]:::unproven
+    today["Today: one pending task, the garden day, weather only when known<br/>✓ JournalTaskTest.kt<br/>✓ TodayPlanTest.kt<br/>✓ JournalPageTest.kt<br/>✓ GardenDayTest.kt<br/>✓ AccountJournalTest.kt"]
+    see_more["See more, when the task has more to say<br/>✗ unproven"]:::unproven
+    how_to["How to, named for the task, when it has steps<br/>✗ unproven"]:::unproven
     footnote["An unfamiliar word opens a footnote<br/>✓ JournalPageTest.kt"]
     did_it["Did it, by a swipe or a button<br/>✓ JournalTaskTest.kt"]
     not_done["Not done: a sticky-note dialog asks why<br/>✗ unproven"]:::unproven
     next_task["The next task replaces the one just answered<br/>✓ JournalTaskTest.kt"]
     photos["A photo taped to the task<br/>✗ unproven"]:::unproven
-    offline["Offline: mark tasks already generated<br/>✓ OfflineQueueTest.kt<br/>✓ JournalTaskTest.kt"]
-    diary["Diary: every past day<br/>✗ unproven"]:::unproven
+    offline["Offline: mark tasks already generated, and garden changes and marks are sent when signal returns<br/>✓ OfflineQueueTest.kt<br/>✓ JournalTaskTest.kt<br/>✓ GardenSyncTest.kt"]
+    diary["Diary: every past day, older ones read from the account as it opens<br/>✓ AccountJournalTest.kt"]
     past["A past page, which can be changed<br/>✗ unproven"]:::unproven
     past_change["Changing a past page warns that later tasks may be redone<br/>✗ unproven"]:::unproven
   end
@@ -110,9 +121,10 @@ flowchart LR
     settings_themes["Journal themes<br/>✗ unproven"]:::unproven
     settings_units["Units for temperature and length<br/>✗ unproven"]:::unproven
     settings_notifications["Notifications on or off<br/>✗ unproven"]:::unproven
-    garden["This garden: spaces, containers, and plants<br/>✗ unproven"]:::unproven
-    garden_add_plant["Add a plant after setup<br/>✗ unproven"]:::unproven
-    garden_add_container["Add a container after setup<br/>✗ unproven"]:::unproven
+    garden["This garden: spaces, containers, and plants, kept on the account<br/>✓ GardenSyncTest.kt"]
+    garden_add_plant["Add a plant after setup<br/>✓ GardenSyncTest.kt"]
+    garden_add_container["Add a container after setup<br/>✓ GardenSyncTest.kt"]
+    garden_waiting["What the account does not hold yet: an old plant name to choose again, a container to finish<br/>✓ GardenSyncTest.kt<br/>✓ SetupTruthTests.swift"]
     garden_more_containers["Any more containers? Asked once<br/>✗ unproven"]:::unproven
     free_ceiling["Free plan: one space and up to 10 plants<br/>✗ unproven"]:::unproven
     delete_account["Delete account: Are you sure, I agree, hold<br/>✗ unproven"]:::unproven
@@ -130,6 +142,9 @@ flowchart LR
   garden_more_containers -->|Not now| garden
   garden -->|Add a plant| garden_add_plant
   garden -->|Add a container| garden_add_container
+  garden -->|something is waiting| garden_waiting
+  garden_waiting -->|choose the plant again| garden_add_plant
+  garden_waiting -->|finish the container| garden_add_container
   garden_add_plant -->|the rest of the catalogue| setup_plants_catalogue
   garden -->|past the free plan| free_ceiling
   settings -->|Delete account| delete_account
@@ -144,23 +159,37 @@ flowchart LR
     api_get_catalogue_id["GET /catalogue/:id<br/>✓ advice.test.ts"]
     api_get_places["GET /places<br/>✗ unproven"]:::unproven
     api_post_session["POST /session<br/>✗ unproven"]:::unproven
-    api_get_garden["GET /garden<br/>✗ unproven"]:::unproven
+    api_get_garden["GET /garden<br/>✓ GardenSyncTest.kt"]
+    api_post_garden["POST /garden: the whole garden at once, never a second one<br/>✓ writes.test.ts<br/>✓ listed-garden.test.ts<br/>✓ GardenSyncTest.kt"]
+    api_delete_garden["DELETE /garden<br/>✓ GardenSyncTest.kt"]
+    api_delete_garden_planting["DELETE /garden/plantings/:id<br/>✓ GardenSyncTest.kt"]
     api_get_flags["GET /flags<br/>✓ FlagReadingTest.kt<br/>✓ reading.test.ts"]
     api_get_flags_key["GET /flags/:key<br/>✓ reading.test.ts"]
     api_get_account_limits["GET /account/limits<br/>✗ unproven"]:::unproven
-    api_post_garden_place["POST /garden/place<br/>✗ unproven"]:::unproven
+    api_post_garden_place["POST /garden/place<br/>✓ places.test.ts"]
     api_post_garden_time["POST /garden/time<br/>✓ writes.test.ts"]
     api_post_garden_spaces["POST /garden/spaces<br/>✓ writes.test.ts"]
     api_post_garden_containers["POST /garden/containers<br/>✓ writes.test.ts"]
-    api_post_garden_plantings["POST /garden/plantings<br/>✗ unproven"]:::unproven
-    api_get_journal_today["GET /journal/today<br/>✗ unproven"]:::unproven
-    api_post_journal_answers["POST /journal/answers<br/>✓ journal-routes.test.ts"]
+    api_post_garden_plantings["POST /garden/plantings<br/>✓ writes.test.ts<br/>✓ GardenSyncTest.kt"]
+    api_get_journal_today["GET /journal/today<br/>✓ AccountJournalTest.kt"]
+    api_get_journal_days["GET /journal/days: past days with an answer<br/>✓ AccountJournalTest.kt"]
+    api_post_journal_answers["POST /journal/answers: the first answer to a task is kept<br/>✓ journal-routes.test.ts<br/>✓ GardenSyncTest.kt"]
     api_delete_account["DELETE /account<br/>✗ unproven"]:::unproven
   end
 
   setup_plants_catalogue -->|names from the public catalogue| api_get_catalogue
   setup_location_typed -->|place lookup| api_get_places
+  setup_loading -->|the finished garden| api_post_garden
+  restore -->|the garden| api_get_garden
+  restore -->|newest past days| api_get_journal_days
+  diary -->|older past days| api_get_journal_days
+  garden -->|a container added| api_post_garden_containers
+  garden -->|a plant added| api_post_garden_plantings
+  garden -->|a plant removed| api_delete_garden_planting
+  settings -->|Delete garden| api_delete_garden
   today -->|today's page, once a session is accepted| api_get_journal_today
+  did_it -->|now, or when signal returns| api_post_journal_answers
+  not_done -->|now, or when signal returns| api_post_journal_answers
 
   subgraph admin [Admin dashboard]
     admin_sign_in["Staff sign-in with a Supabase account<br/>✗ unproven"]:::unproven

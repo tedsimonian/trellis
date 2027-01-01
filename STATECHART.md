@@ -47,7 +47,7 @@ stateDiagram-v2
   s3 --> s5: you open the diary
   s3 --> s6: you open Settings from today
   s4 --> s3: the garden is saved
-  s1 --> s3: you sign in on the cover [the phone holds your garden]
+  s1 --> s3: you sign in on the cover [your garden is on the phone or the account]
   s5 --> s3: you go back to today
   s5 --> s1: you sign out
   s5 --> s7: you tap a past day

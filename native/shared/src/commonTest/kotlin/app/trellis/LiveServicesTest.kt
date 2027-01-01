@@ -18,7 +18,7 @@ class LiveServicesTest {
     }
 
     @Test
-    fun supabaseProbeNeedsNoKeyAndGardenReadsStayUncalledWithoutOne() {
+    fun supabaseProbeNeedsNoKey() {
         val http = RecordingHttp()
         val env =
             PartialPublicEnv(
@@ -29,8 +29,6 @@ class LiveServicesTest {
         assertEquals(ServiceState.Reachable, report.supabase.state)
         assertEquals(1, http.requests.size)
         assertEquals("HEAD", http.requests.single().method)
-        assertNull(services.supabase()!!.restGet("/rest/v1/gardens", "session-token"))
-        assertEquals(1, http.requests.size)
     }
 
     @Test
@@ -145,7 +143,9 @@ class LiveServicesTest {
     fun aSupabaseSessionReadsTheGardenFromTheProductApi() {
         val http = RecordingHttp(body = """{"spaces":[]}""")
         val env = PartialPublicEnv(apiUrl = "https://trellis-api.example.vercel.app")
-        val answer = LiveServices(env, http).api()!!.readGarden("supabase-access")
+        val services = LiveServices(env, http)
+        assertNull(services.account(null))
+        services.account(SESSION)!!.readGarden()
         assertEquals("GET", http.requests.single().method)
         assertEquals(
             "/garden",
@@ -155,8 +155,6 @@ class LiveServicesTest {
                 .substringAfter("example.vercel.app"),
         )
         assertEquals("Bearer supabase-access", http.requests.single().headers["Authorization"])
-        assertEquals(200, answer!!.status)
-        assertNull(LiveServices(env, http).api()!!.readGarden(null))
     }
 
     @Test
@@ -186,3 +184,5 @@ private class RecordingHttp(
         return HttpResponse(status = 200, body = body)
     }
 }
+
+private val SESSION = GardenerSession("person-1", "supabase-access", "refresh", expiresAtEpochMs = 0, provider = SignInProvider.Email)
