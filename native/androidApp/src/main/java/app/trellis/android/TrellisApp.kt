@@ -27,6 +27,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import app.trellis.CatalogueReading
+import app.trellis.ClimateReading
 import app.trellis.DayForecast
 import app.trellis.Destination
 import app.trellis.EXPOSURE_GREENHOUSE
@@ -140,6 +141,7 @@ fun TrellisApp(
     var placeMatches by remember { mutableStateOf<List<GardenPlace>>(emptyList()) }
     var catalogueTyped by remember { mutableStateOf("") }
     var catalogue by remember { mutableStateOf<CatalogueReading?>(null) }
+    var climate by remember { mutableStateOf<ClimateReading?>(null) }
     var catalogueLoading by remember { mutableStateOf(false) }
     var shortWait by remember { mutableStateOf(false) }
     var loadingStage by remember { mutableIntStateOf(0) }
@@ -190,9 +192,18 @@ fun TrellisApp(
             store.destination == Destination.SetupPlantsAdd ||
                 store.destination == Destination.SetupPlantsCatalogue ||
                 store.destination == Destination.GardenAddPlant
-        if (!onPlantLists || catalogue != null) return@LaunchedEffect
+        if (!onPlantLists || (catalogue != null && climate != null)) return@LaunchedEffect
         catalogueLoading = true
+        val place = store.book.setup.location
         catalogue = withContext(Dispatchers.IO) { services.api()?.readCatalogue() }
+        climate =
+            if (place == null) {
+                null
+            } else {
+                withContext(Dispatchers.IO) {
+                    services.api()?.readClimate(place.latitude, place.longitude, place.timezone)
+                }
+            }
         catalogueLoading = false
     }
 
@@ -426,7 +437,7 @@ fun TrellisApp(
                     line = plantsChosenLine(book, context),
                     kicker = spaceKicker(book.setup),
                     chosen = book.setup.plants.map { it.name },
-                    recommended = recommendedFor(book, catalogue),
+                    recommended = recommendedFor(book, catalogue, climate),
                     loading = catalogueLoading,
                     onPick = { plant -> store.togglePlant(plant) },
                     onCatalogue = { store.go(Destination.SetupPlantsCatalogue) },
@@ -696,7 +707,7 @@ fun TrellisApp(
                     line = plantsChosenLine(book, context),
                     kicker = spaceKicker(book.setup),
                     chosen = book.setup.plants.map { it.name },
-                    recommended = recommendedFor(book, catalogue),
+                    recommended = recommendedFor(book, catalogue, climate),
                     loading = catalogueLoading,
                     onPick = { plant -> store.togglePlant(plant) },
                     onCatalogue = { store.go(Destination.SetupPlantsCatalogue) },
@@ -865,12 +876,13 @@ private fun readPhonePlace(
 private fun recommendedFor(
     book: PhoneBook,
     catalogue: CatalogueReading?,
+    climate: ClimateReading?,
 ): List<String> =
     recommendedCatalogueNames(
         plants = catalogue?.plants.orEmpty(),
         exposure = book.setup.exposure,
         place = book.setup.location,
-        growingSeasonDays = null,
+        climate = climate,
     )
 
 private fun speechIntent(): Intent =

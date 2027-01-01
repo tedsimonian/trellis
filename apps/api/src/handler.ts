@@ -3,6 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { plantIn, searchCatalogue } from '@trellis/catalogue/pure';
 
 import { CATALOGUE_VERSION, gardenerCatalogueHit, gardenerPlant } from './catalogue-view.js';
+import { gardenerClimate } from './climate.js';
 import { requireCaller } from './caller.js';
 import type { ApiDependencies } from './dependencies.js';
 import { answerJson } from './http.js';
@@ -62,6 +63,56 @@ function handlePublicGet(deps: ApiDependencies, url: URL, response: ServerRespon
   return false;
 }
 
+async function handleClimateGet(call: {
+  readonly deps: ApiDependencies;
+  readonly url: URL;
+  readonly response: ServerResponse;
+}): Promise<boolean> {
+  if (call.url.pathname !== '/climate') return false;
+  const query = climateQueryFrom(call.url);
+  if (query === null) {
+    answerJson(call.response, 400, { error: 'Name a real place.' });
+    return true;
+  }
+  const cell = await call.deps.climateFor({ ...query, at: call.deps.clock() });
+  answerJson(call.response, 200, gardenerClimate(cell));
+  return true;
+}
+
+function climateQueryFrom(url: URL): {
+  readonly latitude: number;
+  readonly longitude: number;
+  readonly timezone: string;
+} | null {
+  return namedClimatePlace(
+    numberParam(url, 'latitude'),
+    numberParam(url, 'longitude'),
+    url.searchParams.get('timezone')?.trim() ?? '',
+  );
+}
+
+function namedClimatePlace(
+  latitude: number | null,
+  longitude: number | null,
+  timezone: string,
+): {
+  readonly latitude: number;
+  readonly longitude: number;
+  readonly timezone: string;
+} | null {
+  if (latitude === null) return null;
+  if (longitude === null) return null;
+  if (timezone === '') return null;
+  return { latitude, longitude, timezone };
+}
+
+function numberParam(url: URL, name: string): number | null {
+  const raw = url.searchParams.get(name);
+  if (raw === null || raw.trim() === '') return null;
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : null;
+}
+
 async function dispatch(
   deps: ApiDependencies,
   request: IncomingMessage,
@@ -80,6 +131,16 @@ async function handleGet(call: {
 }): Promise<boolean> {
   if ((call.request.method ?? 'GET') !== 'GET') return false;
   if (handlePublicGet(call.deps, call.url, call.response)) return true;
+  return handleOpenGet(call);
+}
+
+async function handleOpenGet(call: {
+  readonly deps: ApiDependencies;
+  readonly request: IncomingMessage;
+  readonly response: ServerResponse;
+  readonly url: URL;
+}): Promise<boolean> {
+  if (await handleClimateGet(call)) return true;
   return handlePlacesGet(call);
 }
 

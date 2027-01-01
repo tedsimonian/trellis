@@ -255,6 +255,8 @@ fun PlantsAddScreen(
         HandText(stringResource(R.string.plants_for_this_place), size = TitleSize)
         HandText(line, color = journalColors().mute)
         Spacer(Modifier.height(12.dp))
+        UnderlinedLink(stringResource(R.string.pick_another_plant), onClick = onCatalogue)
+        Spacer(Modifier.height(12.dp))
         if (loading) {
             SmallPlantLoader()
         } else {
@@ -267,7 +269,6 @@ fun PlantsAddScreen(
                 )
             }
         }
-        UnderlinedLink(stringResource(R.string.pick_another_plant), onClick = onCatalogue)
     }
 }
 

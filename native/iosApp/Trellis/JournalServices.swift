@@ -15,6 +15,7 @@ protocol WeatherServing: AnyObject {
 protocol PlantCatalogueServing: AnyObject {
     var isReady: Bool { get }
     func prepare() async
+    func prepareClimate(place: JournalPlace?) async
     func recommended(place: JournalPlace?, space: JournalSpace) -> [String]
     func named(_ query: String) -> [String]
 }
@@ -180,6 +181,7 @@ final class SharedDayWeather: WeatherServing {
 final class LivePlantCatalogue: PlantCatalogueServing {
     private let api: ApiClient?
     private var plants: [CataloguePlant] = []
+    private var climate: ClimateReading?
     private(set) var isReady = false
 
     init(api: ApiClient?) {
@@ -196,12 +198,20 @@ final class LivePlantCatalogue: PlantCatalogueServing {
         isReady = true
     }
 
+    func prepareClimate(place: JournalPlace?) async {
+        guard climate == nil, let place, let latitude = place.latitude, let longitude = place.longitude
+        else { return }
+        climate = await Task.detached { [api] in
+            api?.readClimate(latitude: latitude, longitude: longitude, timezone: place.timezone)
+        }.value
+    }
+
     func recommended(place: JournalPlace?, space: JournalSpace) -> [String] {
         CatalogueKt.recommendedCatalogueNames(
             plants: plants,
             exposure: exposure(for: space),
             place: place.flatMap(JournalBridge.sharedPlace),
-            growingSeasonDays: nil
+            climate: climate
         )
     }
 

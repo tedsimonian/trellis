@@ -109,6 +109,28 @@ class LiveServicesTest {
     }
 
     @Test
+    fun thePublicClimateIsReadWithoutASession() {
+        val http =
+            RecordingHttp(
+                body =
+                    """{"cell_key":"45.52,-122.68","growing_season_days":220,"mean_annual_extreme_min_c":-8.0,"hardiness_zone":"8b"}""",
+            )
+        val env = PartialPublicEnv(apiUrl = "https://trellis-api.example.vercel.app")
+        val reading =
+            LiveServices(env, http).api()!!.readClimate(45.52, -122.68, "America/Los_Angeles")
+        assertEquals("GET", http.requests.single().method)
+        assertTrue(
+            http.requests
+                .single()
+                .url
+                .contains("/climate?"),
+        )
+        assertNull(http.requests.single().headers["Authorization"])
+        assertEquals(220, reading!!.growingSeasonDays)
+        assertEquals(-8.0, reading.meanAnnualExtremeMinC)
+    }
+
+    @Test
     fun flagsStayUncalledUntilASignedInSession() {
         val http = RecordingHttp()
         val env = PartialPublicEnv(apiUrl = "https://trellis-api.example.vercel.app")

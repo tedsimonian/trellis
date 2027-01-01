@@ -32,7 +32,7 @@ flowchart LR
     setup_space_outdoors["What kind of outdoor place<br/>✗ unproven"]:::unproven
     setup_space_greenhouse["Glass house, lean-to, or polytunnel<br/>✗ unproven"]:::unproven
     setup_plants["Plants, written like a grocery list<br/>✗ unproven"]:::unproven
-    setup_plants_add["Add a plant: recommended, then the catalogue<br/>✗ unproven"]:::unproven
+    setup_plants_add["Add a plant: recommended, then the catalogue<br/>✓ CatalogueTest.kt"]
     setup_plants_catalogue["The rest of the catalogue by name<br/>✓ pnpm catalogue:validate"]
     setup_plants_start["Seeds or young plants<br/>✓ SetupDraftTest.kt"]
     setup_container["One container: name, shape, material, place<br/>✓ writes.test.ts"]
@@ -142,6 +142,7 @@ flowchart LR
     api_get_health["GET /health<br/>✗ unproven"]:::unproven
     api_get_catalogue["GET /catalogue<br/>✓ pnpm catalogue:validate<br/>✓ advice.test.ts"]
     api_get_catalogue_id["GET /catalogue/:id<br/>✓ advice.test.ts"]
+    api_get_climate["GET /climate<br/>✓ handler.test.ts<br/>✓ CatalogueTest.kt"]
     api_get_places["GET /places<br/>✗ unproven"]:::unproven
     api_post_session["POST /session<br/>✗ unproven"]:::unproven
     api_get_garden["GET /garden<br/>✗ unproven"]:::unproven
@@ -158,6 +159,7 @@ flowchart LR
     api_delete_account["DELETE /account<br/>✗ unproven"]:::unproven
   end
 
+  setup_plants_add -->|climate for this place| api_get_climate
   setup_plants_catalogue -->|names from the public catalogue| api_get_catalogue
   setup_location_typed -->|place lookup| api_get_places
   today -->|today's page, once a session is accepted| api_get_journal_today

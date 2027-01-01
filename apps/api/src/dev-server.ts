@@ -4,6 +4,7 @@ import process from 'node:process';
 import { loadCatalogue } from '@trellis/catalogue';
 
 import { createProductAnalytics } from './analytics.js';
+import { climateCellFor } from './climate.js';
 import { readWallClock } from './clock.js';
 import { loadApiEnv } from './env.js';
 import { createFlagService } from './flags.js';
@@ -24,6 +25,7 @@ const deps = {
   catalogue: catalogue.records,
   clock: readWallClock,
   flags: createFlagService(env.posthog),
+  climateFor: climateCellFor,
   analytics: createProductAnalytics(env.posthog),
 };
 
