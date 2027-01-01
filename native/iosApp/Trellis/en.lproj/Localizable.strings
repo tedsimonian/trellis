@@ -125,6 +125,9 @@
 "Inches" = "Inches";
 "A tap when needed" = "A tap when needed";
 "Only when something must be done by hand, such as covering or watering." = "Only when something must be done by hand, such as covering or watering.";
+"Usage counts and crash reports" = "Usage counts and crash reports";
+"What this phone shares" = "What this phone shares";
+"Trellis counts when the app opens, when you save or change your garden, and when you answer a task. It also gets a report if the app crashes, freezes or hits an error. When this is off, none of this is sent." = "Trellis counts when the app opens, when you save or change your garden, and when you answer a task. It also gets a report if the app crashes, freezes or hits an error. When this is off, none of this is sent.";
 "On" = "On";
 "Off" = "Off";
 "Clean white" = "Clean white";

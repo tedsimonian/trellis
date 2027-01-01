@@ -34,6 +34,8 @@ struct JournalRootView: View {
                 UnitsView()
             case .settingsNotifications:
                 NotificationsView()
+            case .settingsSharing:
+                SharingView()
             }
         }
         .environmentObject(session)

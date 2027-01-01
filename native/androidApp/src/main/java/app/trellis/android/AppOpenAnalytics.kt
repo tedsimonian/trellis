@@ -28,7 +28,7 @@ fun recordAndroidAppOpen(application: Application) {
     val env = androidAnalyticsEnv()
     Thread {
         recordAppOpen(
-            LiveServices(env, platformHttpCall()),
+            LiveServices(env, platformHttpCall(), sharing = UsageSwitch(application)),
             AppOpenCapture(
                 version = version,
                 surface = ANDROID_SURFACE,

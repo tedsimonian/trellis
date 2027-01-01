@@ -41,7 +41,7 @@ fun installationIdFrom(raw: String?): String? = raw?.takeIf { INSTALLATION_ID.ma
 
 /**
  * Records that the app opened. The event names the shipped version and an installation id, and
- * builds no person profile.
+ * builds no person profile. Sends nothing while the gardener shares no usage.
  *
  * @returns true when PostHog accepted the batch
  */

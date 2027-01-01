@@ -106,10 +106,11 @@ flowchart LR
   past -->|Change| past_change
 
   subgraph settings_pages [Settings]
-    settings["Settings: themes, units, notifications, this garden, delete account, app version<br/>✗ unproven"]:::unproven
+    settings["Settings: themes, units, notifications, usage and crash reports, this garden, delete account, app version<br/>✗ unproven"]:::unproven
     settings_themes["Journal themes<br/>✗ unproven"]:::unproven
     settings_units["Units for temperature and length<br/>✗ unproven"]:::unproven
     settings_notifications["Notifications on or off<br/>✗ unproven"]:::unproven
+    settings_sharing["Usage counts and crash reports on or off, on to start<br/>✓ LiveServicesTest.kt<br/>✓ UsageSwitchTests.swift"]
     garden["This garden: spaces, containers, and plants<br/>✗ unproven"]:::unproven
     garden_add_plant["Add a plant after setup<br/>✗ unproven"]:::unproven
     garden_add_container["Add a container after setup<br/>✗ unproven"]:::unproven
@@ -124,6 +125,7 @@ flowchart LR
   settings -->|Journal themes| settings_themes
   settings -->|Units| settings_units
   settings -->|Notifications| settings_notifications
+  settings -->|Usage counts and crash reports| settings_sharing
   settings -->|This garden, the first time| garden_more_containers
   settings -->|This garden| garden
   garden_more_containers -->|Yes| garden_add_container
@@ -216,6 +218,7 @@ flowchart LR
   click settings_themes "native/androidApp/src/main/java/app/trellis/android/screens/DiarySettingsScreens.kt"
   click settings_units "native/androidApp/src/main/java/app/trellis/android/screens/DiarySettingsScreens.kt"
   click settings_notifications "native/androidApp/src/main/java/app/trellis/android/screens/DiarySettingsScreens.kt"
+  click settings_sharing "native/androidApp/src/main/java/app/trellis/android/screens/DiarySettingsScreens.kt"
   click garden "native/androidApp/src/main/java/app/trellis/android/screens/ConfirmScreens.kt"
   click garden_add_plant "native/androidApp/src/main/java/app/trellis/android/screens/SetupScreens.kt"
   click garden_add_container "native/androidApp/src/main/java/app/trellis/android/screens/SetupLaterScreens.kt"

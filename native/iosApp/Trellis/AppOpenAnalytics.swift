@@ -11,7 +11,8 @@ func recordIosAppOpen() {
         let services = LiveServices(
             env: publicEnvFromBundle(),
             http: HttpCallKt.sharedHttpCall(),
-            appVersion: installedAppVersion()
+            appVersion: installedAppVersion(),
+            sharing: UsageSwitch.shared
         )
         _ = AppOpenCaptureKt.recordAppOpen(
             services: services,

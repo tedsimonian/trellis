@@ -26,6 +26,7 @@ enum JournalRoute: Equatable, Hashable {
     case settingsThemes
     case settingsUnits
     case settingsNotifications
+    case settingsSharing
     case garden
     case gardenAddPlant
     case gardenAddContainer
@@ -57,6 +58,7 @@ enum JournalRoute: Equatable, Hashable {
         case .settingsThemes: RouteKt.ROUTE_SETTINGS_THEMES
         case .settingsUnits: RouteKt.ROUTE_SETTINGS_UNITS
         case .settingsNotifications: RouteKt.ROUTE_SETTINGS_NOTIFICATIONS
+        case .settingsSharing: RouteKt.ROUTE_SETTINGS_SHARING
         case .garden: RouteKt.ROUTE_GARDEN
         case .gardenAddPlant: RouteKt.ROUTE_GARDEN_ADD_PLANT
         case .gardenAddContainer: RouteKt.ROUTE_GARDEN_ADD_CONTAINER
@@ -113,6 +115,7 @@ enum JournalRoute: Equatable, Hashable {
         RouteKt.ROUTE_SETTINGS_THEMES: .settingsThemes,
         RouteKt.ROUTE_SETTINGS_UNITS: .settingsUnits,
         RouteKt.ROUTE_SETTINGS_NOTIFICATIONS: .settingsNotifications,
+        RouteKt.ROUTE_SETTINGS_SHARING: .settingsSharing,
         RouteKt.ROUTE_GARDEN: .garden,
         RouteKt.ROUTE_GARDEN_ADD_PLANT: .gardenAddPlant,
         RouteKt.ROUTE_GARDEN_ADD_CONTAINER: .gardenAddContainer,

@@ -134,6 +134,15 @@ enum JournalCopy {
     static let notificationHint = String(
         localized: "Only when something must be done by hand, such as covering or watering."
     )
+    static let usageAndCrashes = String(localized: "Usage counts and crash reports")
+    static let whatThisPhoneShares = String(localized: "What this phone shares")
+    static let sharingHint = String(
+        localized: """
+        Trellis counts when the app opens, when you save or change your garden, and when you answer a task. \
+        It also gets a report if the app crashes, freezes or hits an error. \
+        When this is off, none of this is sent.
+        """
+    )
     static let on = String(localized: "On")
     static let off = String(localized: "Off")
     static let cleanWhite = String(localized: "Clean white")

@@ -11,7 +11,7 @@ import Testing
         ],
         origin: "a test"
     )
-    let services = LiveServices(env: env, http: http, appVersion: "")
+    let services = LiveServices(env: env, http: http, appVersion: "", sharing: AlwaysSharing())
     let installation = AppOpenCaptureKt.mintInstallationId(
         epochMs: 1_704_067_200_000,
         draw: { KotlinDouble(double: 0) }
@@ -35,6 +35,12 @@ import Testing
     #expect(body.contains("\"$process_person_profile\":false"))
     #expect(!body.contains("clerk"))
     #expect(!body.contains("/flags"))
+}
+
+private final class AlwaysSharing: UsageSharing {
+    func isOn() -> Bool {
+        true
+    }
 }
 
 private final class RecordingHttp: HttpCall {

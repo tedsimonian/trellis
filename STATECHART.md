@@ -174,6 +174,7 @@ These ids come from `native/shared/src/commonMain/kotlin/app/trellis/Route.kt`. 
 - `settings.themes`
 - `settings.units`
 - `settings.notifications`
+- `settings.sharing`
 - `garden`
 - `garden.add.plant`
 - `garden.add.container`

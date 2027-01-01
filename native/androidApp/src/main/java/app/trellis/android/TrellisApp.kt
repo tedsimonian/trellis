@@ -83,6 +83,7 @@ import app.trellis.android.screens.PlantsScreen
 import app.trellis.android.screens.PlantsStartScreen
 import app.trellis.android.screens.ReviewScreen
 import app.trellis.android.screens.SettingsScreen
+import app.trellis.android.screens.SharingScreen
 import app.trellis.android.screens.ShortWaitScreen
 import app.trellis.android.screens.SpaceKindScreen
 import app.trellis.android.screens.SpacesScreen
@@ -136,6 +137,7 @@ fun TrellisApp(
     var coverNeedsCode by remember { mutableStateOf(false) }
     var coverCreatingAccount by remember { mutableStateOf(false) }
     var settingsPane by remember { mutableStateOf("main") }
+    var sharesUsage by remember { mutableStateOf(UsageSwitch(context).isOn()) }
     var typedPlace by remember { mutableStateOf("") }
     var placeMatches by remember { mutableStateOf<List<GardenPlace>>(emptyList()) }
     var catalogueTyped by remember { mutableStateOf("") }
@@ -620,6 +622,7 @@ fun TrellisApp(
                             onThemes = { store.go(Destination.SettingsThemes) },
                             onUnits = { store.go(Destination.SettingsUnits) },
                             onNotifications = { store.go(Destination.SettingsNotifications) },
+                            onSharing = { store.go(Destination.SettingsSharing) },
                             onGarden = {
                                 if (!book.askedMoreContainers && book.setup.extraContainers.isEmpty()) {
                                     store.go(Destination.GardenMoreContainers)
@@ -661,6 +664,17 @@ fun TrellisApp(
                     on = book.settings.notificationsOn,
                     pendingHeadline = pendingTaskNoticeHeadline(book.pending),
                     onChange = { on -> store.setNotifications(on) },
+                    onBack = { store.go(Destination.Settings) },
+                )
+            }
+
+            Destination.SettingsSharing -> {
+                SharingScreen(
+                    on = sharesUsage,
+                    onChange = { on ->
+                        changeUsageSharing(context, on)
+                        sharesUsage = on
+                    },
                     onBack = { store.go(Destination.Settings) },
                 )
             }
@@ -818,7 +832,11 @@ private fun goBack(store: GardenStore) {
             store.go(Destination.Diary)
         }
 
-        Destination.SettingsThemes, Destination.SettingsUnits, Destination.SettingsNotifications -> {
+        Destination.SettingsThemes,
+        Destination.SettingsUnits,
+        Destination.SettingsNotifications,
+        Destination.SettingsSharing,
+        -> {
             store.go(Destination.Settings)
         }
 

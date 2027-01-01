@@ -85,6 +85,7 @@ fun SettingsScreen(
     onThemes: () -> Unit,
     onUnits: () -> Unit,
     onNotifications: () -> Unit,
+    onSharing: () -> Unit,
     onGarden: () -> Unit,
     onDeleteAccount: () -> Unit,
     onSignOut: () -> Unit,
@@ -99,6 +100,8 @@ fun SettingsScreen(
         UnderlinedLink(stringResource(R.string.units), onClick = onUnits)
         Spacer(Modifier.height(12.dp))
         UnderlinedLink(stringResource(R.string.notifications), onClick = onNotifications)
+        Spacer(Modifier.height(12.dp))
+        UnderlinedLink(stringResource(R.string.usage_and_crashes), onClick = onSharing)
         Spacer(Modifier.height(12.dp))
         UnderlinedLink(stringResource(R.string.this_garden), onClick = onGarden)
         Spacer(Modifier.height(12.dp))
@@ -253,7 +256,7 @@ fun NotificationsScreen(
         HandText(stringResource(R.string.a_tap_when_needed), size = TitleSize)
         HandText(stringResource(R.string.notifications_hint), color = journalColors().mute)
         Spacer(Modifier.height(12.dp))
-        NoticeChoices(
+        OnOffChoices(
             on = on,
             onTurnOn = {
                 if (noticePermissionNeeded(context)) {
@@ -274,7 +277,24 @@ fun NotificationsScreen(
 }
 
 @Composable
-private fun NoticeChoices(
+fun SharingScreen(
+    on: Boolean,
+    onChange: (Boolean) -> Unit,
+    onBack: () -> Unit,
+) {
+    JournalScaffold {
+        SetupHead(stringResource(R.string.usage_and_crashes))
+        HandText(stringResource(R.string.what_this_phone_shares), size = TitleSize)
+        HandText(stringResource(R.string.sharing_hint), color = journalColors().mute)
+        Spacer(Modifier.height(12.dp))
+        OnOffChoices(on = on, onTurnOn = { onChange(true) }, onTurnOff = { onChange(false) })
+        Spacer(Modifier.height(16.dp))
+        CircledButton(stringResource(R.string.back), onClick = onBack)
+    }
+}
+
+@Composable
+private fun OnOffChoices(
     on: Boolean,
     onTurnOn: () -> Unit,
     onTurnOff: () -> Unit,
