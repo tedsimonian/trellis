@@ -169,7 +169,10 @@ enum JournalCopy {
     static let keepGarden = String(localized: "Keep my garden")
     static let keepPlant = String(localized: "Keep this plant")
     static let deleteGardenAsk = String(localized: "Delete this garden?")
-    static let versionLine = String(localized: "Version 0.1.0-beta")
+
+    static func versionLine(_ version: String) -> String {
+        String(localized: "Version \(version)")
+    }
 
     static func removePlantAsk(_ name: String) -> String {
         "Remove \(name)?"
