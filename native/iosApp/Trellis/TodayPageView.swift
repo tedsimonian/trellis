@@ -119,7 +119,7 @@ struct TodayPageView: View {
 
     private var emptyBlock: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(JournalCopy.writtenTasksDone)
+            Text(session.offline ? JournalCopy.couldNotLoad : JournalCopy.writtenTasksDone)
                 .font(JournalFont.hand(JournalMeasure.handwrittenTitle))
                 .foregroundStyle(session.theme.ink)
             if session.offline {

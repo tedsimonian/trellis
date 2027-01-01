@@ -103,7 +103,12 @@ fun TodayScreen(
             )
             Spacer(Modifier.height(18.dp))
             if (task == null) {
-                HandText(stringResource(R.string.written_tasks_done), size = TitleSize)
+                HandText(
+                    stringResource(
+                        if (page.offline) R.string.could_not_load_today else R.string.written_tasks_done,
+                    ),
+                    size = TitleSize,
+                )
                 if (page.kind == TodayPageKind.OfflineMoreTasks) {
                     Spacer(Modifier.height(18.dp))
                     HandText(stringResource(R.string.offline_more_tasks), color = journalColors().mute)

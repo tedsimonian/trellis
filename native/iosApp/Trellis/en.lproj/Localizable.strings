@@ -146,6 +146,8 @@
 "More tasks need a connection." = "More tasks need a connection.";
 "Offline advice stays limited until then." = "Offline advice stays limited until then.";
 "Today's written tasks are done." = "Today's written tasks are done.";
+"Nothing is written for today yet." = "Nothing is written for today yet.";
+"Today's tasks could not be loaded." = "Today's tasks could not be loaded.";
 "This book has no earlier page yet." = "This book has no earlier page yet.";
 "Sign out" = "Sign out";
 "This garden" = "This garden";

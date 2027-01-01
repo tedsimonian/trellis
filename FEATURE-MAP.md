@@ -13,7 +13,7 @@ A gardener signs in on the cover with email and password or with Google. Sign-in
 
 The rebuild keeps each account's plants, garden spaces, credits, and any other offering limit in `rebuild.add_ons`. A signed-up account starts on the free tier: one garden space and up to 10 plants. Friends and family, a Trellis role stored on the person, hold unlimited garden spaces and plants. An admin can raise a free account's limits from the admin dashboard with no payment and no plan upgrade. An upgrade keeps the higher of the new plan and the limit the account already holds.
 
-Today's page shows one pending task, the garden's local day, and the weather only when a reading is present. Sample frost and watering lines are not today's coaching. An unanswered setup fact stays unanswered, and today opens only after the garden is saved on the phone.
+Today's page shows one pending task, the garden's local day, and the weather only when a reading is present. Sample frost and watering lines are not today's coaching. With no signal and no task on the page, the title says today's tasks could not be loaded. When the connection returns, today and the weather refresh. An unanswered setup fact stays unanswered, and today opens only after the garden is saved on the phone.
 
 ```mermaid
 flowchart LR
@@ -86,7 +86,7 @@ flowchart LR
     not_done["Not done: a sticky-note dialog asks why<br/>✗ unproven"]:::unproven
     next_task["The next task replaces the one just answered<br/>✓ JournalTaskTest.kt"]
     photos["A photo taped to the task<br/>✗ unproven"]:::unproven
-    offline["Offline: mark tasks already generated<br/>✓ OfflineQueueTest.kt<br/>✓ JournalTaskTest.kt"]
+    offline["Offline: mark tasks already generated. With nothing on the page, the title says today's tasks could not be loaded. When the connection returns, today and the weather refresh<br/>✓ OfflineQueueTest.kt<br/>✓ JournalTaskTest.kt"]
     diary["Diary: every past day<br/>✗ unproven"]:::unproven
     past["A past page, which can be changed<br/>✗ unproven"]:::unproven
     past_change["Changing a past page warns that later tasks may be redone<br/>✗ unproven"]:::unproven

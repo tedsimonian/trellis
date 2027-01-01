@@ -272,8 +272,12 @@ class GardenStore(
 
     fun refreshWeather(day: String) {
         val place = book.setup.location ?: return
-        val weather = forecast.today(place, day)
-        update { it.copy(weather = weather, todayIso = day) }
+        val reading = forecast.today(place, day)
+        if (reading == null) {
+            if (book.todayIso != day) update { it.copy(weather = null, todayIso = day) }
+            return
+        }
+        update { it.copy(weather = reading, todayIso = day) }
     }
 
     /**
